@@ -1,0 +1,12 @@
+export declare class Inquiry {
+    id: number;
+    formData: string;
+    contactName: string;
+    contactPhone: string;
+    contactEmail: string;
+    status: string;
+    notes: string;
+    isActive: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+}
