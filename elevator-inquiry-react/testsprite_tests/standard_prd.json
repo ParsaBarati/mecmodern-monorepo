@@ -1,0 +1,97 @@
+{
+  "project_name": "Elevator Inquiry React",
+  "project_type": "frontend",
+  "description": "Multi-step elevator inquiry form with RTL support and professional UI components",
+  "requirements": [
+    {
+      "id": "REQ001",
+      "title": "Application Loading",
+      "description": "The application should load correctly and display the main form interface",
+      "acceptance_criteria": [
+        "Application loads without errors",
+        "Main form is visible",
+        "Step indicator is displayed",
+        "Page title is correct"
+      ]
+    },
+    {
+      "id": "REQ002", 
+      "title": "Multi-Step Form Navigation",
+      "description": "Users should be able to navigate through all 6 steps of the form",
+      "acceptance_criteria": [
+        "Step 1: Invoice type selection works",
+        "Step 2: Door and rail configuration works",
+        "Step 3: Accessories selection works",
+        "Step 4: Mechanical work configuration works",
+        "Step 5: Installation configuration works",
+        "Step 6: Summary and submission works",
+        "Previous/Next navigation works correctly"
+      ]
+    },
+    {
+      "id": "REQ003",
+      "title": "Form Validation",
+      "description": "Form should validate user input and show appropriate error messages",
+      "acceptance_criteria": [
+        "Required field validation works",
+        "Invalid data validation works",
+        "Error messages are displayed in Persian",
+        "Validation prevents progression with invalid data"
+      ]
+    },
+    {
+      "id": "REQ004",
+      "title": "Professional UI Components",
+      "description": "Custom professional UI components should work correctly",
+      "acceptance_criteria": [
+        "ProfessionalSelect dropdowns work",
+        "ProfessionalNumberInput with +/- buttons work",
+        "ProfessionalButton interactions work",
+        "ProfessionalCard styling is correct",
+        "Hover effects and transitions work"
+      ]
+    },
+    {
+      "id": "REQ005",
+      "title": "RTL Layout Support",
+      "description": "Application should support right-to-left layout for Persian language",
+      "acceptance_criteria": [
+        "All text displays in Persian",
+        "RTL layout is correct",
+        "Yekan Bakh font loads correctly",
+        "Form inputs work with Persian text"
+      ]
+    },
+    {
+      "id": "REQ006",
+      "title": "Data Persistence",
+      "description": "Form data should persist when navigating between steps",
+      "acceptance_criteria": [
+        "Data is preserved when going back to previous steps",
+        "Step indicator updates correctly",
+        "Form state is maintained across navigation"
+      ]
+    },
+    {
+      "id": "REQ007",
+      "title": "Price Calculations",
+      "description": "Accessories price calculations should work correctly",
+      "acceptance_criteria": [
+        "Quantity changes update total prices",
+        "Base prices are calculated correctly",
+        "Total cost is displayed correctly in summary"
+      ]
+    },
+    {
+      "id": "REQ008",
+      "title": "Responsive Design",
+      "description": "Application should be responsive across different screen sizes",
+      "acceptance_criteria": [
+        "Layout adapts to desktop screens",
+        "Layout adapts to tablet screens", 
+        "Layout adapts to mobile screens",
+        "UI components remain functional on all screen sizes"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+body {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  line-height: 1.6;
+  color: #333;
+  direction: rtl;
+  text-align: right;
+  background-color: #f5f5f5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Force Yekan Bakh font on all elements */
+html, body, div, span, h1, h2, h3, h4, h5, h6, p, a, button, input, textarea, select, table, th, td, label, li, ul, ol, nav, header, footer, main, section, article, aside {
+  direction: rtl !important;
+  text-align: right !important;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* Override any styled-components font declarations */
+[class*="styled"] {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* Force Yekan Bakh on all possible elements */
+*, *::before, *::after {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* Override any inline styles or other font declarations */
+[style*="font-family"] {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* Ensure all text elements use Yekan Bakh */
+h1, h2, h3, h4, h5, h6, p, span, div, a, button, input, textarea, select, label, li, ul, ol, nav, header, footer, main, section, article, aside, table, th, td, tr, thead, tbody, tfoot {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* RTL support */
+.rtl {
+  direction: rtl;
+  text-align: right;
+}
+
+.ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+/* RTL-specific table styles */
+table {
+  direction: rtl !important;
+  text-align: right !important;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+th, td {
+  text-align: right !important;
+  padding: 12px 16px;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* RTL form styles */
+form {
+  direction: rtl !important;
+  text-align: right !important;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+input, textarea, select {
+  direction: rtl !important;
+  text-align: right !important;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* RTL button styles */
+button {
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+/* RTL modal styles */
+.modal-content {
+  direction: rtl;
+  text-align: right;
+}
+
+/* RTL navigation styles */
+nav {
+  direction: rtl;
+  text-align: right;
+}
+
+/* RTL card styles */
+.card {
+  direction: rtl;
+  text-align: right;
+}

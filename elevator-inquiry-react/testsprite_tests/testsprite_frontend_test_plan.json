@@ -1,0 +1,166 @@
+{
+  "test_plan": {
+    "project_name": "Elevator Inquiry React",
+    "project_type": "frontend",
+    "base_url": "http://localhost:3355",
+    "test_cases": [
+      {
+        "id": "TC001",
+        "name": "Application Load Test",
+        "description": "Verify that the application loads correctly on the homepage",
+        "steps": [
+          "Navigate to http://localhost:3355",
+          "Verify page title contains 'Elevator Inquiry'",
+          "Verify main form is visible",
+          "Verify step indicator is displayed"
+        ],
+        "expected_result": "Application loads successfully with main form visible"
+      },
+      {
+        "id": "TC002", 
+        "name": "Step 1 - Invoice Type Selection",
+        "description": "Test invoice type selection functionality",
+        "steps": [
+          "Navigate to application",
+          "Verify Step 1 is active",
+          "Select 'Door and Rail' option",
+          "Select 'Mechanical Work' option", 
+          "Select 'Installation' option",
+          "Click Next button"
+        ],
+        "expected_result": "User can select multiple invoice types and proceed to next step"
+      },
+      {
+        "id": "TC003",
+        "name": "Step 2 - Door and Rail Configuration",
+        "description": "Test door and rail configuration form",
+        "steps": [
+          "Complete Step 1 and proceed to Step 2",
+          "Select door type (Auto/Semi-auto)",
+          "Select rail type from dropdown",
+          "Select rail range from dropdown",
+          "Select rail brand from dropdown",
+          "Fill door-specific details if applicable",
+          "Click Next button"
+        ],
+        "expected_result": "Door and rail configuration is saved and user can proceed"
+      },
+      {
+        "id": "TC004",
+        "name": "Step 3 - Accessories Selection",
+        "description": "Test accessories selection and quantity input",
+        "steps": [
+          "Complete Step 2 and proceed to Step 3",
+          "Verify accessories table is displayed",
+          "Use +/- buttons to change quantities",
+          "Verify price calculations update correctly",
+          "Click Next button"
+        ],
+        "expected_result": "Accessories can be selected with correct price calculations"
+      },
+      {
+        "id": "TC005",
+        "name": "Step 4 - Mechanical Work Configuration",
+        "description": "Test mechanical work configuration",
+        "steps": [
+          "Complete Step 3 and proceed to Step 4",
+          "Select mechanical category (Gearbox/Gearless)",
+          "Select brand from dropdown",
+          "Select movement type",
+          "Select speed",
+          "Select capacity",
+          "Click Next button"
+        ],
+        "expected_result": "Mechanical work configuration is saved correctly"
+      },
+      {
+        "id": "TC006",
+        "name": "Step 5 - Installation Configuration", 
+        "description": "Test installation configuration",
+        "steps": [
+          "Complete Step 4 and proceed to Step 5",
+          "Select installation type",
+          "Select installation brand",
+          "Select installation phase",
+          "Select warranty period",
+          "Select start date",
+          "Click Next button"
+        ],
+        "expected_result": "Installation configuration is saved correctly"
+      },
+      {
+        "id": "TC007",
+        "name": "Step 6 - Summary and Submission",
+        "description": "Test summary page and form submission",
+        "steps": [
+          "Complete all previous steps and reach Step 6",
+          "Verify summary shows all entered data",
+          "Verify total cost calculation",
+          "Click 'ارسال استعلام' (Submit Inquiry) button"
+        ],
+        "expected_result": "Summary displays all data correctly and submission works"
+      },
+      {
+        "id": "TC008",
+        "name": "Form Validation Test",
+        "description": "Test form validation across all steps",
+        "steps": [
+          "Try to proceed without filling required fields",
+          "Verify validation messages appear",
+          "Fill invalid data and verify error messages",
+          "Verify validation prevents progression"
+        ],
+        "expected_result": "Form validation works correctly with appropriate error messages"
+      },
+      {
+        "id": "TC009",
+        "name": "RTL Layout Test",
+        "description": "Test right-to-left layout and Persian text",
+        "steps": [
+          "Verify all text is displayed in Persian",
+          "Verify RTL layout is correct",
+          "Verify Yekan Bakh font is loaded",
+          "Test form inputs with Persian text"
+        ],
+        "expected_result": "RTL layout and Persian text display correctly"
+      },
+      {
+        "id": "TC010",
+        "name": "Professional UI Components Test",
+        "description": "Test custom professional UI components",
+        "steps": [
+          "Test ProfessionalSelect dropdowns",
+          "Test ProfessionalNumberInput with +/- buttons",
+          "Test ProfessionalButton interactions",
+          "Test ProfessionalCard styling",
+          "Verify hover effects and transitions"
+        ],
+        "expected_result": "All professional UI components work correctly"
+      },
+      {
+        "id": "TC011",
+        "name": "Responsive Design Test",
+        "description": "Test responsive design on different screen sizes",
+        "steps": [
+          "Test on desktop (1920x1080)",
+          "Test on tablet (768x1024)",
+          "Test on mobile (375x667)",
+          "Verify layout adapts correctly"
+        ],
+        "expected_result": "Application is responsive across all screen sizes"
+      },
+      {
+        "id": "TC012",
+        "name": "Navigation Test",
+        "description": "Test step navigation and data persistence",
+        "steps": [
+          "Fill data in Step 1, go to Step 2, then back to Step 1",
+          "Verify data is preserved",
+          "Test Previous/Next button functionality",
+          "Test step indicator updates correctly"
+        ],
+        "expected_result": "Navigation works correctly with data persistence"
+      }
+    ]
+  }
+}

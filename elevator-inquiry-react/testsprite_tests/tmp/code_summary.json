@@ -1,0 +1,82 @@
+{
+  "tech_stack": ["JavaScript", "React", "styled-components", "axios"],
+  "features": [
+    {
+      "name": "Multi-step Form System",
+      "description": "Multi-step elevator inquiry form with step indicator and navigation",
+      "files": [
+        "src/components/ElevatorInquiryForm.js",
+        "src/components/StepIndicator.js",
+        "src/components/steps/BasicInfoStep.js",
+        "src/components/steps/DoorRailStepNew.js",
+        "src/components/steps/AccessoriesTableStep.js",
+        "src/components/steps/MechanicalWorkStep.js",
+        "src/components/steps/InstallationStep.js",
+        "src/components/steps/SummaryStep.js"
+      ]
+    },
+    {
+      "name": "Professional UI Components",
+      "description": "Custom professional UI components with RTL support and modern styling",
+      "files": [
+        "src/components/ui/ProfessionalSelect.js",
+        "src/components/ui/ProfessionalInput.js",
+        "src/components/ui/ProfessionalNumberInput.js",
+        "src/components/ui/ProfessionalButton.js",
+        "src/components/ui/ProfessionalCard.js",
+        "src/components/ui/ProfessionalFormGroup.js",
+        "src/components/ui/ProfessionalValidator.js",
+        "src/components/ui/FormValidationSummary.js",
+        "src/components/ui/Icon.js",
+        "src/components/ui/index.js"
+      ]
+    },
+    {
+      "name": "Form Validation System",
+      "description": "Comprehensive form validation with custom rules and error handling",
+      "files": [
+        "src/hooks/useFormValidation.js",
+        "src/utils/stepValidation.js",
+        "src/components/ui/ProfessionalValidator.js",
+        "src/components/ui/FormValidationSummary.js"
+      ]
+    },
+    {
+      "name": "Data Management",
+      "description": "Elevator data management with calculations and state persistence",
+      "files": [
+        "src/hooks/useElevatorData.js",
+        "src/utils/calculations.js",
+        "src/components/ElevatorInquiryForm.js"
+      ]
+    },
+    {
+      "name": "RTL Layout Support",
+      "description": "Right-to-left layout support for Persian language with custom fonts",
+      "files": [
+        "src/styles/GlobalStyle.js",
+        "src/fonts.css",
+        "src/App.js",
+        "src/index.css"
+      ]
+    },
+    {
+      "name": "Main Application",
+      "description": "Main application component with routing and global styles",
+      "files": [
+        "src/App.js",
+        "src/index.js",
+        "src/App.css"
+      ]
+    },
+    {
+      "name": "Error Handling",
+      "description": "Error boundary and loading components for better UX",
+      "files": [
+        "src/components/ErrorBoundary.js",
+        "src/components/LoadingSpinner.js",
+        "src/components/LazyComponents.js"
+      ]
+    }
+  ]
+}

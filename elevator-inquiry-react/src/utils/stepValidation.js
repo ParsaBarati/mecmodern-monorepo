@@ -1,0 +1,123 @@
+// Step validation utilities
+export const validateStep = (stepId, formData) => {
+  const errors = [];
+  const warnings = [];
+
+  switch (stepId) {
+    case 1: // Invoice Type Selection Step
+      if (!formData.invoiceTypes || formData.invoiceTypes.length === 0) {
+        errors.push('حداقل یک نوع درخواست باید انتخاب شود');
+      }
+      break;
+
+    case 2: // Door & Rail Step
+      if (formData.invoiceTypes && formData.invoiceTypes.includes('door_rail')) {
+        if (!formData.doorTypes || formData.doorTypes.length === 0) {
+          errors.push('نوع درب الزامی است');
+        }
+        if (!formData.railType) {
+          errors.push('نوع ریل الزامی است');
+        }
+        if (!formData.railRange) {
+          errors.push('محدوده ریل الزامی است');
+        }
+        if (!formData.railBrand) {
+          errors.push('برند ریل الزامی است');
+        }
+      }
+      break;
+
+    case 3: // Accessories Step
+      if (formData.invoiceTypes && formData.invoiceTypes.includes('door_rail')) {
+        // Check if at least one accessory is selected or quantity > 0
+        const hasAccessories = Object.keys(formData).some(key => 
+          key.includes('accessory') && formData[key] > 0
+        );
+        if (!hasAccessories) {
+          warnings.push('هیچ متعلقاتی انتخاب نشده است');
+        }
+      }
+      break;
+
+    case 4: // Mechanical Work Step
+      if (formData.invoiceTypes && formData.invoiceTypes.includes('mechanical')) {
+        if (!formData.mechanicalCategory) {
+          errors.push('دسته‌بندی مکانیک کاری الزامی است');
+        }
+        if (!formData.mechanicalBrand) {
+          errors.push('برند مکانیک کاری الزامی است');
+        }
+        if (!formData.movementType) {
+          errors.push('نوع حرکت الزامی است');
+        }
+        if (!formData.speed || formData.speed <= 0) {
+          errors.push('سرعت الزامی است و باید بیشتر از صفر باشد');
+        }
+        if (!formData.capacity || formData.capacity <= 0) {
+          errors.push('ظرفیت الزامی است و باید بیشتر از صفر باشد');
+        }
+      }
+      break;
+
+    case 5: // Installation Step
+      if (formData.invoiceTypes && formData.invoiceTypes.includes('installation')) {
+        if (!formData.installationType) {
+          errors.push('نوع نصب الزامی است');
+        }
+        if (!formData.installationBrand) {
+          errors.push('برند نصب الزامی است');
+        }
+        if (!formData.installationPhase) {
+          errors.push('فاز نصب الزامی است');
+        }
+        if (!formData.warrantyPeriod) {
+          errors.push('دوره گارانتی الزامی است');
+        }
+      }
+      break;
+
+    default:
+      break;
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    warnings
+  };
+};
+
+export const getStepValidationMessage = (stepId, validation) => {
+  if (validation.isValid) {
+    return {
+      type: 'success',
+      title: 'مرحله تکمیل شده',
+      message: 'تمام اطلاعات مورد نیاز وارد شده است. می‌توانید به مرحله بعد بروید.'
+    };
+  }
+
+  if (validation.errors.length > 0) {
+    return {
+      type: 'error',
+      title: 'اطلاعات ناقص',
+      message: 'لطفاً موارد زیر را تکمیل کنید:',
+      details: validation.errors
+    };
+  }
+
+  if (validation.warnings.length > 0) {
+    return {
+      type: 'warning',
+      title: 'توجه',
+      message: 'برخی موارد نیاز به بررسی دارند:',
+      details: validation.warnings
+    };
+  }
+
+  return null;
+};
+
+export const canProceedToNextStep = (currentStep, formData) => {
+  const validation = validateStep(currentStep, formData);
+  return validation.isValid;
+};

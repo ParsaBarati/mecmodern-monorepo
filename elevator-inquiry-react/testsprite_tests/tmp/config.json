@@ -1,0 +1,15 @@
+{
+  "status": "commited",
+  "type": "frontend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3355",
+  "executionArgs": {
+    "projectName": "elevator-inquiry-react",
+    "projectPath": "/Volumes/Work/Code/Projects/Movvahedian/elevator-inquiry-react",
+    "testIds": [],
+    "additionalInstruction": "Test the multi-step elevator inquiry form with RTL support, professional UI components, form validation, and data persistence across steps. Focus on testing all 6 steps of the form, validation, and the professional UI components.",
+    "envs": {
+      "API_KEY": ""
+    }
+  }
+}

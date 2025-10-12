@@ -1,0 +1,241 @@
+import React, { useState, useRef, useEffect } from 'react';
+import styled from 'styled-components';
+
+const SelectContainer = styled.div`
+  position: relative;
+  width: 100%;
+  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  z-index: ${props => props.isOpen ? 10000 : 'auto'};
+  overflow: visible;
+`;
+
+const SelectButton = styled.button`
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid ${props => props.isOpen ? '#667eea' : '#e1e5e9'};
+  border-radius: 12px;
+  background: white;
+  text-align: right;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+  font-weight: 500;
+  color: ${props => props.hasValue ? '#2c3e50' : '#6c757d'};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: ${props => props.isOpen ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)'};
+  
+  &:hover {
+    border-color: #667eea;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+  }
+  
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  }
+`;
+
+const SelectText = styled.span`
+  flex: 1;
+  text-align: right;
+`;
+
+const SelectIcon = styled.div`
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+  transform: ${props => props.isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};
+  
+  &::after {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #6c757d;
+  }
+`;
+
+const Dropdown = styled.div`
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 2px solid #e1e5e9;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  z-index: 9999;
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 4px;
+  opacity: ${props => props.isOpen ? 1 : 0};
+  visibility: ${props => props.isOpen ? 'visible' : 'hidden'};
+  transform: ${props => props.isOpen ? 'translateY(0)' : 'translateY(-10px)'};
+  transition: all 0.3s ease;
+  overflow: visible;
+`;
+
+const SearchInput = styled.input`
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 1px solid #e1e5e9;
+  border-radius: 12px 12px 0 0;
+  font-size: 1rem;
+  text-align: right;
+  background: #f8f9fa;
+  
+  &:focus {
+    outline: none;
+    background: white;
+  }
+  
+  &::placeholder {
+    color: #6c757d;
+  }
+`;
+
+const OptionList = styled.div`
+  max-height: 200px;
+  overflow-y: auto;
+`;
+
+const Option = styled.div`
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f1f3f4;
+  text-align: right;
+  font-size: 1rem;
+  color: #2c3e50;
+  
+  &:hover {
+    background: #f8f9fa;
+    color: #667eea;
+  }
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &.selected {
+    background: #e8f4fd;
+    color: #667eea;
+    font-weight: 600;
+  }
+`;
+
+const NoResults = styled.div`
+  padding: 20px;
+  text-align: center;
+  color: #6c757d;
+  font-style: italic;
+`;
+
+const ProfessionalSelect = ({ 
+  options = [], 
+  value, 
+  onChange, 
+  placeholder = "انتخاب کنید...",
+  searchable = true,
+  disabled = false,
+  className = ""
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const selectRef = useRef(null);
+  const searchRef = useRef(null);
+
+  const filteredOptions = options.filter(option =>
+    option.label.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const selectedOption = options.find(option => option.value === value);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (selectRef.current && !selectRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && searchable && searchRef.current) {
+      searchRef.current.focus();
+    }
+  }, [isOpen, searchable]);
+
+  const handleSelect = (option) => {
+    onChange(option.value);
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      setIsOpen(false);
+      setSearchTerm('');
+    }
+  };
+
+  return (
+    <SelectContainer ref={selectRef} className={className} isOpen={isOpen}>
+      <SelectButton
+        type="button"
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        isOpen={isOpen}
+        hasValue={!!selectedOption}
+        disabled={disabled}
+        onKeyDown={handleKeyDown}
+      >
+        <SelectText>
+          {selectedOption ? selectedOption.label : placeholder}
+        </SelectText>
+        <SelectIcon isOpen={isOpen} />
+      </SelectButton>
+      
+      <Dropdown isOpen={isOpen}>
+        {searchable && (
+          <SearchInput
+            ref={searchRef}
+            type="text"
+            placeholder="جستجو..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+        )}
+        
+        <OptionList>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((option) => (
+              <Option
+                key={option.value}
+                className={option.value === value ? 'selected' : ''}
+                onClick={() => handleSelect(option)}
+              >
+                {option.label}
+              </Option>
+            ))
+          ) : (
+            <NoResults>نتیجه‌ای یافت نشد</NoResults>
+          )}
+        </OptionList>
+      </Dropdown>
+    </SelectContainer>
+  );
+};
+
+export default ProfessionalSelect;

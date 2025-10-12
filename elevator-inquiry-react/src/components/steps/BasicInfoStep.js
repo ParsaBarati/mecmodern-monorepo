@@ -1,0 +1,138 @@
+import React from 'react';
+import styled from 'styled-components';
+import { 
+  ProfessionalCard, 
+  ProfessionalValidator,
+  createValidationRules,
+  Icon 
+} from '../ui';
+
+const StepContainer = styled.div`
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+`;
+
+const OptionGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+`;
+
+const OptionCard = styled.div`
+  padding: 1.5rem;
+  border: 2px solid ${props => props.selected ? '#667eea' : '#e1e5e9'};
+  border-radius: 12px;
+  background: ${props => props.selected 
+    ? 'linear-gradient(135deg, #f0f4ff 0%, #e8f2ff 100%)' 
+    : 'white'};
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+  
+  &:hover {
+    border-color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+  }
+`;
+
+const OptionIcon = styled.div`
+  margin-bottom: 1rem;
+  color: ${props => props.selected ? '#667eea' : '#6c757d'};
+`;
+
+const OptionTitle = styled.h3`
+  margin: 0 0 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: ${props => props.selected ? '#667eea' : '#495057'};
+`;
+
+const OptionDescription = styled.p`
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6c757d;
+  line-height: 1.4;
+`;
+
+const BasicInfoStep = ({ formData, updateFormData }) => {
+  // Validation rules for invoice types
+  const validationRules = {
+    invoiceTypes: [
+      createValidationRules.required('حداقل یک نوع درخواست باید انتخاب شود')
+    ]
+  };
+
+  const handleInvoiceTypeToggle = (type) => {
+    const currentTypes = formData.invoiceTypes || [];
+    const newTypes = currentTypes.includes(type)
+      ? currentTypes.filter(t => t !== type)
+      : [...currentTypes, type];
+    
+    updateFormData({ invoiceTypes: newTypes });
+  };
+
+  const invoiceTypeOptions = [
+    {
+      id: 'door_rail',
+      title: 'درب و ریل',
+      description: 'انتخاب و نصب انواع درب و ریل آسانسور',
+      icon: 'door'
+    },
+    {
+      id: 'mechanical',
+      title: 'مکانیک کاری',
+      description: 'تعمیر و نگهداری سیستم‌های مکانیکی آسانسور',
+      icon: 'gear'
+    },
+    {
+      id: 'installation',
+      title: 'نصب و راه‌اندازی',
+      description: 'نصب کامل و راه‌اندازی سیستم آسانسور',
+      icon: 'settings'
+    }
+  ];
+
+  return (
+    <StepContainer>
+      <ProfessionalCard 
+        title="انتخاب نوع درخواست" 
+        icon={<Icon name="check" size="large" />}
+        elevation={2}
+        subtitle="لطفاً نوع یا انواع خدمات مورد نیاز خود را انتخاب کنید"
+      >
+        <ProfessionalValidator 
+          rules={validationRules.invoiceTypes}
+          value={formData.invoiceTypes}
+        >
+          <OptionGrid>
+            {invoiceTypeOptions.map((option) => {
+              const isSelected = (formData.invoiceTypes || []).includes(option.id);
+              return (
+                <OptionCard
+                  key={option.id}
+                  selected={isSelected}
+                  onClick={() => handleInvoiceTypeToggle(option.id)}
+                >
+                  <OptionIcon selected={isSelected}>
+                    <Icon name={option.icon} size="large" />
+                  </OptionIcon>
+                  <OptionTitle selected={isSelected}>
+                    {option.title}
+                  </OptionTitle>
+                  <OptionDescription>
+                    {option.description}
+                  </OptionDescription>
+                </OptionCard>
+              );
+            })}
+          </OptionGrid>
+        </ProfessionalValidator>
+      </ProfessionalCard>
+    </StepContainer>
+  );
+};
+
+export default BasicInfoStep;
