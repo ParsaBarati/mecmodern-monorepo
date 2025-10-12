@@ -8,6 +8,7 @@ import { Liner } from '../entities/liner.entity';
 import { Switch } from '../entities/switch.entity';
 import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
+import { User } from '../entities/user.entity';
 
 @Injectable()
 export class AdminService {
@@ -26,6 +27,8 @@ export class AdminService {
     private driveRepository: Repository<Drive>,
     @InjectRepository(Inquiry)
     private inquiryRepository: Repository<Inquiry>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
   ) {}
 
   // Motor CRUD
@@ -194,24 +197,29 @@ export class AdminService {
 
   // Dashboard stats
   async getDashboardStats() {
-    const [motors, sheaves, ropes, liners, switches, drives, inquiries] = await Promise.all([
+    // Get all counts
+    const [totalMotors, totalUsers, totalInquiries, pendingInquiries] = await Promise.all([
       this.motorRepository.count({ where: { isActive: true } }),
-      this.sheaveRepository.count({ where: { isActive: true } }),
-      this.ropeRepository.count({ where: { isActive: true } }),
-      this.linerRepository.count({ where: { isActive: true } }),
-      this.switchRepository.count({ where: { isActive: true } }),
-      this.driveRepository.count({ where: { isActive: true } }),
-      this.inquiryRepository.count({ where: { isActive: true } }),
+      this.userRepository.count({ where: { isActive: true } }),
+      this.inquiryRepository.count(),
+      this.inquiryRepository.count({ where: { status: 'pending' } }),
     ]);
 
+    // Get recent inquiries (last 5)
+    const recentInquiries = await this.inquiryRepository.find({
+      order: { createdAt: 'DESC' },
+      take: 5,
+    });
+
     return {
-      motors,
-      sheaves,
-      ropes,
-      liners,
-      switches,
-      drives,
-      inquiries,
+      success: true,
+      data: {
+        totalInquiries,
+        pendingInquiries,
+        totalUsers,
+        totalMotors,
+        recentInquiries,
+      },
     };
   }
 }

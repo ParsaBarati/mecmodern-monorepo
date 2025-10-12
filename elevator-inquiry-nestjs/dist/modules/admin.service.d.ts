@@ -6,6 +6,7 @@ import { Liner } from '../entities/liner.entity';
 import { Switch } from '../entities/switch.entity';
 import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
+import { User } from '../entities/user.entity';
 export declare class AdminService {
     private motorRepository;
     private sheaveRepository;
@@ -14,7 +15,8 @@ export declare class AdminService {
     private switchRepository;
     private driveRepository;
     private inquiryRepository;
-    constructor(motorRepository: Repository<Motor>, sheaveRepository: Repository<Sheave>, ropeRepository: Repository<Rope>, linerRepository: Repository<Liner>, switchRepository: Repository<Switch>, driveRepository: Repository<Drive>, inquiryRepository: Repository<Inquiry>);
+    private userRepository;
+    constructor(motorRepository: Repository<Motor>, sheaveRepository: Repository<Sheave>, ropeRepository: Repository<Rope>, linerRepository: Repository<Liner>, switchRepository: Repository<Switch>, driveRepository: Repository<Drive>, inquiryRepository: Repository<Inquiry>, userRepository: Repository<User>);
     createMotor(motorData: Partial<Motor>): Promise<Motor>;
     findAllMotors(): Promise<Motor[]>;
     findMotorById(id: number): Promise<Motor | null>;
@@ -51,12 +53,13 @@ export declare class AdminService {
     updateDrive(id: number, driveData: Partial<Drive>): Promise<Drive | null>;
     deleteDrive(id: number): Promise<void>;
     getDashboardStats(): Promise<{
-        motors: number;
-        sheaves: number;
-        ropes: number;
-        liners: number;
-        switches: number;
-        drives: number;
-        inquiries: number;
+        success: boolean;
+        data: {
+            totalInquiries: number;
+            pendingInquiries: number;
+            totalUsers: number;
+            totalMotors: number;
+            recentInquiries: Inquiry[];
+        };
     }>;
 }

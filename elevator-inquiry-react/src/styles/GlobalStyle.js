@@ -3,7 +3,7 @@ import { createGlobalStyle } from 'styled-components';
 export const GlobalStyle = createGlobalStyle`
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2001%20Hairline.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2001%20Hairline.ttf') format('truetype');
     font-weight: 100;
     font-style: normal;
     font-display: swap;
@@ -11,7 +11,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2002%20Thin.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2002%20Thin.ttf') format('truetype');
     font-weight: 200;
     font-style: normal;
     font-display: swap;
@@ -19,7 +19,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2003%20Light.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2003%20Light.ttf') format('truetype');
     font-weight: 300;
     font-style: normal;
     font-display: swap;
@@ -27,7 +27,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2004%20Regular.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2004%20Regular.ttf') format('truetype');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -35,7 +35,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2005%20Medium.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2005%20Medium.ttf') format('truetype');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -43,7 +43,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2006%20Bold.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2006%20Bold.ttf') format('truetype');
     font-weight: 600;
     font-style: normal;
     font-display: swap;
@@ -51,7 +51,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2007%20Heavy.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2007%20Heavy.ttf') format('truetype');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
@@ -59,7 +59,7 @@ export const GlobalStyle = createGlobalStyle`
   
   @font-face {
     font-family: 'Yekan Bakh';
-    src: url('%PUBLIC_URL%/fonts/Yekan%20Bakh%20FaNum%2008%20Fat.ttf') format('truetype');
+    src: url('${process.env.PUBLIC_URL}/fonts/Yekan%20Bakh%20FaNum%2008%20Fat.ttf') format('truetype');
     font-weight: 800;
     font-style: normal;
     font-display: swap;

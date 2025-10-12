@@ -14,15 +14,11 @@ import { Liner } from './entities/liner.entity';
 import { Switch } from './entities/switch.entity';
 import { Drive } from './entities/drive.entity';
 import { Inquiry } from './entities/inquiry.entity';
+import { DatabaseConfig } from './config/database.config';
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'sqlite',
-      database: 'elevator_inquiry.db',
-      entities: [User, Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry],
-      synchronize: true, // Only for development
-    }),
+    TypeOrmModule.forRoot(DatabaseConfig),
     TypeOrmModule.forFeature([User, Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry]),
     AuthModule,
     AdminModule,

@@ -61,9 +61,10 @@ let PublicService = class PublicService {
     async submitInquiry(inquiryData) {
         const inquiry = this.inquiryRepository.create({
             formData: JSON.stringify(inquiryData),
-            contactName: inquiryData.contactName || null,
-            contactPhone: inquiryData.contactPhone || null,
-            contactEmail: inquiryData.contactEmail || null,
+            buildingName: inquiryData.buildingName || inquiryData.building_name || 'بدون نام',
+            contactName: inquiryData.contactName || inquiryData.contact_name || null,
+            contactPhone: inquiryData.contactPhone || inquiryData.contact_phone || null,
+            contactEmail: inquiryData.contactEmail || inquiryData.contact_email || null,
             status: 'pending',
             isActive: true,
         });

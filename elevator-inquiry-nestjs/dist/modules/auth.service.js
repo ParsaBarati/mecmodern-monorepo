@@ -26,8 +26,11 @@ let AuthService = class AuthService {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
     }
-    async validateUser(username, password) {
-        const user = await this.userRepository.findOne({ where: { username } });
+    async validateUser(usernameOrEmail, password) {
+        let user = await this.userRepository.findOne({ where: { username: usernameOrEmail } });
+        if (!user) {
+            user = await this.userRepository.findOne({ where: { email: usernameOrEmail } });
+        }
         if (user && await bcrypt.compare(password, user.password)) {
             const { password, ...result } = user;
             return result;

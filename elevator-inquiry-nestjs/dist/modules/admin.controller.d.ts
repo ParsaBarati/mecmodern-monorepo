@@ -10,13 +10,14 @@ export declare class AdminController {
     private adminService;
     constructor(adminService: AdminService);
     getDashboardStats(): Promise<{
-        motors: number;
-        sheaves: number;
-        ropes: number;
-        liners: number;
-        switches: number;
-        drives: number;
-        inquiries: number;
+        success: boolean;
+        data: {
+            totalInquiries: number;
+            pendingInquiries: number;
+            totalUsers: number;
+            totalMotors: number;
+            recentInquiries: Inquiry[];
+        };
     }>;
     getAllMotors(): Promise<Motor[]>;
     createMotor(motorData: Partial<Motor>): Promise<Motor>;

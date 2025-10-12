@@ -16,6 +16,7 @@ const liner_entity_1 = require("../entities/liner.entity");
 const switch_entity_1 = require("../entities/switch.entity");
 const drive_entity_1 = require("../entities/drive.entity");
 const inquiry_entity_1 = require("../entities/inquiry.entity");
+const user_entity_1 = require("../entities/user.entity");
 const admin_service_1 = require("./admin.service");
 const admin_controller_1 = require("./admin.controller");
 let AdminModule = class AdminModule {
@@ -24,7 +25,7 @@ exports.AdminModule = AdminModule;
 exports.AdminModule = AdminModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forFeature([motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry]),
+            typeorm_1.TypeOrmModule.forFeature([motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry, user_entity_1.User]),
         ],
         providers: [admin_service_1.AdminService],
         controllers: [admin_controller_1.AdminController],

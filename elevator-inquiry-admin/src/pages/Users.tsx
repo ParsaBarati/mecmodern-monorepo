@@ -20,7 +20,7 @@ const Title = styled.h1`
   color: #333;
 `;
 
-const Button = styled.button<{ variant?: string }>`
+const Button = styled.button<{ $variant?: string }>`
   padding: 10px 20px;
   border: none;
   border-radius: 6px;
@@ -28,7 +28,7 @@ const Button = styled.button<{ variant?: string }>`
   font-size: 0.9rem;
   font-weight: 500;
   background: ${props => {
-    switch (props.variant) {
+    switch (props.$variant) {
       case 'primary': return '#007bff';
       case 'success': return '#28a745';
       case 'danger': return '#dc3545';
@@ -82,23 +82,23 @@ const RoleBadge = styled.span<{ role: string }>`
   color: ${props => props.role === 'admin' ? '#0c5460' : '#155724'};
 `;
 
-const StatusBadge = styled.span<{ isActive: boolean }>`
+const StatusBadge = styled.span<{ $isActive: boolean }>`
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
-  background: ${props => props.isActive ? '#d4edda' : '#f8d7da'};
-  color: ${props => props.isActive ? '#155724' : '#721c24'};
+  background: ${props => props.$isActive ? '#d4edda' : '#f8d7da'};
+  color: ${props => props.$isActive ? '#155724' : '#721c24'};
 `;
 
-const Modal = styled.div<{ isOpen: boolean }>`
+const Modal = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
-  display: ${props => props.isOpen ? 'flex' : 'none'};
+  display: ${props => props.$isOpen ? 'flex' : 'none'};
   align-items: center;
   justify-content: center;
   z-index: 1000;
@@ -237,7 +237,7 @@ const Users: React.FC = () => {
     <UsersContainer>
       <Header>
         <Title>مدیریت کاربران</Title>
-        <Button variant="primary" onClick={openModal}>
+        <Button $variant="primary" onClick={openModal}>
           افزودن کاربر جدید
         </Button>
       </Header>
@@ -263,7 +263,7 @@ const Users: React.FC = () => {
                 </RoleBadge>
               </TableCell>
               <TableCell>
-                <StatusBadge isActive={user.isActive}>
+                <StatusBadge $isActive={user.isActive}>
                   {user.isActive ? 'فعال' : 'غیرفعال'}
                 </StatusBadge>
               </TableCell>
@@ -275,7 +275,7 @@ const Users: React.FC = () => {
         </tbody>
       </Table>
 
-      <Modal isOpen={modalOpen}>
+      <Modal $isOpen={modalOpen}>
         <ModalContent>
           <ModalHeader>
             <ModalTitle>افزودن کاربر جدید</ModalTitle>
@@ -327,7 +327,7 @@ const Users: React.FC = () => {
               <Button type="button" onClick={closeModal}>
                 انصراف
               </Button>
-              <Button type="submit" variant="success">
+              <Button type="submit" $variant="success">
                 افزودن کاربر
               </Button>
             </ModalActions>

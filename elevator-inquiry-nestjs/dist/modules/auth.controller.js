@@ -22,7 +22,14 @@ let AuthController = class AuthController {
         this.authService = authService;
     }
     async login(loginDto) {
-        const user = await this.authService.validateUser(loginDto.username, loginDto.password);
+        const identifier = loginDto.username || loginDto.email;
+        if (!identifier) {
+            throw new common_1.UnauthorizedException('Username or email is required');
+        }
+        if (!loginDto.password) {
+            throw new common_1.UnauthorizedException('Password is required');
+        }
+        const user = await this.authService.validateUser(identifier, loginDto.password);
         if (!user) {
             throw new common_1.UnauthorizedException('Invalid credentials');
         }

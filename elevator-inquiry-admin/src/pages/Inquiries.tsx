@@ -91,7 +91,7 @@ const StatusBadge = styled.span<{ status: string }>`
   }};
 `;
 
-const ActionButton = styled.button<{ variant?: string }>`
+const ActionButton = styled.button<{ $variant?: string }>`
   padding: 6px 12px;
   border: none;
   border-radius: 4px;
@@ -99,7 +99,7 @@ const ActionButton = styled.button<{ variant?: string }>`
   font-size: 0.8rem;
   margin-left: 5px;
   background: ${props => {
-    switch (props.variant) {
+    switch (props.$variant) {
       case 'primary': return '#007bff';
       case 'success': return '#28a745';
       case 'warning': return '#ffc107';
@@ -114,14 +114,14 @@ const ActionButton = styled.button<{ variant?: string }>`
   }
 `;
 
-const Modal = styled.div<{ isOpen: boolean }>`
+const Modal = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
-  display: ${props => props.isOpen ? 'flex' : 'none'};
+  display: ${props => props.$isOpen ? 'flex' : 'none'};
   align-items: center;
   justify-content: center;
   z-index: 1000;
@@ -297,7 +297,7 @@ const Inquiries: React.FC = () => {
                 {new Date(inquiry.createdAt).toLocaleDateString('fa-IR')}
               </TableCell>
               <TableCell>
-                <ActionButton variant="primary" onClick={() => openStatusModal(inquiry)}>
+                <ActionButton $variant="primary" onClick={() => openStatusModal(inquiry)}>
                   ویرایش
                 </ActionButton>
               </TableCell>
@@ -306,7 +306,7 @@ const Inquiries: React.FC = () => {
         </tbody>
       </Table>
 
-      <Modal isOpen={modalOpen}>
+      <Modal $isOpen={modalOpen}>
         <ModalContent>
           <ModalHeader>
             <ModalTitle>ویرایش وضعیت استعلام</ModalTitle>
@@ -349,7 +349,7 @@ const Inquiries: React.FC = () => {
                 <ActionButton onClick={() => setModalOpen(false)}>
                   انصراف
                 </ActionButton>
-                <ActionButton variant="success" onClick={handleStatusUpdate}>
+                <ActionButton $variant="success" onClick={handleStatusUpdate}>
                   ذخیره تغییرات
                 </ActionButton>
               </ModalActions>

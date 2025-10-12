@@ -1,6 +1,7 @@
 export declare class Inquiry {
     id: number;
     formData: string;
+    buildingName: string;
     contactName: string;
     contactPhone: string;
     contactEmail: string;

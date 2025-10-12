@@ -7,8 +7,19 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('login')
-  async login(@Body() loginDto: { username: string; password: string }) {
-    const user = await this.authService.validateUser(loginDto.username, loginDto.password);
+  async login(@Body() loginDto: { username?: string; email?: string; password: string }) {
+    // Accept either username or email
+    const identifier = loginDto.username || loginDto.email;
+    
+    if (!identifier) {
+      throw new UnauthorizedException('Username or email is required');
+    }
+    
+    if (!loginDto.password) {
+      throw new UnauthorizedException('Password is required');
+    }
+    
+    const user = await this.authService.validateUser(identifier, loginDto.password);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }

@@ -3,7 +3,8 @@ export declare class AuthController {
     private authService;
     constructor(authService: AuthService);
     login(loginDto: {
-        username: string;
+        username?: string;
+        email?: string;
         password: string;
     }): Promise<{
         access_token: string;

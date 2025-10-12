@@ -6,8 +6,8 @@
   "scripts": {
     "start": "concurrently \"npm run backend\" \"npm run frontend\" \"npm run admin\"",
     "backend": "cd elevator-inquiry-nestjs && npm run start:dev",
-    "frontend": "cd elevator-inquiry-react && PORT=3355 npm start",
-    "admin": "cd elevator-inquiry-admin && PORT=4468 npm start",
+    "frontend": "cd elevator-inquiry-react && npm start",
+    "admin": "cd elevator-inquiry-admin && npm start",
     "install:all": "npm install && cd elevator-inquiry-nestjs && npm install && cd ../elevator-inquiry-react && npm install && cd ../elevator-inquiry-admin && npm install",
     "build": "cd elevator-inquiry-nestjs && npm run build && cd ../elevator-inquiry-react && npm run build && cd ../elevator-inquiry-admin && npm run build",
     "test": "node test-nestjs.js",
@@ -29,7 +29,8 @@
   "client": "مهندس موحدیان (Engineer Movvahedian)",
   "license": "ISC",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "cross-env": "^10.1.0"
   },
   "engines": {
     "node": ">=16.0.0",

@@ -14,6 +14,7 @@ const typeorm_1 = require("typeorm");
 let Inquiry = class Inquiry {
     id;
     formData;
+    buildingName;
     contactName;
     contactPhone;
     contactEmail;
@@ -32,6 +33,10 @@ __decorate([
     (0, typeorm_1.Column)('text'),
     __metadata("design:type", String)
 ], Inquiry.prototype, "formData", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Inquiry.prototype, "buildingName", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)

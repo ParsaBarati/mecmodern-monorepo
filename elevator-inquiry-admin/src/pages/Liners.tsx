@@ -20,7 +20,7 @@ const Title = styled.h1`
   color: #333;
 `;
 
-const Button = styled.button<{ variant?: string }>`
+const Button = styled.button<{ $variant?: string }>`
   padding: 10px 20px;
   border: none;
   border-radius: 6px;
@@ -28,7 +28,7 @@ const Button = styled.button<{ variant?: string }>`
   font-size: 0.9rem;
   font-weight: 500;
   background: ${props => {
-    switch (props.variant) {
+    switch (props.$variant) {
       case 'primary': return '#007bff';
       case 'success': return '#28a745';
       case 'danger': return '#dc3545';
@@ -73,23 +73,23 @@ const TableCell = styled.td`
   border-bottom: 1px solid #dee2e6;
 `;
 
-const StatusBadge = styled.span<{ isActive: boolean }>`
+const StatusBadge = styled.span<{ $isActive: boolean }>`
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
-  background: ${props => props.isActive ? '#d4edda' : '#f8d7da'};
-  color: ${props => props.isActive ? '#155724' : '#721c24'};
+  background: ${props => props.$isActive ? '#d4edda' : '#f8d7da'};
+  color: ${props => props.$isActive ? '#155724' : '#721c24'};
 `;
 
-const Modal = styled.div<{ isOpen: boolean }>`
+const Modal = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
-  display: ${props => props.isOpen ? 'flex' : 'none'};
+  display: ${props => props.$isOpen ? 'flex' : 'none'};
   align-items: center;
   justify-content: center;
   z-index: 1000;
@@ -269,7 +269,7 @@ const Liners: React.FC = () => {
     <LinersContainer>
       <Header>
         <Title>مدیریت لاینرها</Title>
-        <Button variant="primary" onClick={() => openModal()}>
+        <Button $variant="primary" onClick={() => openModal()}>
           افزودن لاینر جدید
         </Button>
       </Header>
@@ -293,15 +293,15 @@ const Liners: React.FC = () => {
               <TableCell>{formatPrice(liner.price)}</TableCell>
               <TableCell>{liner.stock}</TableCell>
               <TableCell>
-                <StatusBadge isActive={liner.isActive}>
+                <StatusBadge $isActive={liner.isActive}>
                   {liner.isActive ? 'فعال' : 'غیرفعال'}
                 </StatusBadge>
               </TableCell>
               <TableCell>
-                <Button variant="primary" onClick={() => openModal(liner)}>
+                <Button $variant="primary" onClick={() => openModal(liner)}>
                   ویرایش
                 </Button>
-                <Button variant="danger" onClick={() => handleDelete(liner.id)}>
+                <Button $variant="danger" onClick={() => handleDelete(liner.id)}>
                   حذف
                 </Button>
               </TableCell>
@@ -310,7 +310,7 @@ const Liners: React.FC = () => {
         </tbody>
       </Table>
 
-      <Modal isOpen={modalOpen}>
+      <Modal $isOpen={modalOpen}>
         <ModalContent>
           <ModalHeader>
             <ModalTitle>
@@ -368,7 +368,7 @@ const Liners: React.FC = () => {
               <Button type="button" onClick={closeModal}>
                 انصراف
               </Button>
-              <Button type="submit" variant="success">
+              <Button type="submit" $variant="success">
                 {editingLiner ? 'ذخیره تغییرات' : 'افزودن لاینر'}
               </Button>
             </ModalActions>

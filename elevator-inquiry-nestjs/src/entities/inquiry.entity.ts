@@ -9,6 +9,9 @@ export class Inquiry {
   formData: string; // JSON string of form data
 
   @Column({ nullable: true })
+  buildingName: string;
+
+  @Column({ nullable: true })
   contactName: string;
 
   @Column({ nullable: true })

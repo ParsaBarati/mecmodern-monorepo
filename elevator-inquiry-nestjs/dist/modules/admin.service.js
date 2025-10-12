@@ -23,6 +23,7 @@ const liner_entity_1 = require("../entities/liner.entity");
 const switch_entity_1 = require("../entities/switch.entity");
 const drive_entity_1 = require("../entities/drive.entity");
 const inquiry_entity_1 = require("../entities/inquiry.entity");
+const user_entity_1 = require("../entities/user.entity");
 let AdminService = class AdminService {
     motorRepository;
     sheaveRepository;
@@ -31,7 +32,8 @@ let AdminService = class AdminService {
     switchRepository;
     driveRepository;
     inquiryRepository;
-    constructor(motorRepository, sheaveRepository, ropeRepository, linerRepository, switchRepository, driveRepository, inquiryRepository) {
+    userRepository;
+    constructor(motorRepository, sheaveRepository, ropeRepository, linerRepository, switchRepository, driveRepository, inquiryRepository, userRepository) {
         this.motorRepository = motorRepository;
         this.sheaveRepository = sheaveRepository;
         this.ropeRepository = ropeRepository;
@@ -39,6 +41,7 @@ let AdminService = class AdminService {
         this.switchRepository = switchRepository;
         this.driveRepository = driveRepository;
         this.inquiryRepository = inquiryRepository;
+        this.userRepository = userRepository;
     }
     async createMotor(motorData) {
         const motor = this.motorRepository.create(motorData);
@@ -163,23 +166,25 @@ let AdminService = class AdminService {
         await this.driveRepository.update(id, { isActive: false });
     }
     async getDashboardStats() {
-        const [motors, sheaves, ropes, liners, switches, drives, inquiries] = await Promise.all([
+        const [totalMotors, totalUsers, totalInquiries, pendingInquiries] = await Promise.all([
             this.motorRepository.count({ where: { isActive: true } }),
-            this.sheaveRepository.count({ where: { isActive: true } }),
-            this.ropeRepository.count({ where: { isActive: true } }),
-            this.linerRepository.count({ where: { isActive: true } }),
-            this.switchRepository.count({ where: { isActive: true } }),
-            this.driveRepository.count({ where: { isActive: true } }),
-            this.inquiryRepository.count({ where: { isActive: true } }),
+            this.userRepository.count({ where: { isActive: true } }),
+            this.inquiryRepository.count(),
+            this.inquiryRepository.count({ where: { status: 'pending' } }),
         ]);
+        const recentInquiries = await this.inquiryRepository.find({
+            order: { createdAt: 'DESC' },
+            take: 5,
+        });
         return {
-            motors,
-            sheaves,
-            ropes,
-            liners,
-            switches,
-            drives,
-            inquiries,
+            success: true,
+            data: {
+                totalInquiries,
+                pendingInquiries,
+                totalUsers,
+                totalMotors,
+                recentInquiries,
+            },
         };
     }
 };
@@ -193,7 +198,9 @@ exports.AdminService = AdminService = __decorate([
     __param(4, (0, typeorm_1.InjectRepository)(switch_entity_1.Switch)),
     __param(5, (0, typeorm_1.InjectRepository)(drive_entity_1.Drive)),
     __param(6, (0, typeorm_1.InjectRepository)(inquiry_entity_1.Inquiry)),
+    __param(7, (0, typeorm_1.InjectRepository)(user_entity_1.User)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

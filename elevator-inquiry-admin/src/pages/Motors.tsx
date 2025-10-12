@@ -21,7 +21,7 @@ const Title = styled.h1`
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 `;
 
-const Button = styled.button<{ variant?: string }>`
+const Button = styled.button<{ $variant?: string }>`
   padding: 10px 20px;
   border: none;
   border-radius: 6px;
@@ -29,7 +29,7 @@ const Button = styled.button<{ variant?: string }>`
   font-size: 0.9rem;
   font-weight: 500;
   background: ${props => {
-    switch (props.variant) {
+    switch (props.$variant) {
       case 'primary': return '#007bff';
       case 'success': return '#28a745';
       case 'danger': return '#dc3545';
@@ -77,24 +77,24 @@ const TableCell = styled.td`
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 `;
 
-const StatusBadge = styled.span<{ isActive: boolean }>`
+const StatusBadge = styled.span<{ $isActive: boolean }>`
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
-  background: ${props => props.isActive ? '#d4edda' : '#f8d7da'};
-  color: ${props => props.isActive ? '#155724' : '#721c24'};
+  background: ${props => props.$isActive ? '#d4edda' : '#f8d7da'};
+  color: ${props => props.$isActive ? '#155724' : '#721c24'};
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 `;
 
-const Modal = styled.div<{ isOpen: boolean }>`
+const Modal = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
-  display: ${props => props.isOpen ? 'flex' : 'none'};
+  display: ${props => props.$isOpen ? 'flex' : 'none'};
   align-items: center;
   justify-content: center;
   z-index: 1000;
@@ -293,7 +293,7 @@ const Motors: React.FC = () => {
     <MotorsContainer>
       <Header>
         <Title>مدیریت موتورها</Title>
-        <Button variant="primary" onClick={() => openModal()}>
+        <Button $variant="primary" onClick={() => openModal()}>
           افزودن موتور جدید
         </Button>
       </Header>
@@ -323,15 +323,15 @@ const Motors: React.FC = () => {
               <TableCell>{formatPrice(motor.price)}</TableCell>
               <TableCell>{motor.stock}</TableCell>
               <TableCell>
-                <StatusBadge isActive={motor.isActive}>
+                <StatusBadge $isActive={motor.isActive}>
                   {motor.isActive ? 'فعال' : 'غیرفعال'}
                 </StatusBadge>
               </TableCell>
               <TableCell>
-                <Button variant="primary" onClick={() => openModal(motor)}>
+                <Button $variant="primary" onClick={() => openModal(motor)}>
                   ویرایش
                 </Button>
-                <Button variant="danger" onClick={() => handleDelete(motor.id)}>
+                <Button $variant="danger" onClick={() => handleDelete(motor.id)}>
                   حذف
                 </Button>
               </TableCell>
@@ -340,7 +340,7 @@ const Motors: React.FC = () => {
         </tbody>
       </Table>
 
-      <Modal isOpen={modalOpen}>
+      <Modal $isOpen={modalOpen}>
         <ModalContent>
           <ModalHeader>
             <ModalTitle>
@@ -447,7 +447,7 @@ const Motors: React.FC = () => {
               <Button type="button" onClick={closeModal}>
                 انصراف
               </Button>
-              <Button type="submit" variant="success">
+              <Button type="submit" $variant="success">
                 {editingMotor ? 'ذخیره تغییرات' : 'افزودن موتور'}
               </Button>
             </ModalActions>

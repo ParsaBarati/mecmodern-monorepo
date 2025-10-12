@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 
-const SidebarContainer = styled.aside<{ isOpen: boolean }>`
+const SidebarContainer = styled.aside<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   right: 0;
@@ -11,7 +11,7 @@ const SidebarContainer = styled.aside<{ isOpen: boolean }>`
   background: #2c3e50;
   color: white;
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
-  transform: ${props => props.isOpen ? 'translateX(0)' : 'translateX(100%)'};
+  transform: ${props => props.$isOpen ? 'translateX(0)' : 'translateX(100%)'};
   transition: transform 0.3s ease;
   z-index: 1000;
   overflow-y: auto;
@@ -49,15 +49,15 @@ const NavItem = styled.li`
   margin: 0;
 `;
 
-const NavLink = styled(Link)<{ isActive: boolean }>`
+const NavLink = styled(Link)<{ $isActive: boolean }>`
   display: flex;
   align-items: center;
   padding: 12px 20px;
-  color: ${props => props.isActive ? '#3498db' : '#ecf0f1'};
+  color: ${props => props.$isActive ? '#3498db' : '#ecf0f1'};
   text-decoration: none;
   transition: all 0.3s ease;
-  background: ${props => props.isActive ? '#34495e' : 'transparent'};
-  border-left: ${props => props.isActive ? '3px solid #3498db' : '3px solid transparent'};
+  background: ${props => props.$isActive ? '#34495e' : 'transparent'};
+  border-left: ${props => props.$isActive ? '3px solid #3498db' : '3px solid transparent'};
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 
   &:hover {
@@ -71,7 +71,7 @@ const NavIcon = styled.span`
   font-size: 1.2rem;
 `;
 
-const Overlay = styled.div<{ isOpen: boolean }>`
+const Overlay = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   top: 0;
   left: 0;
@@ -79,7 +79,7 @@ const Overlay = styled.div<{ isOpen: boolean }>`
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
   z-index: 999;
-  display: ${props => props.isOpen ? 'block' : 'none'};
+  display: ${props => props.$isOpen ? 'block' : 'none'};
 
   @media (min-width: 769px) {
     display: none;
@@ -108,8 +108,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   return (
     <>
-      <Overlay isOpen={isOpen} onClick={onClose} />
-      <SidebarContainer isOpen={isOpen}>
+      <Overlay $isOpen={isOpen} onClick={onClose} />
+      <SidebarContainer $isOpen={isOpen}>
         <SidebarHeader>
           <Logo>مدیریت آسانسور</Logo>
         </SidebarHeader>
@@ -120,7 +120,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <NavItem key={item.path}>
                 <NavLink
                   to={item.path}
-                  isActive={location.pathname === item.path}
+                  $isActive={location.pathname === item.path}
                   onClick={onClose}
                 >
                   <NavIcon>{item.icon}</NavIcon>

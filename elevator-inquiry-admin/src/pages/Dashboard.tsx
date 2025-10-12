@@ -16,12 +16,12 @@ const StatsGrid = styled.div`
   margin-bottom: 30px;
 `;
 
-const StatCard = styled.div`
+const StatCard = styled.div<{ $color?: string }>`
   background: white;
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  border-left: 4px solid ${props => props.color || '#667eea'};
+  border-left: 4px solid ${props => props.$color || '#667eea'};
 `;
 
 const StatTitle = styled.h3`
@@ -101,13 +101,13 @@ const InquiryMeta = styled.div`
   color: #666;
 `;
 
-const StatusBadge = styled.span<{ status: string }>`
+const StatusBadge = styled.span<{ $status: string }>`
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
   background: ${props => {
-    switch (props.status) {
+    switch (props.$status) {
       case 'pending': return '#fff3cd';
       case 'reviewed': return '#d1ecf1';
       case 'quoted': return '#d4edda';
@@ -117,7 +117,7 @@ const StatusBadge = styled.span<{ status: string }>`
     }
   }};
   color: ${props => {
-    switch (props.status) {
+    switch (props.$status) {
       case 'pending': return '#856404';
       case 'reviewed': return '#0c5460';
       case 'quoted': return '#155724';
@@ -178,25 +178,25 @@ const Dashboard: React.FC = () => {
       <h1 style={{ marginBottom: '30px', color: '#333' }}>داشبورد مدیریت</h1>
       
       <StatsGrid>
-        <StatCard color="#667eea">
+        <StatCard $color="#667eea">
           <StatTitle>کل استعلام‌ها</StatTitle>
           <StatValue>{stats.totalInquiries}</StatValue>
           <StatChange>+12% نسبت به ماه قبل</StatChange>
         </StatCard>
         
-        <StatCard color="#ffc107">
+        <StatCard $color="#ffc107">
           <StatTitle>در انتظار بررسی</StatTitle>
           <StatValue>{stats.pendingInquiries}</StatValue>
           <StatChange>نیاز به بررسی</StatChange>
         </StatCard>
         
-        <StatCard color="#28a745">
+        <StatCard $color="#28a745">
           <StatTitle>کل کاربران</StatTitle>
           <StatValue>{stats.totalUsers}</StatValue>
           <StatChange>+5% نسبت به ماه قبل</StatChange>
         </StatCard>
         
-        <StatCard color="#17a2b8">
+        <StatCard $color="#17a2b8">
           <StatTitle>کل موتورها</StatTitle>
           <StatValue>{stats.totalMotors}</StatValue>
           <StatChange>موجود در کاتالوگ</StatChange>
@@ -251,7 +251,7 @@ const Dashboard: React.FC = () => {
                 {inquiry.contactName} • {inquiry.contactPhone} • {new Date(inquiry.createdAt).toLocaleDateString('fa-IR')}
               </InquiryMeta>
             </InquiryInfo>
-            <StatusBadge status={inquiry.status}>
+            <StatusBadge $status={inquiry.status}>
               {inquiry.status === 'pending' && 'در انتظار'}
               {inquiry.status === 'reviewed' && 'بررسی شده'}
               {inquiry.status === 'quoted' && 'قیمت‌گذاری'}

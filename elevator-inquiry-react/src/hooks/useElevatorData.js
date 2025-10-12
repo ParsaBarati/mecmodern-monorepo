@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
+// Use environment variable or default to local backend
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5522';
+
 // Sample data for development
 const SAMPLE_CATALOG = {
   motors: [
@@ -139,7 +142,7 @@ export const useElevatorData = () => {
     
     try {
       // Try to load from backend API first
-      const response = await axios.get('http://79.132.193.248:5522/api/catalog');
+      const response = await axios.get(`${API_BASE_URL}/api/catalog`);
       console.log('✅ Loaded catalog from backend API:', response.data);
       setCatalog(response.data.data);
     } catch (err) {
@@ -162,7 +165,7 @@ export const useElevatorData = () => {
   const submitInquiry = async (inquiryData) => {
     try {
       // Try to submit to backend API first
-      const response = await axios.post('http://79.132.193.248:5522/api/inquiry', inquiryData, {
+      const response = await axios.post(`${API_BASE_URL}/api/inquiry`, inquiryData, {
         headers: {
           'Content-Type': 'application/json'
         }

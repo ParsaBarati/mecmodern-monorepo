@@ -23,18 +23,14 @@ const liner_entity_1 = require("./entities/liner.entity");
 const switch_entity_1 = require("./entities/switch.entity");
 const drive_entity_1 = require("./entities/drive.entity");
 const inquiry_entity_1 = require("./entities/inquiry.entity");
+const database_config_1 = require("./config/database.config");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forRoot({
-                type: 'sqlite',
-                database: 'elevator_inquiry.db',
-                entities: [user_entity_1.User, motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry],
-                synchronize: true,
-            }),
+            typeorm_1.TypeOrmModule.forRoot(database_config_1.DatabaseConfig),
             typeorm_1.TypeOrmModule.forFeature([user_entity_1.User, motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry]),
             auth_module_1.AuthModule,
             admin_module_1.AdminModule,
