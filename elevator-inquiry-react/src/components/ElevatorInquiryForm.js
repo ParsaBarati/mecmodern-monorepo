@@ -147,7 +147,7 @@ const ElevatorInquiryForm = () => {
     invoiceTypes: [],
     
     // Door & Rail
-    doorTypes: [],
+    doorType: '',
     railType: '',
     railRange: '',
     railBrand: '',

@@ -54,12 +54,12 @@ const CheckboxInput = styled.input`
 `;
 
 const DoorRailStepNew = ({ formData, updateFormData }) => {
-  const [doorTypes, setDoorTypes] = useState(formData.doorTypes || []);
+  const [doorType, setDoorType] = useState(formData.doorType || '');
 
   // Validation rules
   const validationRules = {
-    doorTypes: [
-      createValidationRules.required('حداقل یک نوع درب باید انتخاب شود')
+    doorType: [
+      createValidationRules.required('یک نوع درب باید انتخاب شود')
     ],
     railType: [
       createValidationRules.required('نوع ریل الزامی است')
@@ -88,15 +88,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     updateFormData({ [field]: value });
   };
 
-  const handleDoorTypeChange = (type, checked) => {
-    let newDoorTypes;
-    if (checked) {
-      newDoorTypes = [...doorTypes, type];
-    } else {
-      newDoorTypes = doorTypes.filter(t => t !== type);
-    }
-    setDoorTypes(newDoorTypes);
-    updateFormData({ doorTypes: newDoorTypes });
+  const handleDoorTypeChange = (type) => {
+    setDoorType(type);
+    updateFormData({ doorType: type });
   };
 
   const railTypes = [
@@ -173,23 +167,23 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         subtitle="نوع یا انواع درب مورد نیاز را انتخاب کنید"
       >
         <ProfessionalValidator 
-          rules={validationRules.doorTypes}
-          value={doorTypes}
+          rules={validationRules.doorType}
+          value={doorType}
         >
         <CheckboxContainer>
-          <CheckboxItem checked={doorTypes.includes('auto')}>
+          <CheckboxItem checked={doorType === 'auto'}>
             <CheckboxInput
-              type="checkbox"
-              checked={doorTypes.includes('auto')}
-              onChange={(e) => handleDoorTypeChange('auto', e.target.checked)}
+              type="radio"
+              checked={doorType === 'auto'}
+              onChange={() => handleDoorTypeChange('auto')}
             />
             درب اتومات
           </CheckboxItem>
-          <CheckboxItem checked={doorTypes.includes('semi')}>
+          <CheckboxItem checked={doorType === 'semi'}>
             <CheckboxInput
-              type="checkbox"
-              checked={doorTypes.includes('semi')}
-              onChange={(e) => handleDoorTypeChange('semi', e.target.checked)}
+              type="radio"
+              checked={doorType === 'semi'}
+              onChange={() => handleDoorTypeChange('semi')}
             />
             درب نیمه اتومات
           </CheckboxItem>
@@ -260,7 +254,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         </FormGrid>
       </ProfessionalCard>
 
-      {doorTypes.includes('auto') && (
+      {doorType === 'auto' && (
         <ProfessionalCard 
           title="مشخصات درب اتومات" 
           icon={<Icon name="settings" size="large" />}
@@ -369,7 +363,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         </ProfessionalCard>
       )}
 
-      {doorTypes.includes('semi') && (
+      {doorType === 'semi' && (
         <ProfessionalCard 
           title="مشخصات درب نیمه اتومات" 
           icon={<Icon name="gear" size="large" />}
