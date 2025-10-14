@@ -40,7 +40,13 @@ export declare class AdminController {
     deleteRope(id: number): Promise<{
         message: string;
     }>;
-    getAllInquiries(): Promise<Inquiry[]>;
+    getAllInquiries(): Promise<{
+        success: boolean;
+        data: {
+            inquiries: Inquiry[];
+            pagination: {};
+        };
+    }>;
     getInquiry(id: number): Promise<Inquiry | null>;
     updateInquiry(id: number, inquiryData: Partial<Inquiry>): Promise<Inquiry | null>;
     deleteInquiry(id: number): Promise<{

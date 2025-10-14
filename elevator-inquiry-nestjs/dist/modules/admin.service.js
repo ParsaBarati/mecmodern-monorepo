@@ -100,7 +100,6 @@ let AdminService = class AdminService {
     }
     async findAllInquiries() {
         return this.inquiryRepository.find({
-            where: { isActive: true },
             order: { createdAt: 'DESC' }
         });
     }

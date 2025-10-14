@@ -103,7 +103,11 @@ export class AdminController {
   // Inquiry endpoints
   @Get('inquiries')
   async getAllInquiries() {
-    return this.adminService.findAllInquiries();
+    const inquiries = await this.adminService.findAllInquiries();
+    return {
+      success: true,
+      data: { inquiries, pagination: {} }
+    };
   }
 
   @Get('inquiries/:id')

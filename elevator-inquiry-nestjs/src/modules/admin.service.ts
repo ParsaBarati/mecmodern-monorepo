@@ -108,7 +108,6 @@ export class AdminService {
 
   async findAllInquiries(): Promise<Inquiry[]> {
     return this.inquiryRepository.find({ 
-      where: { isActive: true },
       order: { createdAt: 'DESC' }
     });
   }

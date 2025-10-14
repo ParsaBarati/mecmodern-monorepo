@@ -73,7 +73,11 @@ let AdminController = class AdminController {
         return { message: 'Rope deleted successfully' };
     }
     async getAllInquiries() {
-        return this.adminService.findAllInquiries();
+        const inquiries = await this.adminService.findAllInquiries();
+        return {
+            success: true,
+            data: { inquiries, pagination: {} }
+        };
     }
     async getInquiry(id) {
         return this.adminService.findInquiryById(id);
