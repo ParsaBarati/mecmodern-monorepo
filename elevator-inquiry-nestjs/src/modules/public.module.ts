@@ -9,12 +9,15 @@ import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
 import { PublicService } from './public.service';
 import { PublicController } from './public.controller';
+import { PublicCategoryController } from './public-category.controller';
+import { DynamicCategoryModule } from './dynamic-category/dynamic-category.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry]),
+    DynamicCategoryModule,
   ],
   providers: [PublicService],
-  controllers: [PublicController],
+  controllers: [PublicController, PublicCategoryController],
 })
 export class PublicModule {}

@@ -195,12 +195,6 @@ const Dashboard: React.FC = () => {
           <StatValue>{stats.totalUsers}</StatValue>
           <StatChange>+5% نسبت به ماه قبل</StatChange>
         </StatCard>
-        
-        <StatCard $color="#17a2b8">
-          <StatTitle>کل موتورها</StatTitle>
-          <StatValue>{stats.totalMotors}</StatValue>
-          <StatChange>موجود در کاتالوگ</StatChange>
-        </StatCard>
       </StatsGrid>
 
       <ChartsGrid>

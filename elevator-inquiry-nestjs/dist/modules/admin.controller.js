@@ -14,12 +14,16 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminController = void 0;
 const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
 const admin_service_1 = require("./admin.service");
 const jwt_auth_guard_1 = require("./jwt-auth.guard");
+const dynamic_category_service_1 = require("./dynamic-category/dynamic-category.service");
 let AdminController = class AdminController {
     adminService;
-    constructor(adminService) {
+    categoryService;
+    constructor(adminService, categoryService) {
         this.adminService = adminService;
+        this.categoryService = categoryService;
     }
     async getDashboardStats() {
         return this.adminService.getDashboardStats();
@@ -136,6 +140,39 @@ let AdminController = class AdminController {
     async deleteDrive(id) {
         await this.adminService.deleteDrive(id);
         return { message: 'Drive deleted successfully' };
+    }
+    async getAllCategories() {
+        return this.categoryService.findAllCategories();
+    }
+    async createCategory(categoryData) {
+        return this.categoryService.createCategory(categoryData);
+    }
+    async getCategory(id) {
+        return this.categoryService.findCategoryById(id);
+    }
+    async updateCategory(id, categoryData) {
+        return this.categoryService.updateCategory(id, categoryData);
+    }
+    async deleteCategory(id) {
+        await this.categoryService.deleteCategory(id);
+        return { message: 'Category deleted successfully' };
+    }
+    async getCategoryRows(id) {
+        return this.categoryService.findRowsByCategory(id);
+    }
+    async createCategoryRow(id, rowData) {
+        return this.categoryService.createRow(id, rowData);
+    }
+    async exportCategoryExcel(id, res) {
+        const workbook = await this.categoryService.exportToExcel(id);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="category-${id}.xlsx"`);
+        await workbook.xlsx.write(res);
+        res.end();
+    }
+    async importCategoryExcel(id, file) {
+        const importedCount = await this.categoryService.importFromExcel(id, file.buffer);
+        return { message: `Successfully imported ${importedCount} rows` };
     }
 };
 exports.AdminController = AdminController;
@@ -383,9 +420,77 @@ __decorate([
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "deleteDrive", null);
+__decorate([
+    (0, common_1.Get)('categories'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getAllCategories", null);
+__decorate([
+    (0, common_1.Post)('categories'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createCategory", null);
+__decorate([
+    (0, common_1.Get)('categories/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getCategory", null);
+__decorate([
+    (0, common_1.Put)('categories/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateCategory", null);
+__decorate([
+    (0, common_1.Delete)('categories/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteCategory", null);
+__decorate([
+    (0, common_1.Get)('categories/:id/rows'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getCategoryRows", null);
+__decorate([
+    (0, common_1.Post)('categories/:id/rows'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createCategoryRow", null);
+__decorate([
+    (0, common_1.Get)('categories/:id/export'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "exportCategoryExcel", null);
+__decorate([
+    (0, common_1.Post)('categories/:id/import'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file')),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "importCategoryExcel", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)('admin'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
-    __metadata("design:paramtypes", [admin_service_1.AdminService])
+    __metadata("design:paramtypes", [admin_service_1.AdminService,
+        dynamic_category_service_1.DynamicCategoryService])
 ], AdminController);
 //# sourceMappingURL=admin.controller.js.map

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
+import api from '../../services/api';
 
 const SidebarContainer = styled.aside<{ $isOpen: boolean }>`
   position: fixed;
@@ -93,18 +94,41 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
+  const [categories, setCategories] = useState<any[]>([]);
 
-  const menuItems = [
+  useEffect(() => {
+    fetchCategories();
+  }, [location.pathname]); // Refetch when route changes
+
+  const fetchCategories = async () => {
+    try {
+      const response = await api.get('/admin/categories');
+      setCategories(response.data);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    }
+  };
+
+  // Static menu items
+  const staticMenuItems = [
     { path: '/admin', icon: '📊', label: 'داشبورد' },
     { path: '/admin/inquiries', icon: '📋', label: 'استعلام‌ها' },
-    { path: '/admin/motors', icon: '⚙️', label: 'موتورها' },
-    { path: '/admin/sheaves', icon: '🔘', label: 'قرقره‌ها' },
-    { path: '/admin/ropes', icon: '🪢', label: 'طناب‌ها' },
-    { path: '/admin/liners', icon: '📏', label: 'لاینرها' },
-    { path: '/admin/switches', icon: '🔌', label: 'سوئیچ‌ها' },
-    { path: '/admin/drives', icon: '💾', label: 'درایوها' },
-    { path: '/admin/users', icon: '👥', label: 'کاربران' },
   ];
+
+  // Dynamic category menu items
+  const categoryMenuItems = categories.map(category => ({
+    path: `/admin/category/${category.id}`,
+    icon: '📦',
+    label: category.name,
+  }));
+
+  // Bottom static items
+  const bottomMenuItems = [
+    { path: '/admin/users', icon: '👥', label: 'کاربران' },
+    { path: '/admin/categories', icon: '📂', label: 'دسته‌بندی‌ها' },
+  ];
+
+  const menuItems = [...staticMenuItems, ...categoryMenuItems, ...bottomMenuItems];
 
   return (
     <>

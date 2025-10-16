@@ -1,3 +1,4 @@
+import { Response } from 'express';
 import { AdminService } from './admin.service';
 import { Motor } from '../entities/motor.entity';
 import { Sheave } from '../entities/sheave.entity';
@@ -6,9 +7,12 @@ import { Liner } from '../entities/liner.entity';
 import { Switch } from '../entities/switch.entity';
 import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
+import { Category } from '../entities/category.entity';
+import { DynamicCategoryService } from './dynamic-category/dynamic-category.service';
 export declare class AdminController {
     private adminService;
-    constructor(adminService: AdminService);
+    private categoryService;
+    constructor(adminService: AdminService, categoryService: DynamicCategoryService);
     getDashboardStats(): Promise<{
         success: boolean;
         data: {
@@ -71,6 +75,19 @@ export declare class AdminController {
     getDrive(id: number): Promise<Drive | null>;
     updateDrive(id: number, driveData: Partial<Drive>): Promise<Drive | null>;
     deleteDrive(id: number): Promise<{
+        message: string;
+    }>;
+    getAllCategories(): Promise<Category[]>;
+    createCategory(categoryData: Partial<Category>): Promise<Category>;
+    getCategory(id: number): Promise<Category>;
+    updateCategory(id: number, categoryData: Partial<Category>): Promise<Category>;
+    deleteCategory(id: number): Promise<{
+        message: string;
+    }>;
+    getCategoryRows(id: number): Promise<import("../entities/category-row.entity").CategoryRow[]>;
+    createCategoryRow(id: number, rowData: Record<string, any>): Promise<import("../entities/category-row.entity").CategoryRow>;
+    exportCategoryExcel(id: number, res: Response): Promise<void>;
+    importCategoryExcel(id: number, file: Express.Multer.File): Promise<{
         message: string;
     }>;
 }

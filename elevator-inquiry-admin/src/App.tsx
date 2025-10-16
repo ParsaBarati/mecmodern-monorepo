@@ -7,13 +7,9 @@ import AdminLayout from './components/Layout/AdminLayout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Inquiries from './pages/Inquiries';
-import Motors from './pages/Motors';
-import Sheaves from './pages/Sheaves';
-import Ropes from './pages/Ropes';
-import Liners from './pages/Liners';
-import Switches from './pages/Switches';
-import Drives from './pages/Drives';
 import Users from './pages/Users';
+import Categories from './pages/Categories';
+import CategoryView from './pages/CategoryView';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -45,39 +41,19 @@ const AppRoutes: React.FC = () => {
           <Inquiries />
         </ProtectedRoute>
       } />
-      <Route path="/admin/motors" element={
-        <ProtectedRoute>
-          <Motors />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/sheaves" element={
-        <ProtectedRoute>
-          <Sheaves />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/ropes" element={
-        <ProtectedRoute>
-          <Ropes />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/liners" element={
-        <ProtectedRoute>
-          <Liners />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/switches" element={
-        <ProtectedRoute>
-          <Switches />
-        </ProtectedRoute>
-      } />
-      <Route path="/admin/drives" element={
-        <ProtectedRoute>
-          <Drives />
-        </ProtectedRoute>
-      } />
       <Route path="/admin/users" element={
         <ProtectedRoute>
           <Users />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/categories" element={
+        <ProtectedRoute>
+          <Categories />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/category/:id" element={
+        <ProtectedRoute>
+          <CategoryView />
         </ProtectedRoute>
       } />
       <Route path="/" element={<Navigate to="/admin" replace />} />

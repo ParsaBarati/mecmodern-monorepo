@@ -6,6 +6,8 @@ import { AuthModule } from './modules/auth.module';
 import { AdminModule } from './modules/admin.module';
 import { PublicModule } from './modules/public.module';
 import { SeedService } from './modules/seed.service';
+import { SeedCategoriesService } from './modules/seed-categories.service';
+import { CleanupCategoriesService } from './modules/cleanup-categories.service';
 import { User } from './entities/user.entity';
 import { Motor } from './entities/motor.entity';
 import { Sheave } from './entities/sheave.entity';
@@ -14,17 +16,21 @@ import { Liner } from './entities/liner.entity';
 import { Switch } from './entities/switch.entity';
 import { Drive } from './entities/drive.entity';
 import { Inquiry } from './entities/inquiry.entity';
+import { Category } from './entities/category.entity';
+import { CategoryRow } from './entities/category-row.entity';
 import { DatabaseConfig } from './config/database.config';
+import { DynamicCategoryModule } from './modules/dynamic-category/dynamic-category.module';
 
 @Module({
   imports: [
     TypeOrmModule.forRoot(DatabaseConfig),
-    TypeOrmModule.forFeature([User, Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry]),
+    TypeOrmModule.forFeature([User, Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry, Category, CategoryRow]),
     AuthModule,
     AdminModule,
     PublicModule,
+    DynamicCategoryModule,
   ],
   controllers: [AppController],
-  providers: [AppService, SeedService],
+  providers: [AppService, SeedService, SeedCategoriesService, CleanupCategoriesService],
 })
 export class AppModule {}
