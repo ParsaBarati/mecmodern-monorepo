@@ -488,7 +488,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "importCategoryExcel", null);
 exports.AdminController = AdminController = __decorate([
-    (0, common_1.Controller)('admin'),
+    (0, common_1.Controller)('api/admin'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     __metadata("design:paramtypes", [admin_service_1.AdminService,
         dynamic_category_service_1.DynamicCategoryService])

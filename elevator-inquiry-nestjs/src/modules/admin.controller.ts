@@ -13,7 +13,7 @@ import { Inquiry } from '../entities/inquiry.entity';
 import { Category } from '../entities/category.entity';
 import { DynamicCategoryService } from './dynamic-category/dynamic-category.service';
 
-@Controller('admin')
+@Controller('api/admin')
 @UseGuards(JwtAuthGuard)
 export class AdminController {
   constructor(

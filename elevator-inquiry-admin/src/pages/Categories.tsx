@@ -229,7 +229,7 @@ const Categories: React.FC = () => {
 
   const fetchCategories = async () => {
     try {
-      const response = await api.get('/admin/categories');
+      const response = await api.get('/api/admin/categories');
       setCategories(response.data);
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -340,7 +340,7 @@ const Categories: React.FC = () => {
     }
     
     try {
-      await api.post('/admin/categories', {
+      await api.post('/api/admin/categories', {
         name: newCategoryName,
         description: newCategoryDescription,
         columns: newCategoryColumns,
@@ -363,7 +363,7 @@ const Categories: React.FC = () => {
     
     try {
       setLoading(true);
-      await api.post('/admin/categories/sync-data');
+      await api.post('/api/admin/categories/sync-data');
       alert('داده‌ها با موفقیت همگام‌سازی شدند');
       // Reload to refresh sidebar
       window.location.reload();

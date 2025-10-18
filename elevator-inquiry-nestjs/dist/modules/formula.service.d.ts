@@ -1,0 +1,32 @@
+import { Repository } from 'typeorm';
+import { Formula } from '../entities/formula.entity';
+import { LookupTable } from '../entities/lookup-table.entity';
+export declare class FormulaService {
+    private readonly formulaRepository;
+    private readonly lookupTableRepository;
+    constructor(formulaRepository: Repository<Formula>, lookupTableRepository: Repository<LookupTable>);
+    findAllFormulas(): Promise<Formula[]>;
+    findFormulaById(id: number): Promise<Formula | null>;
+    findFormulasByCategory(category: string): Promise<Formula[]>;
+    createFormula(formulaData: Partial<Formula>): Promise<Formula>;
+    updateFormula(id: number, formulaData: Partial<Formula>): Promise<Formula | null>;
+    deleteFormula(id: number): Promise<void>;
+    findAllLookupTables(): Promise<LookupTable[]>;
+    findLookupTableById(id: number): Promise<LookupTable | null>;
+    findLookupTableByName(name: string): Promise<LookupTable | null>;
+    createLookupTable(tableData: Partial<LookupTable>): Promise<LookupTable>;
+    updateLookupTable(id: number, tableData: Partial<LookupTable>): Promise<LookupTable | null>;
+    deleteLookupTable(id: number): Promise<void>;
+    evaluateFormula(formula: Formula, context: any): Promise<any>;
+    calculateParts(userInputs: any): Promise<any>;
+    private convertExcelFormulaToJS;
+    private safeEval;
+    private IF;
+    private AND;
+    private OR;
+    private ROUNDUP;
+    private ISNUMBER;
+    private SEARCH;
+    private VLOOKUP;
+    private HLOOKUP;
+}

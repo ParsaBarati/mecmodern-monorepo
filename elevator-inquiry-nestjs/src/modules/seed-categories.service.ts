@@ -14,7 +14,7 @@ export class SeedCategoriesService implements OnModuleInit {
     await this.seedCategories();
   }
 
-  private async seedCategories() {
+  async seedCategories() {
     const categoriesData = [
       {
         name: 'موتورها',

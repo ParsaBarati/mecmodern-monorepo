@@ -29,6 +29,7 @@ async function bootstrap() {
 
   await authService.createDefaultAdmin();
   await seedService.seedDatabase();
+  // Note: Categories are seeded automatically via SeedCategoriesService.onModuleInit()
 
   const port = process.env.PORT || 5522;
   await app.listen(port, '0.0.0.0'); // Listen on all network interfaces

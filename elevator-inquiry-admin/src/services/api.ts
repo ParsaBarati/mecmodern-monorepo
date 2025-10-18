@@ -54,7 +54,7 @@ export const authAPI = {
 // Dashboard API
 export const dashboardAPI = {
   getStats: async (): Promise<ApiResponse<DashboardStats>> => {
-    const response = await api.get('/admin/dashboard');
+    const response = await api.get('/api/admin/dashboard');
     return response.data;
   },
 };
@@ -78,12 +78,12 @@ export const inquiriesAPI = {
 // Motors API
 export const motorsAPI = {
   getAll: async (): Promise<Motor[]> => {
-    const response = await api.get('/admin/motors');
+    const response = await api.get('/api/admin/motors');
     return response.data;
   },
 
   create: async (motor: Partial<Motor>): Promise<Motor> => {
-    const response = await api.post('/admin/motors', motor);
+    const response = await api.post('/api/admin/motors', motor);
     return response.data;
   },
 
@@ -101,12 +101,12 @@ export const motorsAPI = {
 // Sheaves API
 export const sheavesAPI = {
   getAll: async (): Promise<any[]> => {
-    const response = await api.get('/admin/sheaves');
+    const response = await api.get('/api/admin/sheaves');
     return response.data;
   },
 
   create: async (sheave: any): Promise<any> => {
-    const response = await api.post('/admin/sheaves', sheave);
+    const response = await api.post('/api/admin/sheaves', sheave);
     return response.data;
   },
 
@@ -124,12 +124,12 @@ export const sheavesAPI = {
 // Ropes API
 export const ropesAPI = {
   getAll: async (): Promise<any[]> => {
-    const response = await api.get('/admin/ropes');
+    const response = await api.get('/api/admin/ropes');
     return response.data;
   },
 
   create: async (rope: any): Promise<any> => {
-    const response = await api.post('/admin/ropes', rope);
+    const response = await api.post('/api/admin/ropes', rope);
     return response.data;
   },
 
@@ -147,12 +147,12 @@ export const ropesAPI = {
 // Liners API
 export const linersAPI = {
   getAll: async (): Promise<any[]> => {
-    const response = await api.get('/admin/liners');
+    const response = await api.get('/api/admin/liners');
     return response.data;
   },
 
   create: async (liner: any): Promise<any> => {
-    const response = await api.post('/admin/liners', liner);
+    const response = await api.post('/api/admin/liners', liner);
     return response.data;
   },
 
@@ -170,12 +170,12 @@ export const linersAPI = {
 // Switches API
 export const switchesAPI = {
   getAll: async (): Promise<any[]> => {
-    const response = await api.get('/admin/switches');
+    const response = await api.get('/api/admin/switches');
     return response.data;
   },
 
   create: async (switchItem: any): Promise<any> => {
-    const response = await api.post('/admin/switches', switchItem);
+    const response = await api.post('/api/admin/switches', switchItem);
     return response.data;
   },
 
@@ -193,12 +193,12 @@ export const switchesAPI = {
 // Drives API
 export const drivesAPI = {
   getAll: async (): Promise<any[]> => {
-    const response = await api.get('/admin/drives');
+    const response = await api.get('/api/admin/drives');
     return response.data;
   },
 
   create: async (drive: any): Promise<any> => {
-    const response = await api.post('/admin/drives', drive);
+    const response = await api.post('/api/admin/drives', drive);
     return response.data;
   },
 
@@ -216,12 +216,12 @@ export const drivesAPI = {
 // Users API
 export const usersAPI = {
   getAll: async (): Promise<ApiResponse<User[]>> => {
-    const response = await api.get('/admin/users');
+    const response = await api.get('/api/admin/users');
     return response.data;
   },
 
   create: async (user: Partial<User & { password: string }>): Promise<ApiResponse<User>> => {
-    const response = await api.post('/admin/users', user);
+    const response = await api.post('/api/admin/users', user);
     return response.data;
   },
 };

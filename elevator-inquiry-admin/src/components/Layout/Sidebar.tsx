@@ -102,7 +102,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const fetchCategories = async () => {
     try {
-      const response = await api.get('/admin/categories');
+      const response = await api.get('/api/admin/categories');
       setCategories(response.data);
     } catch (error) {
       console.error('Error fetching categories:', error);
@@ -124,6 +124,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   // Bottom static items
   const bottomMenuItems = [
+    { path: '/admin/formulas', icon: '🔣', label: 'فرمول‌ها' },
     { path: '/admin/users', icon: '👥', label: 'کاربران' },
     { path: '/admin/categories', icon: '📂', label: 'دسته‌بندی‌ها' },
   ];

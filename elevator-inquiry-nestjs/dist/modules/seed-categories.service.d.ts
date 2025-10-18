@@ -5,5 +5,5 @@ export declare class SeedCategoriesService implements OnModuleInit {
     private categoryRepository;
     constructor(categoryRepository: Repository<Category>);
     onModuleInit(): Promise<void>;
-    private seedCategories;
+    seedCategories(): Promise<void>;
 }

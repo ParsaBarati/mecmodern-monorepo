@@ -10,6 +10,7 @@ import Inquiries from './pages/Inquiries';
 import Users from './pages/Users';
 import Categories from './pages/Categories';
 import CategoryView from './pages/CategoryView';
+import Formulas from './pages/Formulas';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -54,6 +55,11 @@ const AppRoutes: React.FC = () => {
       <Route path="/admin/category/:id" element={
         <ProtectedRoute>
           <CategoryView />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/formulas" element={
+        <ProtectedRoute>
+          <Formulas />
         </ProtectedRoute>
       } />
       <Route path="/" element={<Navigate to="/admin" replace />} />
