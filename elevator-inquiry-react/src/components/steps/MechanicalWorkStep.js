@@ -84,8 +84,18 @@ const SuccessDetails = styled.div`
 `;
 
 const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
+  const [selectedCountry, setSelectedCountry] = React.useState('all');
+  
   const handleInputChange = (field, value) => {
     updateFormData({ [field]: value });
+  };
+
+  const handleCountryChange = (country) => {
+    setSelectedCountry(country);
+    // Reset brand selection when country changes
+    if (formData.mechanicalBrand) {
+      updateFormData({ mechanicalBrand: '' });
+    }
   };
 
   // Validation rules
@@ -120,17 +130,28 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     }
   ];
 
-  // Extract unique brands from motors based on system type
-  const { gearboxBrands, gearlessBrands, allSpeeds } = useMemo(() => {
+  // Extract unique brands from motors based on system type and country
+  const { gearboxBrands, gearlessBrands, allSpeeds, availableCountries } = useMemo(() => {
     if (!catalog?.motors) {
-      return { gearboxBrands: [], gearlessBrands: [], allSpeeds: [] };
+      return { gearboxBrands: [], gearlessBrands: [], allSpeeds: [], availableCountries: [] };
     }
 
     const geared = new Set();
     const gearless = new Set();
     const speeds = new Set();
+    const countries = new Set();
 
     catalog.motors.forEach(motor => {
+      // Collect countries
+      if (motor.country) {
+        countries.add(motor.country);
+      }
+
+      // Filter by country if selected
+      if (selectedCountry !== 'all' && motor.country !== selectedCountry) {
+        return; // Skip this motor if country doesn't match
+      }
+
       if (motor.brand) {
         if (motor.system === 'geared') {
           geared.add(motor.brand);
@@ -149,9 +170,10 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     return {
       gearboxBrands: Array.from(geared).sort(),
       gearlessBrands: Array.from(gearless).sort(),
-      allSpeeds: Array.from(speeds).sort((a, b) => a - b)
+      allSpeeds: Array.from(speeds).sort((a, b) => a - b),
+      availableCountries: Array.from(countries).sort()
     };
-  }, [catalog?.motors]);
+  }, [catalog?.motors, selectedCountry]);
 
   const movementTypes = [
     'تک سرعته',
@@ -244,7 +266,31 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
               </p>
             </div>
           ) : (
-            <FormGrid>
+            <>
+              {/* Country Filter */}
+              {availableCountries.length > 0 && (
+                <div style={{ marginBottom: '2rem' }}>
+                  <ProfessionalFormGroup
+                    label="فیلتر بر اساس کشور"
+                    helpText="می‌توانید برندها را بر اساس کشور سازنده فیلتر کنید"
+                  >
+                    <ProfessionalSelect
+                      options={[
+                        { value: 'all', label: 'همه کشورها' },
+                        ...availableCountries.map(country => ({
+                          value: country,
+                          label: country
+                        }))
+                      ]}
+                      value={selectedCountry}
+                      onChange={(value) => handleCountryChange(value)}
+                      placeholder="انتخاب کشور..."
+                    />
+                  </ProfessionalFormGroup>
+                </div>
+              )}
+
+              <FormGrid>
               <ProfessionalValidator
                 value={formData.mechanicalBrand}
                 rules={validationRules.mechanicalBrand}
@@ -252,7 +298,9 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
                 <ProfessionalFormGroup
                   label="برند سیستم"
                   required
-                  helpText="برند مورد نظر برای سیستم مکانیک کاری"
+                  helpText={selectedCountry !== 'all' 
+                    ? `برندهای موجود از ${selectedCountry}` 
+                    : "برند مورد نظر برای سیستم مکانیک کاری"}
                 >
                   <ProfessionalSelect
                     options={brandOptions}
@@ -318,6 +366,7 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
               </ProfessionalFormGroup>
             </ProfessionalValidator>
           </FormGrid>
+          </>
           )}
         </ProfessionalCard>
       )}
@@ -329,20 +378,34 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
             مکانیک کاری انتخاب شد
           </SuccessTitle>
           <SuccessDetails>
-            <div>
+            <div style={{ marginBottom: '0.5rem' }}>
               <strong>دسته بندی:</strong> {categories.find(c => c.id === formData.mechanicalCategory)?.title}
             </div>
-            <div>
+            <div style={{ marginBottom: '0.5rem' }}>
               <strong>برند:</strong> {formData.mechanicalBrand}
             </div>
-            <div>
+            {selectedCountry !== 'all' && (
+              <div style={{ marginBottom: '0.5rem' }}>
+                <strong>کشور:</strong> {selectedCountry}
+              </div>
+            )}
+            <div style={{ marginBottom: '0.5rem' }}>
               <strong>نوع حرکت:</strong> {formData.movementType}
             </div>
-            <div>
+            <div style={{ marginBottom: '0.5rem' }}>
               <strong>سرعت:</strong> {formData.speed} m/s
             </div>
-            <div>
+            <div style={{ marginBottom: '0.5rem' }}>
               <strong>ظرفیت:</strong> {capacityOptions.find(c => c.value === formData.capacity)?.label}
+            </div>
+            <div style={{ 
+              marginTop: '1rem', 
+              paddingTop: '1rem', 
+              borderTop: '1px solid #d4edda',
+              fontSize: '0.9rem',
+              color: '#155724'
+            }}>
+              💡 در مرحله بعد می‌توانید موتور خاصی از کاتالوگ انتخاب کنید
             </div>
           </SuccessDetails>
         </SuccessCard>

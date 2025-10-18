@@ -23,6 +23,7 @@ export class SeedCategoriesService implements OnModuleInit {
           { name: 'برند', type: 'string' },
           { name: 'مدل', type: 'string' },
           { name: 'سیستم', type: 'string' },
+          { name: 'کشور', type: 'string' },
           { name: 'نسبت‌های مجاز', type: 'string' },
           { name: 'حداقل سرعت', type: 'number' },
           { name: 'حداکثر سرعت', type: 'number' },

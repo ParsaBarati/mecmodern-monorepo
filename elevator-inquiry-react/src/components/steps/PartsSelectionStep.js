@@ -276,7 +276,33 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
                 </PartPrice>
               </PartHeader>
               <PartDetails>
-                {Object.entries(part)
+                {/* Display key motor information first */}
+                {partType === 'selectedMotor' && (
+                  <>
+                    {part.system && (
+                      <div>
+                        <strong>سیستم:</strong> {part.system === 'geared' ? 'گیربکس' : 'گیرلس'}
+                      </div>
+                    )}
+                    {part.country && (
+                      <div>
+                        <strong>کشور:</strong> {part.country}
+                      </div>
+                    )}
+                    {(part.speedMin || part.speed_min) && (
+                      <div>
+                        <strong>سرعت:</strong> {part.speedMin || part.speed_min} - {part.speedMax || part.speed_max} m/s
+                      </div>
+                    )}
+                    {(part.powerKw || part.power_kw) && (
+                      <div>
+                        <strong>توان:</strong> {part.powerKw || part.power_kw} kW
+                      </div>
+                    )}
+                  </>
+                )}
+                {/* Display all other information for non-motors */}
+                {partType !== 'selectedMotor' && Object.entries(part)
                   .filter(([key, value]) => 
                     key !== 'id' && 
                     key !== 'price' && 
@@ -336,17 +362,40 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
           <div style={{ background: '#f8f9fa', padding: '1.5rem', borderRadius: '8px' }}>
             {formData.selectedMotor && (
               <div style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
-                alignItems: 'center',
-                padding: '0.5rem 0',
-                borderBottom: '1px solid #e9ecef'
+                padding: '1rem',
+                background: '#f0f8ff',
+                borderRadius: '8px',
+                border: '2px solid #28a745',
+                marginBottom: '1rem'
               }}>
-                <div>
-                  <strong>موتور:</strong> {formData.selectedMotor.brand} {formData.selectedMotor.model}
+                <div style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center',
+                  marginBottom: '0.75rem',
+                  paddingBottom: '0.75rem',
+                  borderBottom: '2px solid #d4edda'
+                }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#155724' }}>
+                    ⚙️ موتور: {formData.selectedMotor.brand} {formData.selectedMotor.model}
+                  </div>
+                  <div style={{ color: '#28a745', fontWeight: 'bold', fontSize: '1.1rem' }}>
+                    {formatPrice(formData.selectedMotor.price)}
+                  </div>
                 </div>
-                <div style={{ color: '#28a745', fontWeight: 'bold' }}>
-                  {formatPrice(formData.selectedMotor.price)}
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '0.5rem',
+                  fontSize: '0.9rem',
+                  color: '#495057'
+                }}>
+                  <div><strong>سیستم:</strong> {formData.selectedMotor.system === 'geared' ? 'گیربکس' : 'گیرلس'}</div>
+                  {formData.selectedMotor.country && (
+                    <div><strong>کشور:</strong> {formData.selectedMotor.country}</div>
+                  )}
+                  <div><strong>سرعت:</strong> {formData.selectedMotor.speedMin || formData.selectedMotor.speed_min} - {formData.selectedMotor.speedMax || formData.selectedMotor.speed_max} m/s</div>
+                  <div><strong>توان:</strong> {formData.selectedMotor.powerKw || formData.selectedMotor.power_kw} kW</div>
                 </div>
               </div>
             )}
