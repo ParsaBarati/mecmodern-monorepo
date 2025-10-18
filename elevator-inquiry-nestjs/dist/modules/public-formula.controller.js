@@ -11,27 +11,44 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var PublicFormulaController_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PublicFormulaController = void 0;
 const common_1 = require("@nestjs/common");
 const formula_service_1 = require("./formula.service");
-let PublicFormulaController = class PublicFormulaController {
+const formula_evaluator_service_1 = require("./formula-evaluator.service");
+const calculate_parts_dto_1 = require("./dto/calculate-parts.dto");
+let PublicFormulaController = PublicFormulaController_1 = class PublicFormulaController {
     formulaService;
-    constructor(formulaService) {
+    formulaEvaluator;
+    logger = new common_1.Logger(PublicFormulaController_1.name);
+    constructor(formulaService, formulaEvaluator) {
         this.formulaService = formulaService;
+        this.formulaEvaluator = formulaEvaluator;
     }
-    async calculateParts(userInputs) {
+    async calculateParts(inputs) {
         try {
-            const result = await this.formulaService.calculateParts(userInputs);
-            return {
-                success: true,
-                data: result,
-            };
+            this.logger.log('Received calculate-parts request');
+            this.logger.debug(`Input data: ${JSON.stringify(inputs)}`);
+            if (!inputs.capacity || !inputs.floors || !inputs.buildingType) {
+                return {
+                    success: false,
+                    error: 'Missing required fields: capacity, floors, buildingType',
+                };
+            }
+            const result = await this.formulaEvaluator.evaluateAll(inputs);
+            return result;
         }
         catch (error) {
+            this.logger.error(`Calculate parts error: ${error.message}`);
             return {
                 success: false,
-                error: error.message,
+                data: {
+                    building_info: {},
+                    parts: {},
+                    totals: { totalQuantity: 0, totalPrice: 0 },
+                },
+                errors: [error.message],
             };
         }
     }
@@ -61,7 +78,7 @@ __decorate([
     (0, common_1.Post)('calculate-parts'),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [calculate_parts_dto_1.CalculatePartsDto]),
     __metadata("design:returntype", Promise)
 ], PublicFormulaController.prototype, "calculateParts", null);
 __decorate([
@@ -70,8 +87,9 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], PublicFormulaController.prototype, "listFormulas", null);
-exports.PublicFormulaController = PublicFormulaController = __decorate([
+exports.PublicFormulaController = PublicFormulaController = PublicFormulaController_1 = __decorate([
     (0, common_1.Controller)('api/public/formulas'),
-    __metadata("design:paramtypes", [formula_service_1.FormulaService])
+    __metadata("design:paramtypes", [formula_service_1.FormulaService,
+        formula_evaluator_service_1.FormulaEvaluatorService])
 ], PublicFormulaController);
 //# sourceMappingURL=public-formula.controller.js.map

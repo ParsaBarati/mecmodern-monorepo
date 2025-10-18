@@ -148,8 +148,8 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     }
 
     // محاسبه درب (بر اساس نوع درب انتخاب شده)
-    if (formData.doorTypes) {
-      quantities.door = formData.doorTypes.length;
+    if (formData.doorType) {
+      quantities.door = 1; // One door type selected
     }
 
     // محاسبه پیچ و مهره (بر اساس تعداد طبقات)
@@ -160,10 +160,10 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     }
 
     // محاسبه لقمه (بر اساس نوع درب)
-    if (formData.doorTypes && formData.doorTypes.includes('auto')) {
+    if (formData.doorType === 'auto') {
       quantities.locme5 = 2;
       quantities.locme9 = 1;
-    } else if (formData.doorTypes && formData.doorTypes.includes('semi')) {
+    } else if (formData.doorType === 'semi') {
       quantities.locme5 = 1;
     }
 
@@ -180,10 +180,10 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     }
 
     return quantities;
-  }, [formData.doorTypes, formData.floors, formData.heights]);
+  }, [formData.doorType, formData.floors, formData.heights]);
 
   useEffect(() => {
-    // فقط در صورت تغییر در formData.doorTypes, formData.floors, formData.heights محاسبه کن
+    // فقط در صورت تغییر در formData.doorType, formData.floors, formData.heights محاسبه کن
     // و نه در صورت تغییر در accessories (که توسط کاربر انجام شده)
     const quantities = calculateQuantities();
     const newAccessories = [
@@ -272,7 +272,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     setAccessories(newAccessories);
     updateFormData({ accessories: newAccessories, accessoryType });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.doorTypes, formData.floors, formData.heights, accessoryType, basePrices, calculateQuantities]);
+  }, [formData.doorType, formData.floors, formData.heights, accessoryType, basePrices, calculateQuantities]);
 
   const handleQuantityChange = (id, quantity) => {
     const newAccessories = accessories.map(accessory => {

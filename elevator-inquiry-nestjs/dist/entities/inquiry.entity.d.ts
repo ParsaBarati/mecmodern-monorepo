@@ -7,6 +7,7 @@ export declare class Inquiry {
     contactEmail: string;
     status: string;
     notes: string;
+    calculatedParts: string;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;

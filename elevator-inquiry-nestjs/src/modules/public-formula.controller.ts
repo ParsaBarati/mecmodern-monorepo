@@ -1,26 +1,49 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Logger } from '@nestjs/common';
 import { FormulaService } from './formula.service';
+import { FormulaEvaluatorService } from './formula-evaluator.service';
+import { CalculatePartsDto } from './dto/calculate-parts.dto';
 
 @Controller('api/public/formulas')
 export class PublicFormulaController {
-  constructor(private readonly formulaService: FormulaService) {}
+  private readonly logger = new Logger(PublicFormulaController.name);
+
+  constructor(
+    private readonly formulaService: FormulaService,
+    private readonly formulaEvaluator: FormulaEvaluatorService,
+  ) {}
 
   /**
    * Public endpoint for calculating parts based on user inputs
    * No authentication required
    */
   @Post('calculate-parts')
-  async calculateParts(@Body() userInputs: any): Promise<any> {
+  async calculateParts(@Body() inputs: CalculatePartsDto): Promise<any> {
     try {
-      const result = await this.formulaService.calculateParts(userInputs);
-      return {
-        success: true,
-        data: result,
-      };
+      this.logger.log('Received calculate-parts request');
+      this.logger.debug(`Input data: ${JSON.stringify(inputs)}`);
+
+      // Validate required fields
+      if (!inputs.capacity || !inputs.floors || !inputs.buildingType) {
+        return {
+          success: false,
+          error: 'Missing required fields: capacity, floors, buildingType',
+        };
+      }
+
+      // Evaluate formulas
+      const result = await this.formulaEvaluator.evaluateAll(inputs);
+
+      return result;
     } catch (error) {
+      this.logger.error(`Calculate parts error: ${error.message}`);
       return {
         success: false,
-        error: error.message,
+        data: {
+          building_info: {},
+          parts: {},
+          totals: { totalQuantity: 0, totalPrice: 0 },
+        },
+        errors: [error.message],
       };
     }
   }

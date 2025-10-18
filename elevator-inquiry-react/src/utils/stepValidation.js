@@ -12,7 +12,8 @@ export const validateStep = (stepId, formData) => {
 
     case 2: // Door & Rail Step
       if (formData.invoiceTypes && formData.invoiceTypes.includes('door_rail')) {
-        if (!formData.doorTypes || formData.doorTypes.length === 0) {
+        // Check doorType (single string, not array)
+        if (!formData.doorType) {
           errors.push('نوع درب الزامی است');
         }
         if (!formData.railType) {
@@ -23,6 +24,26 @@ export const validateStep = (stepId, formData) => {
         }
         if (!formData.railBrand) {
           errors.push('برند ریل الزامی است');
+        }
+        
+        // Check door-specific fields based on door type
+        if (formData.doorType === 'auto') {
+          if (!formData.doorAutoSize) {
+            errors.push('سایز درب اتومات الزامی است');
+          }
+          if (!formData.doorAutoBrand) {
+            errors.push('برند درب اتومات الزامی است');
+          }
+        } else if (formData.doorType === 'semi') {
+          if (!formData.doorSemiBrand) {
+            errors.push('برند درب نیمه اتومات الزامی است');
+          }
+          if (!formData.doorSemiSize) {
+            errors.push('سایز درب نیمه اتومات الزامی است');
+          }
+          if (!formData.doorSemiDirection) {
+            errors.push('جهت درب نیمه اتومات الزامی است');
+          }
         }
       }
       break;

@@ -15,6 +15,9 @@ const formula_service_1 = require("./formula.service");
 const formula_controller_1 = require("./formula.controller");
 const public_formula_controller_1 = require("./public-formula.controller");
 const seed_formulas_service_1 = require("./seed-formulas.service");
+const formula_functions_service_1 = require("./formula-functions.service");
+const formula_parser_service_1 = require("./formula-parser.service");
+const formula_evaluator_service_1 = require("./formula-evaluator.service");
 let FormulaModule = class FormulaModule {
 };
 exports.FormulaModule = FormulaModule;
@@ -22,8 +25,14 @@ exports.FormulaModule = FormulaModule = __decorate([
     (0, common_1.Module)({
         imports: [typeorm_1.TypeOrmModule.forFeature([formula_entity_1.Formula, lookup_table_entity_1.LookupTable])],
         controllers: [formula_controller_1.FormulaController, public_formula_controller_1.PublicFormulaController],
-        providers: [formula_service_1.FormulaService, seed_formulas_service_1.SeedFormulasService],
-        exports: [formula_service_1.FormulaService],
+        providers: [
+            formula_service_1.FormulaService,
+            seed_formulas_service_1.SeedFormulasService,
+            formula_functions_service_1.FormulaFunctionsService,
+            formula_parser_service_1.FormulaParserService,
+            formula_evaluator_service_1.FormulaEvaluatorService,
+        ],
+        exports: [formula_service_1.FormulaService, formula_evaluator_service_1.FormulaEvaluatorService],
     })
 ], FormulaModule);
 //# sourceMappingURL=formula.module.js.map

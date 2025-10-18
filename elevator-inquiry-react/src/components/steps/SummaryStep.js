@@ -170,10 +170,8 @@ const SummaryStep = ({ formData, onSubmit }) => {
         <SummaryGrid>
           <div>
             {renderItem('نوع درب', 
-              formData.doorTypes && formData.doorTypes.length > 0 
-                  ? formData.doorTypes.map(type => 
-                      type === 'auto' ? 'اتومات' : 'نیمه اتومات'
-                    ).join(' + ')
+              formData.doorType 
+                ? (formData.doorType === 'auto' ? 'اتومات' : 'نیمه اتومات')
                 : null
             )}
             {renderItem('نوع ریل', formData.railType)}
@@ -182,7 +180,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
           </div>
           <div>
             {/* Door Auto Details */}
-            {formData.doorTypes && formData.doorTypes.includes('auto') && (
+            {formData.doorType === 'auto' && (
               <>
                 {renderItem('سایز درب اتومات', formData.doorAutoSize)}
                 {renderItem('برند درب اتومات', formData.doorAutoBrand)}
@@ -193,7 +191,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
               </>
             )}
             {/* Door Semi Details */}
-            {formData.doorTypes && formData.doorTypes.includes('semi') && (
+            {formData.doorType === 'semi' && (
               <>
                 {renderItem('برند درب نیمه اتومات', formData.doorSemiBrand)}
                 {renderItem('سایز درب نیمه اتومات', formData.doorSemiSize)}
@@ -201,7 +199,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
             )}
           </div>
         </SummaryGrid>
-      ), formData.doorTypes && formData.doorTypes.length > 0)}
+      ), formData.doorType)}
 
       {/* Mechanical Work Section */}
       {renderSection('مکانیک کاری', (
@@ -235,6 +233,59 @@ const SummaryStep = ({ formData, onSubmit }) => {
           </div>
         </SummaryGrid>
       ), formData.installationType)}
+
+      {/* Calculated Parts Section */}
+      {formData.calculatedParts && formData.calculatedParts.parts && Object.keys(formData.calculatedParts.parts).length > 0 && (
+        <PartsSection style={{ background: '#fff3cd', borderColor: '#ffc107' }}>
+          <PartsTitle style={{ color: '#856404' }}>📊 متعلقات محاسبه شده</PartsTitle>
+          
+          {/* Building Info */}
+          {formData.calculatedParts.building_info && Object.keys(formData.calculatedParts.building_info).length > 0 && (
+            <div style={{ background: 'white', padding: '1rem', borderRadius: '8px', marginBottom: '1rem' }}>
+              <h4 style={{ color: '#856404', marginBottom: '0.5rem' }}>اطلاعات ساختمان:</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
+                {Object.entries(formData.calculatedParts.building_info).map(([key, value]) => (
+                  <div key={key} style={{ fontSize: '0.9rem', color: '#495057' }}>
+                    <strong>{key}:</strong> {value}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Parts Grid */}
+          <PartsGrid>
+            {Object.entries(formData.calculatedParts.parts).map(([partName, partData]) => (
+              <PartItem key={partName} style={{ borderColor: '#ffc107' }}>
+                <PartName style={{ color: '#856404' }}>
+                  {partData.itemName || partName}
+                </PartName>
+                <PartDetails>
+                  {partData.quantity && `تعداد: ${new Intl.NumberFormat('fa-IR').format(partData.quantity)}`}
+                  {partData.unitPrice && ` | قیمت واحد: ${formatPrice(partData.unitPrice)}`}
+                  {partData.totalPrice && ` | قیمت کل: ${formatPrice(partData.totalPrice)}`}
+                </PartDetails>
+              </PartItem>
+            ))}
+          </PartsGrid>
+
+          {/* Calculated Total */}
+          {formData.calculatedParts.totals && formData.calculatedParts.totals.totalPrice > 0 && (
+            <div style={{ 
+              marginTop: '1rem', 
+              padding: '1rem', 
+              background: 'white', 
+              borderRadius: '8px',
+              textAlign: 'center',
+              border: '2px solid #ffc107'
+            }}>
+              <strong style={{ color: '#856404', fontSize: '1.2rem' }}>
+                💰 جمع کل محاسبه شده: {formatPrice(formData.calculatedParts.totals.totalPrice)}
+              </strong>
+            </div>
+          )}
+        </PartsSection>
+      )}
 
       {/* Accessories Section */}
       {formData.accessoryType === 'with' && formData.accessories && formData.accessories.length > 0 && (

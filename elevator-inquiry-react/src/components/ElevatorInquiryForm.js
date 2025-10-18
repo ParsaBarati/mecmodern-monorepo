@@ -6,6 +6,7 @@ import DoorRailStepNew from './steps/DoorRailStepNew';
 import AccessoriesTableStep from './steps/AccessoriesTableStep';
 import MechanicalWorkStep from './steps/MechanicalWorkStep';
 import InstallationStep from './steps/InstallationStep';
+import CalculationStep from './steps/CalculationStep';
 import SummaryStep from './steps/SummaryStep';
 import { ProfessionalButton, Icon } from './ui';
 import { useElevatorData } from '../hooks/useElevatorData';
@@ -116,25 +117,27 @@ const ALL_STEPS = [
   { id: 3, title: 'متعلقات', component: AccessoriesTableStep, requiredFor: ['door_rail'] },
   { id: 4, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
   { id: 5, title: 'نصب و راه‌اندازی', component: InstallationStep, requiredFor: ['installation'] },
-  { id: 6, title: 'خلاصه و ارسال', component: SummaryStep, required: true }
+  { id: 6, title: 'محاسبات', component: CalculationStep, required: true },
+  { id: 7, title: 'خلاصه و ارسال', component: SummaryStep, required: true }
 ];
 
 // تابع برای تعیین مراحل فعال بر اساس انتخاب‌های کاربر
 const getActiveSteps = (invoiceTypes) => {
   if (!invoiceTypes || invoiceTypes.length === 0) {
-    return [ALL_STEPS[0], ALL_STEPS[5]]; // انتخاب نوع درخواست و خلاصه
+    return [ALL_STEPS[0], ALL_STEPS[6]]; // انتخاب نوع درخواست و خلاصه
   }
   
   const activeSteps = [ALL_STEPS[0]]; // همیشه انتخاب نوع درخواست
   
   // بررسی مراحل مورد نیاز
-  ALL_STEPS.slice(1, -1).forEach(step => {
+  ALL_STEPS.slice(1, -2).forEach(step => {
     if (step.requiredFor && step.requiredFor.some(type => invoiceTypes.includes(type))) {
       activeSteps.push(step);
     }
   });
   
-  activeSteps.push(ALL_STEPS[5]); // همیشه خلاصه در آخر
+  activeSteps.push(ALL_STEPS[5]); // محاسبات
+  activeSteps.push(ALL_STEPS[6]); // خلاصه در آخر
   
   return activeSteps;
 };
@@ -184,6 +187,7 @@ const ElevatorInquiryForm = () => {
     installationStartDate: '',
     
     // Building Info (for calculations)
+    buildingType: '',
     floors: 0,
     stops: 0,
     heights: []

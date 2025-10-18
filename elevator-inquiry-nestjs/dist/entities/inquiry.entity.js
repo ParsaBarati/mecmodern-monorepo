@@ -20,6 +20,7 @@ let Inquiry = class Inquiry {
     contactEmail;
     status;
     notes;
+    calculatedParts;
     isActive;
     createdAt;
     updatedAt;
@@ -57,6 +58,10 @@ __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
 ], Inquiry.prototype, "notes", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", String)
+], Inquiry.prototype, "calculatedParts", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: true }),
     __metadata("design:type", Boolean)

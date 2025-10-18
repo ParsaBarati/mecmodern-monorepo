@@ -26,6 +26,9 @@ export class Inquiry {
   @Column({ nullable: true })
   notes: string;
 
+  @Column({ type: 'text', nullable: true })
+  calculatedParts: string; // JSON stringified calculation results
+
   @Column({ default: true })
   isActive: boolean;
 

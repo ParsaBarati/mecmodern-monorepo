@@ -3,6 +3,8 @@ import styled from 'styled-components';
 import { 
   ProfessionalCard, 
   ProfessionalValidator,
+  ProfessionalFormGroup,
+  ProfessionalSelect,
   createValidationRules,
   Icon 
 } from '../ui';
@@ -131,6 +133,33 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
           </OptionGrid>
         </ProfessionalValidator>
       </ProfessionalCard>
+
+      {formData.invoiceTypes && formData.invoiceTypes.length > 0 && (
+        <ProfessionalCard 
+          title="اطلاعات ساختمان" 
+          icon={<Icon name="building" size="large" />}
+          elevation={2}
+          style={{ marginTop: '2rem' }}
+          subtitle="اطلاعات پایه ساختمان برای محاسبات"
+        >
+          <ProfessionalFormGroup 
+            label="نوع کاربری ساختمان *"
+            helpText="نوع کاربری ساختمان در محاسبات تأثیرگذار است"
+          >
+            <ProfessionalSelect
+              options={[
+                { value: '', label: 'انتخاب کنید...' },
+                { value: 'مسکونی', label: 'مسکونی' },
+                { value: 'اداری', label: 'اداری' },
+                { value: 'تجاری', label: 'تجاری' }
+              ]}
+              value={formData.buildingType}
+              onChange={(value) => updateFormData({ buildingType: value })}
+              placeholder="انتخاب نوع کاربری..."
+            />
+          </ProfessionalFormGroup>
+        </ProfessionalCard>
+      )}
     </StepContainer>
   );
 };

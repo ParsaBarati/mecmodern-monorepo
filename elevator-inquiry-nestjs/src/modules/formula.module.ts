@@ -6,12 +6,21 @@ import { FormulaService } from './formula.service';
 import { FormulaController } from './formula.controller';
 import { PublicFormulaController } from './public-formula.controller';
 import { SeedFormulasService } from './seed-formulas.service';
+import { FormulaFunctionsService } from './formula-functions.service';
+import { FormulaParserService } from './formula-parser.service';
+import { FormulaEvaluatorService } from './formula-evaluator.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Formula, LookupTable])],
   controllers: [FormulaController, PublicFormulaController],
-  providers: [FormulaService, SeedFormulasService],
-  exports: [FormulaService],
+  providers: [
+    FormulaService,
+    SeedFormulasService,
+    FormulaFunctionsService,
+    FormulaParserService,
+    FormulaEvaluatorService,
+  ],
+  exports: [FormulaService, FormulaEvaluatorService],
 })
 export class FormulaModule {}
 
