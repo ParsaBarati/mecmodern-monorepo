@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import styled from 'styled-components';
 import { formatPrice } from '../../utils/calculations';
 
@@ -94,27 +94,90 @@ const CompatibilityWarning = styled.div`
   font-size: 0.9rem;
 `;
 
+const FilterContainer = styled.div`
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+`;
+
+const FilterLabel = styled.label`
+  font-weight: 600;
+  color: #495057;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+`;
+
+const FilterSelect = styled.select`
+  padding: 8px 12px;
+  border: 2px solid #e9ecef;
+  border-radius: 6px;
+  font-family: 'Yekan Bakh', sans-serif;
+  font-size: 0.95rem;
+  transition: border-color 0.3s;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+`;
+
 const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
+  const [countryFilter, setCountryFilter] = useState('all');
+  
   const handlePartSelection = (partType, part) => {
     updateFormData({ [partType]: part });
   };
+
+  // Filter motors based on mechanical category and country
+  const filteredMotors = useMemo(() => {
+    if (!catalog.motors) return [];
+    
+    let filtered = catalog.motors;
+
+    // Filter by mechanical category (geared/gearless)
+    if (formData.mechanicalCategory) {
+      const systemType = formData.mechanicalCategory === 'gearbox' ? 'geared' : 'gearless';
+      filtered = filtered.filter(motor => motor.system === systemType);
+    }
+
+    // Filter by country
+    if (countryFilter !== 'all') {
+      filtered = filtered.filter(motor => motor.country === countryFilter);
+    }
+
+    return filtered;
+  }, [catalog.motors, formData.mechanicalCategory, countryFilter]);
+
+  // Get unique countries from motors
+  const availableCountries = useMemo(() => {
+    if (!catalog.motors) return [];
+    const countries = new Set(catalog.motors
+      .filter(motor => motor.country)
+      .map(motor => motor.country)
+    );
+    return Array.from(countries).sort();
+  }, [catalog.motors]);
 
   const isCompatible = (part, selectedMotor, partType) => {
     if (!selectedMotor || !part) return true;
     
     // Check motor-sheave compatibility
     if (partType === 'selectedSheave' && selectedMotor) {
-      const motorMinDia = parseFloat(selectedMotor.sheave_dia_min_mm) || 0;
-      const motorMaxDia = parseFloat(selectedMotor.sheave_dia_max_mm) || 0;
-      const sheaveDia = parseFloat(part.diameter_mm) || 0;
+      const motorMinDia = parseFloat(selectedMotor.sheaveDiaMinMm || selectedMotor.sheave_dia_min_mm) || 0;
+      const motorMaxDia = parseFloat(selectedMotor.sheaveDiaMaxMm || selectedMotor.sheave_dia_max_mm) || 0;
+      const sheaveDia = parseFloat(part.diameterMm || part.diameter_mm) || 0;
       
       return sheaveDia >= motorMinDia && sheaveDia <= motorMaxDia;
     }
     
     // Check motor-rope compatibility
     if (partType === 'selectedRope' && selectedMotor) {
-      const motorMinRopes = parseInt(selectedMotor.rope_count_min) || 0;
-      const motorMaxRopes = parseInt(selectedMotor.rope_count_max) || 0;
+      const motorMinRopes = parseInt(selectedMotor.ropeCountMin || selectedMotor.rope_count_min) || 0;
+      const motorMaxRopes = parseInt(selectedMotor.ropeCountMax || selectedMotor.rope_count_max) || 0;
       // This would need more complex logic based on actual rope requirements
       return true;
     }
@@ -126,9 +189,9 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
     if (formData.selectedMotor && formData.selectedSheave) {
       const motor = formData.selectedMotor;
       const sheave = formData.selectedSheave;
-      const motorMinDia = parseFloat(motor.sheave_dia_min_mm) || 0;
-      const motorMaxDia = parseFloat(motor.sheave_dia_max_mm) || 0;
-      const sheaveDia = parseFloat(sheave.diameter_mm) || 0;
+      const motorMinDia = parseFloat(motor.sheaveDiaMinMm || motor.sheave_dia_min_mm) || 0;
+      const motorMaxDia = parseFloat(motor.sheaveDiaMaxMm || motor.sheave_dia_max_mm) || 0;
+      const sheaveDia = parseFloat(sheave.diameterMm || sheave.diameter_mm) || 0;
       
       if (sheaveDia < motorMinDia || sheaveDia > motorMaxDia) {
         return `فلکه انتخاب شده (${sheaveDia}mm) با محدوده موتور (${motorMinDia}-${motorMaxDia}mm) سازگار نیست.`;
@@ -137,13 +200,31 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
     return null;
   };
 
-  const renderPartList = (parts, partType, title) => {
+  const renderPartList = (parts, partType, title, showFilters = false) => {
     if (!parts || parts.length === 0) {
       return (
         <PartSection>
           <PartTitle>{title}</PartTitle>
+          {showFilters && partType === 'selectedMotor' && (
+            <FilterContainer>
+              <FilterLabel>
+                🌍 کشور سازنده:
+                <FilterSelect 
+                  value={countryFilter} 
+                  onChange={(e) => setCountryFilter(e.target.value)}
+                >
+                  <option value="all">همه کشورها</option>
+                  {availableCountries.map(country => (
+                    <option key={country} value={country}>{country}</option>
+                  ))}
+                </FilterSelect>
+              </FilterLabel>
+            </FilterContainer>
+          )}
           <div style={{ textAlign: 'center', color: '#6c757d', padding: '2rem' }}>
-            داده‌ای موجود نیست
+            {formData.mechanicalCategory 
+              ? 'موتوری با این مشخصات موجود نیست' 
+              : 'ابتدا نوع سیستم مکانیک کاری را انتخاب کنید'}
           </div>
         </PartSection>
       );
@@ -152,6 +233,33 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
     return (
       <PartSection>
         <PartTitle>{title}</PartTitle>
+        {showFilters && partType === 'selectedMotor' && (
+          <FilterContainer>
+            <FilterLabel>
+              🌍 کشور سازنده:
+              <FilterSelect 
+                value={countryFilter} 
+                onChange={(e) => setCountryFilter(e.target.value)}
+              >
+                <option value="all">همه کشورها</option>
+                {availableCountries.map(country => (
+                  <option key={country} value={country}>{country}</option>
+                ))}
+              </FilterSelect>
+            </FilterLabel>
+            {formData.mechanicalCategory && (
+              <div style={{ 
+                padding: '8px 12px', 
+                background: '#e8f4fd', 
+                borderRadius: '6px',
+                fontSize: '0.9rem',
+                color: '#0066cc'
+              }}>
+                ⚙️ نوع سیستم: {formData.mechanicalCategory === 'gearbox' ? 'گیربکس' : 'گیرلس'}
+              </div>
+            )}
+          </FilterContainer>
+        )}
         <PartList>
           {parts.map(part => (
             <PartItem
@@ -164,7 +272,7 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
                   {part.brand || part.model || part.name}
                 </PartName>
                 <PartPrice>
-                  {formatPrice(part.price || part.price_per_meter)}
+                  {formatPrice(part.price || part.pricePerMeter || part.price_per_meter)}
                 </PartPrice>
               </PartHeader>
               <PartDetails>
@@ -172,9 +280,13 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
                   .filter(([key, value]) => 
                     key !== 'id' && 
                     key !== 'price' && 
+                    key !== 'pricePerMeter' &&
                     key !== 'price_per_meter' && 
                     key !== 'currency' && 
                     key !== 'stock' &&
+                    key !== 'isActive' &&
+                    key !== 'createdAt' &&
+                    key !== 'updatedAt' &&
                     value && 
                     value !== ''
                   )
@@ -205,11 +317,11 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
       <Section>
         <SectionTitle>انتخاب قطعات</SectionTitle>
         <p style={{ color: '#6c757d', marginBottom: '2rem' }}>
-          قطعات مورد نیاز برای آسانسور را انتخاب کنید. ابتدا موتور را انتخاب کنید تا فلکه‌ها و طناب‌های سازگار نمایش داده شوند.
+          قطعات مورد نیاز برای آسانسور را انتخاب کنید. موتورها بر اساس نوع سیستم مکانیک کاری که انتخاب کرده‌اید فیلتر می‌شوند.
         </p>
         
         <PartsGrid>
-          {renderPartList(catalog.motors, 'selectedMotor', 'موتورها')}
+          {renderPartList(filteredMotors, 'selectedMotor', 'موتورها', true)}
           {renderPartList(catalog.sheaves, 'selectedSheave', 'فلکه‌ها')}
           {renderPartList(catalog.ropes, 'selectedRope', 'طناب‌ها')}
           {renderPartList(catalog.liners, 'selectedLiner', 'لاینرها')}
@@ -265,10 +377,10 @@ const PartsSelectionStep = ({ formData, updateFormData, catalog }) => {
                 borderBottom: '1px solid #e9ecef'
               }}>
                 <div>
-                  <strong>طناب:</strong> {formData.selectedRope.brand} - {formData.selectedRope.rope_dia_mm}mm
+                  <strong>طناب:</strong> {formData.selectedRope.brand} - {formData.selectedRope.ropeDiaMm || formData.selectedRope.rope_dia_mm}mm
                 </div>
                 <div style={{ color: '#28a745', fontWeight: 'bold' }}>
-                  {formatPrice(formData.selectedRope.price_per_meter)}/متر
+                  {formatPrice(formData.selectedRope.pricePerMeter || formData.selectedRope.price_per_meter)}/متر
                 </div>
               </div>
             )}

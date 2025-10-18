@@ -16,6 +16,8 @@ const liner_entity_1 = require("../entities/liner.entity");
 const switch_entity_1 = require("../entities/switch.entity");
 const drive_entity_1 = require("../entities/drive.entity");
 const inquiry_entity_1 = require("../entities/inquiry.entity");
+const category_entity_1 = require("../entities/category.entity");
+const category_row_entity_1 = require("../entities/category-row.entity");
 const public_service_1 = require("./public.service");
 const public_controller_1 = require("./public.controller");
 const public_category_controller_1 = require("./public-category.controller");
@@ -26,7 +28,7 @@ exports.PublicModule = PublicModule;
 exports.PublicModule = PublicModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forFeature([motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry]),
+            typeorm_1.TypeOrmModule.forFeature([motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry, category_entity_1.Category, category_row_entity_1.CategoryRow]),
             dynamic_category_module_1.DynamicCategoryModule,
         ],
         providers: [public_service_1.PublicService],

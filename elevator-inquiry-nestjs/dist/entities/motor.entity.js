@@ -16,6 +16,7 @@ let Motor = class Motor {
     brand;
     model;
     system;
+    country;
     ratioAllowed;
     speedMin;
     speedMax;
@@ -54,6 +55,10 @@ __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], Motor.prototype, "system", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Motor.prototype, "country", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)

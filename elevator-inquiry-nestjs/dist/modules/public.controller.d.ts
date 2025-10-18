@@ -11,7 +11,7 @@ export declare class PublicController {
     getCatalog(): Promise<{
         success: boolean;
         data: {
-            motors: import("../entities/motor.entity").Motor[];
+            motors: any[];
             sheaves: import("../entities/sheave.entity").Sheave[];
             ropes: import("../entities/rope.entity").Rope[];
             liners: import("../entities/liner.entity").Liner[];

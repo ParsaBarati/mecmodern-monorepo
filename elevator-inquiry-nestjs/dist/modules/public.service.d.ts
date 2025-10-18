@@ -6,6 +6,8 @@ import { Liner } from '../entities/liner.entity';
 import { Switch } from '../entities/switch.entity';
 import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
+import { Category } from '../entities/category.entity';
+import { CategoryRow } from '../entities/category-row.entity';
 export declare class PublicService {
     private motorRepository;
     private sheaveRepository;
@@ -14,9 +16,11 @@ export declare class PublicService {
     private switchRepository;
     private driveRepository;
     private inquiryRepository;
-    constructor(motorRepository: Repository<Motor>, sheaveRepository: Repository<Sheave>, ropeRepository: Repository<Rope>, linerRepository: Repository<Liner>, switchRepository: Repository<Switch>, driveRepository: Repository<Drive>, inquiryRepository: Repository<Inquiry>);
+    private categoryRepository;
+    private categoryRowRepository;
+    constructor(motorRepository: Repository<Motor>, sheaveRepository: Repository<Sheave>, ropeRepository: Repository<Rope>, linerRepository: Repository<Liner>, switchRepository: Repository<Switch>, driveRepository: Repository<Drive>, inquiryRepository: Repository<Inquiry>, categoryRepository: Repository<Category>, categoryRowRepository: Repository<CategoryRow>);
     getCatalog(): Promise<{
-        motors: Motor[];
+        motors: any[];
         sheaves: Sheave[];
         ropes: Rope[];
         liners: Liner[];

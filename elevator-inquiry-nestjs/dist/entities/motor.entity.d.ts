@@ -3,6 +3,7 @@ export declare class Motor {
     brand: string;
     model: string;
     system: string;
+    country: string;
     ratioAllowed: string;
     speedMin: number;
     speedMax: number;

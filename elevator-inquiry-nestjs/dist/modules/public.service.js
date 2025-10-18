@@ -23,6 +23,8 @@ const liner_entity_1 = require("../entities/liner.entity");
 const switch_entity_1 = require("../entities/switch.entity");
 const drive_entity_1 = require("../entities/drive.entity");
 const inquiry_entity_1 = require("../entities/inquiry.entity");
+const category_entity_1 = require("../entities/category.entity");
+const category_row_entity_1 = require("../entities/category-row.entity");
 let PublicService = class PublicService {
     motorRepository;
     sheaveRepository;
@@ -31,7 +33,9 @@ let PublicService = class PublicService {
     switchRepository;
     driveRepository;
     inquiryRepository;
-    constructor(motorRepository, sheaveRepository, ropeRepository, linerRepository, switchRepository, driveRepository, inquiryRepository) {
+    categoryRepository;
+    categoryRowRepository;
+    constructor(motorRepository, sheaveRepository, ropeRepository, linerRepository, switchRepository, driveRepository, inquiryRepository, categoryRepository, categoryRowRepository) {
         this.motorRepository = motorRepository;
         this.sheaveRepository = sheaveRepository;
         this.ropeRepository = ropeRepository;
@@ -39,9 +43,11 @@ let PublicService = class PublicService {
         this.switchRepository = switchRepository;
         this.driveRepository = driveRepository;
         this.inquiryRepository = inquiryRepository;
+        this.categoryRepository = categoryRepository;
+        this.categoryRowRepository = categoryRowRepository;
     }
     async getCatalog() {
-        const [motors, sheaves, ropes, liners, switches, drives] = await Promise.all([
+        const [legacyMotors, sheaves, ropes, liners, switches, drives] = await Promise.all([
             this.motorRepository.find({ where: { isActive: true } }),
             this.sheaveRepository.find({ where: { isActive: true } }),
             this.ropeRepository.find({ where: { isActive: true } }),
@@ -49,8 +55,46 @@ let PublicService = class PublicService {
             this.switchRepository.find({ where: { isActive: true } }),
             this.driveRepository.find({ where: { isActive: true } }),
         ]);
+        const motorCategory = await this.categoryRepository.findOne({
+            where: { name: 'موتورها' }
+        });
+        let dynamicMotors = [];
+        if (motorCategory) {
+            const motorRows = await this.categoryRowRepository.find({
+                where: { categoryId: motorCategory.id }
+            });
+            dynamicMotors = motorRows.map(row => {
+                const data = row.data;
+                return {
+                    id: row.id,
+                    brand: data['برند'] || data['brand'],
+                    model: data['مدل'] || data['model'],
+                    system: data['سیستم'] || data['system'],
+                    country: data['کشور'] || data['country'],
+                    ratioAllowed: data['نسبت‌های مجاز'] || data['ratioAllowed'],
+                    speedMin: parseFloat(data['حداقل سرعت'] || data['speedMin']) || 0,
+                    speedMax: parseFloat(data['حداکثر سرعت'] || data['speedMax']) || 0,
+                    ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin']) || 0,
+                    ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax']) || 0,
+                    totalRiseMin: parseInt(data['حداقل ارتفاع کل'] || data['totalRiseMin']) || 0,
+                    totalRiseMax: parseInt(data['حداکثر ارتفاع کل'] || data['totalRiseMax']) || 0,
+                    sheaveDiaMinMm: parseInt(data['حداقل قطر قرقره'] || data['sheaveDiaMinMm']) || 0,
+                    sheaveDiaMaxMm: parseInt(data['حداکثر قطر قرقره'] || data['sheaveDiaMaxMm']) || 0,
+                    ropeCountMin: parseInt(data['حداقل تعداد طناب'] || data['ropeCountMin']) || 0,
+                    ropeCountMax: parseInt(data['حداکثر تعداد طناب'] || data['ropeCountMax']) || 0,
+                    driveCompat: data['سازگاری با درایو'] || data['driveCompat'],
+                    powerKw: parseFloat(data['توان (کیلووات)'] || data['powerKw']) || 0,
+                    price: parseInt(data['قیمت'] || data['price']) || 0,
+                    currency: data['واحد پول'] || data['currency'] || 'IRT',
+                    stock: parseInt(data['موجودی'] || data['stock']) || 0,
+                    notes: data['یادداشت'] || data['notes'] || '',
+                    isActive: true,
+                };
+            });
+        }
+        const allMotors = [...legacyMotors, ...dynamicMotors];
         return {
-            motors,
+            motors: allMotors,
             sheaves,
             ropes,
             liners,
@@ -81,7 +125,11 @@ exports.PublicService = PublicService = __decorate([
     __param(4, (0, typeorm_1.InjectRepository)(switch_entity_1.Switch)),
     __param(5, (0, typeorm_1.InjectRepository)(drive_entity_1.Drive)),
     __param(6, (0, typeorm_1.InjectRepository)(inquiry_entity_1.Inquiry)),
+    __param(7, (0, typeorm_1.InjectRepository)(category_entity_1.Category)),
+    __param(8, (0, typeorm_1.InjectRepository)(category_row_entity_1.CategoryRow)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

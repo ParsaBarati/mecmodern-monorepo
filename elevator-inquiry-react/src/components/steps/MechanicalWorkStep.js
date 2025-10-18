@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import styled from 'styled-components';
 import { ProfessionalCard, ProfessionalFormGroup, ProfessionalSelect, Icon, ProfessionalValidator, createValidationRules } from '../ui';
 
@@ -83,7 +83,7 @@ const SuccessDetails = styled.div`
   }
 `;
 
-const MechanicalWorkStep = ({ formData, updateFormData }) => {
+const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
   const handleInputChange = (field, value) => {
     updateFormData({ [field]: value });
   };
@@ -120,30 +120,45 @@ const MechanicalWorkStep = ({ formData, updateFormData }) => {
     }
   ];
 
-  const gearboxBrands = [
-    'KONE',
-    'OTIS',
-    'Schindler',
-    'ThyssenKrupp',
-    'Mitsubishi',
-    'Fujitec'
-  ];
+  // Extract unique brands from motors based on system type
+  const { gearboxBrands, gearlessBrands, allSpeeds } = useMemo(() => {
+    if (!catalog?.motors) {
+      return { gearboxBrands: [], gearlessBrands: [], allSpeeds: [] };
+    }
 
-  const gearlessBrands = [
-    'KONE',
-    'OTIS',
-    'Schindler',
-    'ThyssenKrupp',
-    'Mitsubishi',
-    'Fujitec'
-  ];
+    const geared = new Set();
+    const gearless = new Set();
+    const speeds = new Set();
+
+    catalog.motors.forEach(motor => {
+      if (motor.brand) {
+        if (motor.system === 'geared') {
+          geared.add(motor.brand);
+        } else if (motor.system === 'gearless') {
+          gearless.add(motor.brand);
+        }
+      }
+      
+      // Extract speeds (handle both camelCase from API and snake_case from sample data)
+      const speedMin = motor.speedMin || motor.speed_min;
+      const speedMax = motor.speedMax || motor.speed_max;
+      if (speedMin) speeds.add(parseFloat(speedMin));
+      if (speedMax) speeds.add(parseFloat(speedMax));
+    });
+
+    return {
+      gearboxBrands: Array.from(geared).sort(),
+      gearlessBrands: Array.from(gearless).sort(),
+      allSpeeds: Array.from(speeds).sort((a, b) => a - b)
+    };
+  }, [catalog?.motors]);
 
   const movementTypes = [
     'تک سرعته',
     'دو سرعته'
   ];
 
-  const speeds = [
+  const speeds = allSpeeds.length > 0 ? allSpeeds.map(s => s.toString()) : [
     '0.5',
     '1',
     '1.6',
@@ -213,25 +228,41 @@ const MechanicalWorkStep = ({ formData, updateFormData }) => {
           iconVariant="success"
           elevation="medium"
         >
-          <FormGrid>
-            <ProfessionalValidator
-              value={formData.mechanicalBrand}
-              rules={validationRules.mechanicalBrand}
-            >
-              <ProfessionalFormGroup
-                label="برند سیستم"
-                required
-                helpText="برند مورد نظر برای سیستم مکانیک کاری"
+          {brandOptions.length === 0 ? (
+            <div style={{
+              padding: '2rem',
+              textAlign: 'center',
+              background: 'linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%)',
+              borderRadius: '12px',
+              border: '2px solid #ffc107',
+              color: '#856404'
+            }}>
+              <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚠️</div>
+              <h4 style={{ marginBottom: '0.5rem' }}>هیچ موتوری در دسته "{categories.find(c => c.id === formData.mechanicalCategory)?.title}" موجود نیست</h4>
+              <p style={{ margin: 0, fontSize: '0.95rem' }}>
+                لطفاً از پنل ادمین موتورهای مورد نیاز را اضافه کنید یا دسته دیگری را انتخاب کنید.
+              </p>
+            </div>
+          ) : (
+            <FormGrid>
+              <ProfessionalValidator
+                value={formData.mechanicalBrand}
+                rules={validationRules.mechanicalBrand}
               >
-                <ProfessionalSelect
-                  options={brandOptions}
-                  value={formData.mechanicalBrand}
-                  onChange={(value) => handleInputChange('mechanicalBrand', value)}
-                  placeholder="انتخاب برند..."
-                  searchable
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
+                <ProfessionalFormGroup
+                  label="برند سیستم"
+                  required
+                  helpText="برند مورد نظر برای سیستم مکانیک کاری"
+                >
+                  <ProfessionalSelect
+                    options={brandOptions}
+                    value={formData.mechanicalBrand}
+                    onChange={(value) => handleInputChange('mechanicalBrand', value)}
+                    placeholder="انتخاب برند..."
+                    searchable
+                  />
+                </ProfessionalFormGroup>
+              </ProfessionalValidator>
 
             <ProfessionalValidator
               value={formData.movementType}
@@ -287,6 +318,7 @@ const MechanicalWorkStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             </ProfessionalValidator>
           </FormGrid>
+          )}
         </ProfessionalCard>
       )}
 

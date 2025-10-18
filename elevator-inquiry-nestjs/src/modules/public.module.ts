@@ -7,6 +7,8 @@ import { Liner } from '../entities/liner.entity';
 import { Switch } from '../entities/switch.entity';
 import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
+import { Category } from '../entities/category.entity';
+import { CategoryRow } from '../entities/category-row.entity';
 import { PublicService } from './public.service';
 import { PublicController } from './public.controller';
 import { PublicCategoryController } from './public-category.controller';
@@ -14,7 +16,7 @@ import { DynamicCategoryModule } from './dynamic-category/dynamic-category.modul
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry]),
+    TypeOrmModule.forFeature([Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry, Category, CategoryRow]),
     DynamicCategoryModule,
   ],
   providers: [PublicService],

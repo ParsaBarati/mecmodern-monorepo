@@ -15,6 +15,9 @@ export class Motor {
   system: string; // 'geared' or 'gearless'
 
   @Column({ nullable: true })
+  country: string; // Country of manufacturer
+
+  @Column({ nullable: true })
   ratioAllowed: string;
 
   @Column('decimal', { precision: 3, scale: 1 })

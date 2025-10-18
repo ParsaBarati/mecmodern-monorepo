@@ -66,6 +66,7 @@ let DataSyncService = class DataSyncService {
                 'برند': motor.brand,
                 'مدل': motor.model,
                 'سیستم': motor.system,
+                'کشور': motor.country,
                 'نسبت‌های مجاز': motor.ratioAllowed,
                 'حداقل سرعت': motor.speedMin,
                 'حداکثر سرعت': motor.speedMax,
