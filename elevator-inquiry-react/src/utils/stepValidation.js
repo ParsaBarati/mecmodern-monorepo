@@ -4,9 +4,24 @@ export const validateStep = (stepId, formData) => {
   const warnings = [];
 
   switch (stepId) {
-    case 1: // Invoice Type Selection Step
+    case 1: // Invoice Type Selection & Building Info Step
       if (!formData.invoiceTypes || formData.invoiceTypes.length === 0) {
         errors.push('حداقل یک نوع درخواست باید انتخاب شود');
+      }
+      // Building info validation (required when invoice types are selected)
+      if (formData.invoiceTypes && formData.invoiceTypes.length > 0) {
+        if (!formData.buildingType) {
+          errors.push('نوع کاربری ساختمان الزامی است');
+        }
+        if (!formData.floors || formData.floors <= 0) {
+          errors.push('تعداد طبقات الزامی است و باید بیشتر از صفر باشد');
+        }
+        if (!formData.stops || formData.stops <= 0) {
+          errors.push('تعداد توقف الزامی است و باید بیشتر از صفر باشد');
+        }
+        if (!formData.capacity || formData.capacity <= 0) {
+          errors.push('ظرفیت آسانسور الزامی است و باید بیشتر از صفر باشد');
+        }
       }
       break;
 
@@ -73,9 +88,6 @@ export const validateStep = (stepId, formData) => {
         }
         if (!formData.speed || formData.speed <= 0) {
           errors.push('سرعت الزامی است و باید بیشتر از صفر باشد');
-        }
-        if (!formData.capacity || formData.capacity <= 0) {
-          errors.push('ظرفیت الزامی است و باید بیشتر از صفر باشد');
         }
       }
       break;

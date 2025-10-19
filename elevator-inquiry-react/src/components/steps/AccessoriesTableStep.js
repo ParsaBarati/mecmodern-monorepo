@@ -112,9 +112,20 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
   const [accessoryType, setAccessoryType] = useState(formData.accessoryType || 'with');
   const [accessories, setAccessories] = useState(formData.accessories || []);
 
-  // قیمت‌های پایه متعلقات
+  // قیمت‌های پایه متعلقات (بر اساس نوع ریل)
+  const getRailPrice = useCallback((capacity) => {
+    // انتخاب نوع ریل بر اساس ظرفیت (مطابق اکسل)
+    if (capacity <= 9) {
+      return { name: 'T5T9', price: 850000 };
+    } else if (capacity >= 16) {
+      return { name: 'T5T16', price: 1200000 };
+    } else {
+      return { name: 'T5T16 کشش سرد تیغه 90 چین', price: 1350000 };
+    }
+  }, []);
+
+  // قیمت‌های پایه سایر متعلقات
   const basePrices = useMemo(() => ({
-    railCold: 50000, // ریال بر متر
     door: 2000000, // ریال
     bolt8: 5000, // ریال
     bolt10: 7000, // ریال
@@ -141,10 +152,55 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       backSupport: 0
     };
 
-    // محاسبه ریل کششی سرد (بر اساس ارتفاع ساختمان)
-    if (formData.heights && formData.heights.length > 0) {
-      const totalHeight = formData.heights.reduce((sum, h) => sum + (parseFloat(h.height) || 0), 0);
-      quantities.railCold = Math.ceil(totalHeight / 100); // هر 100 سانتی‌متر یک متر
+    // محاسبه ریل بر اساس ظرفیت و تعداد توقف (مطابق اکسل)
+    const capacity = parseInt(formData.capacity) || 0;
+    const stops = parseInt(formData.stops) || parseInt(formData.floors) || 0;
+    
+    // تعیین نوع ریل بر اساس ظرفیت
+    const railInfo = getRailPrice(capacity);
+    
+    // محاسبه برای همه ظرفیت‌ها (مطابق اکسل)
+    if (capacity > 0 && stops > 0) {
+      let pitDepth;
+      
+      // اگر کاربر طول چاله را وارد کرده، از آن استفاده کن
+      if (formData.pitDepth && formData.pitDepth > 0) {
+        pitDepth = parseFloat(formData.pitDepth);
+        console.log('طول چاله توسط کاربر وارد شد:', pitDepth);
+      } else {
+        // وگرنه محاسبه کن
+        // ارتفاع طبقه بر اساس نوع کاربری (مطابق lookup table)
+        const buildingTypeHeights = {
+          'مسکونی': 3.6,
+          'اداری': 4.5,
+          'تجاری': 6,
+          'بیمارستان': 4.5
+        };
+        const floorHeight = buildingTypeHeights[formData.buildingType] || 3.6;
+        
+        // فرمول: pitDepth = ((stops-1) * floorHeight) + 6
+        pitDepth = ((stops - 1) * floorHeight) + 6;
+        console.log('طول چاله به صورت خودکار محاسبه شد:', {
+          buildingType: formData.buildingType,
+          floorHeight,
+          stops,
+          pitDepth
+        });
+      }
+      
+      // فرمول: railQuantity = roundup(((pitDepth/5)*2)) - گرد به عدد صحیح
+      quantities.railCold = Math.ceil((pitDepth / 5) * 2);
+      
+      console.log('ریل محاسبه شد:', {
+        capacity,
+        railType: railInfo.name,
+        railPrice: railInfo.price,
+        stops,
+        pitDepth,
+        railQuantity: quantities.railCold
+      });
+    } else {
+      console.log('محاسبه ریل: ظرفیت یا تعداد توقف وارد نشده', { capacity, stops });
     }
 
     // محاسبه درب (بر اساس نوع درب انتخاب شده)
@@ -180,20 +236,23 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     }
 
     return quantities;
-  }, [formData.doorType, formData.floors, formData.heights]);
+  }, [formData.doorType, formData.floors, formData.heights, formData.capacity, formData.stops, formData.buildingType, formData.pitDepth, getRailPrice]);
 
   useEffect(() => {
     // فقط در صورت تغییر در formData.doorType, formData.floors, formData.heights محاسبه کن
     // و نه در صورت تغییر در accessories (که توسط کاربر انجام شده)
     const quantities = calculateQuantities();
+    const capacity = parseInt(formData.capacity) || 0;
+    const railInfo = getRailPrice(capacity);
+    
     const newAccessories = [
       {
         id: 'railCold',
-        name: 'ریل کششی سرد',
+        name: `ریل - ${railInfo.name}`,
         unit: 'متر',
-        basePrice: basePrices.railCold,
+        basePrice: railInfo.price,
         quantity: quantities.railCold,
-        totalPrice: quantities.railCold * basePrices.railCold
+        totalPrice: quantities.railCold * railInfo.price
       },
       {
         id: 'door',
@@ -272,7 +331,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     setAccessories(newAccessories);
     updateFormData({ accessories: newAccessories, accessoryType });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.doorType, formData.floors, formData.heights, accessoryType, basePrices, calculateQuantities]);
+  }, [formData.doorType, formData.floors, formData.heights, formData.capacity, accessoryType, basePrices, calculateQuantities, getRailPrice]);
 
   const handleQuantityChange = (id, quantity) => {
     const newAccessories = accessories.map(accessory => {

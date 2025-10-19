@@ -21,6 +21,8 @@ export interface CalculationResult {
 export interface CalculatePartsInput {
   capacity: number;
   floors: number;
+  stops?: number;
+  pitDepth?: number;
   buildingType: string;
   speed?: number;
   mechanicalCategory?: string;
@@ -80,6 +82,14 @@ export class FormulaEvaluatorService {
       const context = new Map<string, any>();
       context.set('capacity', inputs.capacity);
       context.set('floors', inputs.floors);
+      context.set('stops', inputs.stops || inputs.floors); // Default to floors if stops not provided
+      
+      // If user provided pitDepth, use it; otherwise it will be calculated by formulas
+      if (inputs.pitDepth && inputs.pitDepth > 0) {
+        context.set('pitDepth', inputs.pitDepth);
+        this.logger.log(`User provided pitDepth: ${inputs.pitDepth}`);
+      }
+      
       context.set('buildingType', inputs.buildingType);
       if (inputs.speed) {
         context.set('speed', inputs.speed);

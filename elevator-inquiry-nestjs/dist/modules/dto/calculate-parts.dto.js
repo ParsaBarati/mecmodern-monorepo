@@ -27,6 +27,8 @@ __decorate([
 class CalculatePartsDto {
     capacity;
     floors;
+    stops;
+    pitDepth;
     buildingType;
     speed;
     mechanicalCategory;
@@ -41,6 +43,16 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], CalculatePartsDto.prototype, "floors", void 0);
+__decorate([
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CalculatePartsDto.prototype, "stops", void 0);
+__decorate([
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CalculatePartsDto.prototype, "pitDepth", void 0);
 __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)

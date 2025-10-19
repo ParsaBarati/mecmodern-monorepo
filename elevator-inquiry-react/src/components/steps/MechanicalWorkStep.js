@@ -111,9 +111,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     ],
     speed: [
       createValidationRules.required('سرعت را انتخاب کنید')
-    ],
-    capacity: [
-      createValidationRules.required('ظرفیت را انتخاب کنید')
     ]
   };
 
@@ -203,16 +200,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     value: speed,
     label: `${speed} m/s`
   }));
-
-  const capacityOptions = [
-    { value: '4', label: '4 نفر' },
-    { value: '6', label: '6 نفر' },
-    { value: '8', label: '8 نفر' },
-    { value: '10', label: '10 نفر' },
-    { value: '13', label: '13 نفر' },
-    { value: '16', label: '16 نفر' },
-    { value: '20', label: '20 نفر' }
-  ];
 
   return (
     <StepContainer>
@@ -347,24 +334,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
-
-            <ProfessionalValidator
-              value={formData.capacity}
-              rules={validationRules.capacity}
-            >
-              <ProfessionalFormGroup
-                label="ظرفیت"
-                required
-                helpText="حداکثر تعداد نفرات قابل حمل"
-              >
-                <ProfessionalSelect
-                  options={capacityOptions}
-                  value={formData.capacity}
-                  onChange={(value) => handleInputChange('capacity', value)}
-                  placeholder="انتخاب ظرفیت..."
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
           </FormGrid>
           </>
           )}
@@ -394,9 +363,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
             </div>
             <div style={{ marginBottom: '0.5rem' }}>
               <strong>سرعت:</strong> {formData.speed} m/s
-            </div>
-            <div style={{ marginBottom: '0.5rem' }}>
-              <strong>ظرفیت:</strong> {capacityOptions.find(c => c.value === formData.capacity)?.label}
             </div>
             <div style={{ 
               marginTop: '1rem', 

@@ -30,6 +30,11 @@ export class PublicFormulaController {
         };
       }
 
+      // If stops not provided, default to floors
+      if (!inputs.stops) {
+        inputs.stops = inputs.floors;
+      }
+
       // Evaluate formulas
       const result = await this.formulaEvaluator.evaluateAll(inputs);
 

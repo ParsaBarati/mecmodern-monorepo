@@ -5,6 +5,7 @@ import {
   ProfessionalValidator,
   ProfessionalFormGroup,
   ProfessionalSelect,
+  ProfessionalNumberInput,
   createValidationRules,
   Icon 
 } from '../ui';
@@ -60,10 +61,25 @@ const OptionDescription = styled.p`
 `;
 
 const BasicInfoStep = ({ formData, updateFormData }) => {
-  // Validation rules for invoice types
+  // Validation rules for invoice types and building info
   const validationRules = {
     invoiceTypes: [
       createValidationRules.required('حداقل یک نوع درخواست باید انتخاب شود')
+    ],
+    buildingType: [
+      createValidationRules.required('نوع کاربری ساختمان را انتخاب کنید')
+    ],
+    floors: [
+      createValidationRules.required('تعداد طبقات را انتخاب کنید')
+    ],
+    stops: [
+      createValidationRules.required('تعداد توقف را انتخاب کنید')
+    ],
+    capacity: [
+      createValidationRules.required('ظرفیت آسانسور را انتخاب کنید')
+    ],
+    pitDepth: [
+      // Optional field - اختیاری است
     ]
   };
 
@@ -142,22 +158,142 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
           style={{ marginTop: '2rem' }}
           subtitle="اطلاعات پایه ساختمان برای محاسبات"
         >
-          <ProfessionalFormGroup 
-            label="نوع کاربری ساختمان *"
-            helpText="نوع کاربری ساختمان در محاسبات تأثیرگذار است"
-          >
-            <ProfessionalSelect
-              options={[
-                { value: '', label: 'انتخاب کنید...' },
-                { value: 'مسکونی', label: 'مسکونی' },
-                { value: 'اداری', label: 'اداری' },
-                { value: 'تجاری', label: 'تجاری' }
-              ]}
+          <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+            <ProfessionalValidator
               value={formData.buildingType}
-              onChange={(value) => updateFormData({ buildingType: value })}
-              placeholder="انتخاب نوع کاربری..."
-            />
-          </ProfessionalFormGroup>
+              rules={validationRules.buildingType}
+            >
+              <ProfessionalFormGroup 
+                label="نوع کاربری ساختمان *"
+                helpText="نوع کاربری ساختمان در محاسبات تأثیرگذار است"
+                required
+              >
+                <ProfessionalSelect
+                  options={[
+                    { value: '', label: 'انتخاب کنید...' },
+                    { value: 'مسکونی', label: 'مسکونی' },
+                    { value: 'اداری', label: 'اداری' },
+                    { value: 'تجاری', label: 'تجاری' }
+                  ]}
+                  value={formData.buildingType}
+                  onChange={(value) => updateFormData({ buildingType: value })}
+                  placeholder="انتخاب نوع کاربری..."
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator
+              value={formData.floors}
+              rules={validationRules.floors}
+            >
+              <ProfessionalFormGroup 
+                label="تعداد طبقات *"
+                helpText="تعداد کل طبقات ساختمان"
+                required
+              >
+                <ProfessionalSelect
+                  options={[
+                    { value: '', label: 'انتخاب کنید...' },
+                    { value: '2', label: '2 طبقه' },
+                    { value: '3', label: '3 طبقه' },
+                    { value: '4', label: '4 طبقه' },
+                    { value: '5', label: '5 طبقه' },
+                    { value: '6', label: '6 طبقه' },
+                    { value: '7', label: '7 طبقه' },
+                    { value: '8', label: '8 طبقه' },
+                    { value: '9', label: '9 طبقه' },
+                    { value: '10', label: '10 طبقه' },
+                    { value: '12', label: '12 طبقه' },
+                    { value: '15', label: '15 طبقه' },
+                    { value: '20', label: '20 طبقه' }
+                  ]}
+                  value={formData.floors?.toString() || ''}
+                  onChange={(value) => updateFormData({ floors: parseInt(value) || 0 })}
+                  placeholder="انتخاب تعداد طبقات..."
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator
+              value={formData.stops}
+              rules={validationRules.stops}
+            >
+              <ProfessionalFormGroup 
+                label="تعداد توقف *"
+                helpText="تعداد توقف‌های آسانسور (معمولاً = تعداد طبقات)"
+                required
+              >
+                <ProfessionalSelect
+                  options={[
+                    { value: '', label: 'انتخاب کنید...' },
+                    { value: '2', label: '2 توقف' },
+                    { value: '3', label: '3 توقف' },
+                    { value: '4', label: '4 توقف' },
+                    { value: '5', label: '5 توقف' },
+                    { value: '6', label: '6 توقف' },
+                    { value: '7', label: '7 توقف' },
+                    { value: '8', label: '8 توقف' },
+                    { value: '9', label: '9 توقف' },
+                    { value: '10', label: '10 توقف' },
+                    { value: '12', label: '12 توقف' },
+                    { value: '15', label: '15 توقف' },
+                    { value: '20', label: '20 توقف' }
+                  ]}
+                  value={formData.stops?.toString() || ''}
+                  onChange={(value) => updateFormData({ stops: parseInt(value) || 0 })}
+                  placeholder="انتخاب تعداد توقف..."
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator
+              value={formData.capacity}
+              rules={validationRules.capacity}
+            >
+              <ProfessionalFormGroup 
+                label="ظرفیت آسانسور *"
+                helpText="ظرفیت بار آسانسور (تعداد نفر)"
+                required
+              >
+                <ProfessionalSelect
+                  options={[
+                    { value: '', label: 'انتخاب کنید...' },
+                    { value: '4', label: '4 نفر (320 کیلوگرم)' },
+                    { value: '5', label: '5 نفر (400 کیلوگرم)' },
+                    { value: '6', label: '6 نفر (450 کیلوگرم)' },
+                    { value: '8', label: '8 نفر (630 کیلوگرم)' },
+                    { value: '10', label: '10 نفر (800 کیلوگرم)' },
+                    { value: '12', label: '12 نفر (1000 کیلوگرم)' },
+                    { value: '15', label: '15 نفر (1150 کیلوگرم)' },
+                    { value: '16', label: '16 نفر (1275 کیلوگرم)' },
+                    { value: '20', label: '20 نفر (1600 کیلوگرم)' }
+                  ]}
+                  value={formData.capacity?.toString() || ''}
+                  onChange={(value) => updateFormData({ capacity: parseInt(value) || 0 })}
+                  placeholder="انتخاب ظرفیت..."
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator
+              value={formData.pitDepth}
+              rules={validationRules.pitDepth}
+            >
+              <ProfessionalFormGroup 
+                label="طول چاله آسانسور (متر)"
+                helpText="اختیاری - اگر خالی باشد، به صورت خودکار محاسبه می‌شود"
+              >
+                <ProfessionalNumberInput
+                  value={formData.pitDepth || ''}
+                  onChange={(value) => updateFormData({ pitDepth: parseFloat(value) || 0 })}
+                  min={0}
+                  step={0.1}
+                  placeholder="مثال: 20.4"
+                  unit="متر"
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+          </div>
         </ProfessionalCard>
       )}
     </StepContainer>

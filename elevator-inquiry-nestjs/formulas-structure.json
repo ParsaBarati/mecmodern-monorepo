@@ -56,410 +56,540 @@
     {
       "name": "ارتفاع میانگین طبقات",
       "cell": "C4",
-      "formula": "HLOOKUP(C3,J3:U4,2,0)",
+      "formula": "lookup(buildingType, buildingTypeToFloorHeight)",
       "description": "محاسبه ارتفاع میانگین طبقات بر اساس نوع کاربری ملک",
       "category": "building_info",
       "inputs": [
-        "C3"
+        "buildingType"
       ],
       "output": "average_floor_height"
     },
     {
       "name": "طول چاله آسانسور",
       "cell": "C5",
-      "formula": "((C2-1)*C4)+6",
+      "formula": "((stops-1)*floorHeight)+6",
       "description": "محاسبه طول چاله بر اساس تعداد توقف و ارتفاع طبقات",
       "category": "building_info",
       "inputs": [
-        "C2",
-        "C4"
+        "stops",
+        "floorHeight"
       ],
-      "output": "pit_depth"
+      "output": "pitDepth"
     },
     {
       "name": "ریل - نام قطعه",
       "cell": "B13",
-      "formula": "IF(C1>=16, 'ریل و خرده‌ریز'!B11, IF(C1<=9, 'ریل و خرده‌ریز'!B2, 'ریل و خرده‌ریز'!B4))",
+      "formula": "if(capacity>=16, 'T5T16', if(capacity<=9, 'T5T9', 'T5T16 کشش سرد تیغه 90 چین'))",
       "description": "تعیین نام ریل بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["capacity"],
+      "output": "railName",
       "part": "ریل",
       "field": "itemName"
     },
     {
       "name": "ریل - تعداد",
       "cell": "C13",
-      "formula": "ROUNDUP(((C5/5)*2),0.1)",
-      "description": "محاسبه تعداد ریل",
+      "formula": "roundup(((pitDepth/5)*2))",
+      "description": "محاسبه تعداد ریل - گرد به عدد صحیح",
       "category": "quantity_calculation",
+      "inputs": ["pitDepth"],
+      "output": "railQuantity",
       "part": "ریل",
       "field": "quantity"
     },
     {
       "name": "ریل - قیمت واحد",
       "cell": "E13",
-      "formula": "VLOOKUP(Kesheshi!B13,'ریل و خرده‌ریز'!B2:E15,3,0)",
+      "formula": "lookup(railName, railPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد ریل",
       "category": "price_lookup",
+      "inputs": ["railName"],
+      "output": "railUnitPrice",
       "part": "ریل",
       "field": "unitPrice"
     },
     {
       "name": "ریل - قیمت کل",
       "cell": "F13",
-      "formula": "C13*E13",
+      "formula": "railQuantity * railUnitPrice",
       "description": "محاسبه قیمت کل ریل",
       "category": "total_price",
+      "inputs": ["railQuantity", "railUnitPrice"],
+      "output": "railTotalPrice",
       "part": "ریل",
+      "field": "totalPrice"
+    },
+    {
+      "name": "ریل کششی سرد - نام قطعه",
+      "cell": "B13_2",
+      "formula": "'T5T16 کشش سرد تیغه 90 چین'",
+      "description": "نام ریل کششی سرد (برای همه ظرفیت‌ها)",
+      "category": "part_selection",
+      "inputs": [],
+      "output": "coldDrawnRailName",
+      "part": "ریل کششی سرد",
+      "field": "itemName"
+    },
+    {
+      "name": "ریل کششی سرد - تعداد",
+      "cell": "C13_1",
+      "formula": "roundup(((pitDepth/5)*2))",
+      "description": "محاسبه تعداد ریل کششی سرد بر اساس طول چاله - گرد به عدد صحیح",
+      "category": "quantity_calculation",
+      "inputs": ["pitDepth"],
+      "output": "coldDrawnRailQuantity",
+      "part": "ریل کششی سرد",
+      "field": "quantity"
+    },
+    {
+      "name": "ریل کششی سرد - قیمت واحد",
+      "cell": "E13_1",
+      "formula": "lookup(coldDrawnRailName, railPriceTable, 'unitPrice')",
+      "description": "محاسبه قیمت واحد ریل کششی سرد",
+      "category": "price_lookup",
+      "inputs": ["coldDrawnRailName"],
+      "output": "coldDrawnRailUnitPrice",
+      "part": "ریل کششی سرد",
+      "field": "unitPrice"
+    },
+    {
+      "name": "ریل کششی سرد - قیمت کل",
+      "cell": "F13_1",
+      "formula": "coldDrawnRailQuantity * coldDrawnRailUnitPrice",
+      "description": "محاسبه قیمت کل ریل کششی سرد",
+      "category": "total_price",
+      "inputs": ["coldDrawnRailQuantity", "coldDrawnRailUnitPrice"],
+      "output": "coldDrawnRailTotalPrice",
+      "part": "ریل کششی سرد",
       "field": "totalPrice"
     },
     {
       "name": "براکت کابین - نام قطعه",
       "cell": "B14",
-      "formula": "IF(ISNUMBER(SEARCH(\"T5T9\", B13)), \"براکت کابین T9\", \"براکت کابین T16\")",
+      "formula": "if(contains(railName, 'T5T9'), 'براکت کابین T9', 'براکت کابین T16')",
       "description": "تعیین نام براکت کابین بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["railName"],
+      "output": "cabinBracketName",
       "part": "براکت کابین",
       "field": "itemName"
     },
     {
       "name": "براکت کابین - تعداد",
       "cell": "C14",
-      "formula": "(C13*3)+4",
+      "formula": "(railQuantity*3)+4",
       "description": "محاسبه تعداد براکت کابین",
       "category": "quantity_calculation",
+      "inputs": ["railQuantity"],
+      "output": "cabinBracketQuantity",
       "part": "براکت کابین",
       "field": "quantity"
     },
     {
       "name": "براکت کابین - قیمت واحد",
       "cell": "E14",
-      "formula": "VLOOKUP(Kesheshi!B14,'ریل و خرده‌ریز'!B18:F19,3,0)",
+      "formula": "lookup(cabinBracketName, cabinBracketPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد براکت کابین",
       "category": "price_lookup",
+      "inputs": ["cabinBracketName"],
+      "output": "cabinBracketUnitPrice",
       "part": "براکت کابین",
       "field": "unitPrice"
     },
     {
       "name": "براکت کابین - قیمت کل",
       "cell": "F14",
-      "formula": "E14*C14",
+      "formula": "cabinBracketUnitPrice * cabinBracketQuantity",
       "description": "محاسبه قیمت کل براکت کابین",
       "category": "total_price",
+      "inputs": ["cabinBracketUnitPrice", "cabinBracketQuantity"],
+      "output": "cabinBracketTotalPrice",
       "part": "براکت کابین",
       "field": "totalPrice"
     },
     {
       "name": "براکت وزنه - نام قطعه",
       "cell": "B15",
-      "formula": "IF(ISNUMBER(SEARCH(\"T5T\", B13)), \"براکت وزنه T5\", \"براکت وزنه T9\")",
+      "formula": "if(contains(railName, 'T5T'), 'براکت وزنه T5', 'براکت وزنه T9')",
       "description": "تعیین نام براکت وزنه بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["railName"],
+      "output": "counterweightBracketName",
       "part": "براکت وزنه",
       "field": "itemName"
     },
     {
       "name": "براکت وزنه - تعداد",
       "cell": "C15",
-      "formula": "C14",
+      "formula": "cabinBracketQuantity",
       "description": "محاسبه تعداد براکت وزنه",
       "category": "quantity_calculation",
+      "inputs": ["cabinBracketQuantity"],
+      "output": "counterweightBracketQuantity",
       "part": "براکت وزنه",
       "field": "quantity"
     },
     {
       "name": "براکت وزنه - قیمت واحد",
       "cell": "E15",
-      "formula": "VLOOKUP(Kesheshi!B15,'ریل و خرده‌ریز'!B20:F21,3,0)",
+      "formula": "lookup(counterweightBracketName, counterweightBracketPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد براکت وزنه",
       "category": "price_lookup",
+      "inputs": ["counterweightBracketName"],
+      "output": "counterweightBracketUnitPrice",
       "part": "براکت وزنه",
       "field": "unitPrice"
     },
     {
       "name": "براکت وزنه - قیمت کل",
       "cell": "F15",
-      "formula": "E15*C15",
+      "formula": "counterweightBracketUnitPrice * counterweightBracketQuantity",
       "description": "محاسبه قیمت کل براکت وزنه",
       "category": "total_price",
+      "inputs": ["counterweightBracketUnitPrice", "counterweightBracketQuantity"],
+      "output": "counterweightBracketTotalPrice",
       "part": "براکت وزنه",
       "field": "totalPrice"
     },
     {
       "name": "فیشر دیوار - نام قطعه",
       "cell": "B16",
-      "formula": "IF(ISNUMBER(SEARCH(\"T9\", B14)), \"لقمه T9\", \"لقمه T16\")",
+      "formula": "if(contains(cabinBracketName, 'T9'), 'لقمه T9', 'لقمه T16')",
       "description": "تعیین نام فیشر دیوار بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["cabinBracketName"],
+      "output": "wallFisherName",
       "part": "فیشر دیوار",
       "field": "itemName"
     },
     {
       "name": "فیشر دیوار - تعداد",
       "cell": "C16",
-      "formula": "C14*2",
+      "formula": "cabinBracketQuantity * 2",
       "description": "محاسبه تعداد فیشر دیوار",
       "category": "quantity_calculation",
+      "inputs": ["cabinBracketQuantity"],
+      "output": "wallFisherQuantity",
       "part": "فیشر دیوار",
       "field": "quantity"
     },
     {
       "name": "فیشر دیوار - قیمت واحد",
       "cell": "E16",
-      "formula": "VLOOKUP(Kesheshi!B16,'ریل و خرده‌ریز'!B22:F23,3,0)",
+      "formula": "lookup(wallFisherName, wallFisherPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد فیشر دیوار",
       "category": "price_lookup",
+      "inputs": ["wallFisherName"],
+      "output": "wallFisherUnitPrice",
       "part": "فیشر دیوار",
       "field": "unitPrice"
     },
     {
       "name": "فیشر دیوار - قیمت کل",
       "cell": "F16",
-      "formula": "E16*C16",
+      "formula": "wallFisherUnitPrice * wallFisherQuantity",
       "description": "محاسبه قیمت کل فیشر دیوار",
       "category": "total_price",
+      "inputs": ["wallFisherUnitPrice", "wallFisherQuantity"],
+      "output": "wallFisherTotalPrice",
       "part": "فیشر دیوار",
       "field": "totalPrice"
     },
     {
       "name": "فلکه هرزگرد کابین - نام قطعه",
       "cell": "B17",
-      "formula": "IF(ISNUMBER(SEARCH(\"T9\", B15)), \"لقمه T9\", \"لقمه T5\")",
+      "formula": "if(contains(counterweightBracketName, 'T9'), 'لقمه T9', 'لقمه T5')",
       "description": "تعیین نام فلکه هرزگرد کابین بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["counterweightBracketName"],
+      "output": "cabinWheelName",
       "part": "فلکه هرزگرد کابین",
       "field": "itemName"
     },
     {
       "name": "فلکه هرزگرد کابین - تعداد",
       "cell": "C17",
-      "formula": "C15*2",
+      "formula": "counterweightBracketQuantity * 2",
       "description": "محاسبه تعداد فلکه هرزگرد کابین",
       "category": "quantity_calculation",
+      "inputs": ["counterweightBracketQuantity"],
+      "output": "cabinWheelQuantity",
       "part": "فلکه هرزگرد کابین",
       "field": "quantity"
     },
     {
       "name": "فلکه هرزگرد کابین - قیمت واحد",
       "cell": "E17",
-      "formula": "VLOOKUP(Kesheshi!B17,'ریل و خرده‌ریز'!B23:F24,3,0)",
+      "formula": "lookup(cabinWheelName, cabinWheelPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد فلکه هرزگرد کابین",
       "category": "price_lookup",
+      "inputs": ["cabinWheelName"],
+      "output": "cabinWheelUnitPrice",
       "part": "فلکه هرزگرد کابین",
       "field": "unitPrice"
     },
     {
       "name": "فلکه هرزگرد کابین - قیمت کل",
       "cell": "F17",
-      "formula": "E17*C17",
+      "formula": "cabinWheelUnitPrice * cabinWheelQuantity",
       "description": "محاسبه قیمت کل فلکه هرزگرد کابین",
       "category": "total_price",
+      "inputs": ["cabinWheelUnitPrice", "cabinWheelQuantity"],
+      "output": "cabinWheelTotalPrice",
       "part": "فلکه هرزگرد کابین",
       "field": "totalPrice"
     },
     {
       "name": "فلکه هرزگرد وزنه - تعداد",
       "cell": "C18",
-      "formula": "IF(AND(ISNUMBER(SEARCH(\"T16\", B16)), ISNUMBER(SEARCH(\"T9\", B17))), 2*(C16+( (C13-2)*8)), C16+( (C13-2)*8))",
+      "formula": "if(and(contains(wallFisherName, 'T16'), contains(cabinWheelName, 'T9')), 2*(wallFisherQuantity + ((railQuantity-2)*8)), wallFisherQuantity + ((railQuantity-2)*8))",
       "description": "محاسبه تعداد فلکه هرزگرد وزنه",
       "category": "quantity_calculation",
+      "inputs": ["wallFisherName", "cabinWheelName", "wallFisherQuantity", "railQuantity"],
+      "output": "counterweightWheelQuantity",
       "part": "فلکه هرزگرد وزنه",
       "field": "quantity"
     },
     {
       "name": "فلکه هرزگرد وزنه - قیمت واحد",
       "cell": "E18",
-      "formula": "'ریل و خرده‌ریز'!D26",
+      "formula": "lookup('فلکه هرزگرد وزنه', counterweightWheelPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد فلکه هرزگرد وزنه",
       "category": "price_lookup",
+      "inputs": [],
+      "output": "counterweightWheelUnitPrice",
       "part": "فلکه هرزگرد وزنه",
       "field": "unitPrice"
     },
     {
       "name": "فلکه هرزگرد وزنه - قیمت کل",
       "cell": "F18",
-      "formula": "E18*C18",
+      "formula": "counterweightWheelUnitPrice * counterweightWheelQuantity",
       "description": "محاسبه قیمت کل فلکه هرزگرد وزنه",
       "category": "total_price",
+      "inputs": ["counterweightWheelUnitPrice", "counterweightWheelQuantity"],
+      "output": "counterweightWheelTotalPrice",
       "part": "فلکه هرزگرد وزنه",
       "field": "totalPrice"
     },
     {
       "name": "بکسل - تعداد",
       "cell": "C19",
-      "formula": "IF(C18=(2*(C16+( (C13-2)*8))),0,C17)",
+      "formula": "if(counterweightWheelQuantity == (2*(wallFisherQuantity + ((railQuantity-2)*8))), 0, cabinWheelQuantity)",
       "description": "محاسبه تعداد بکسل",
       "category": "quantity_calculation",
+      "inputs": ["counterweightWheelQuantity", "wallFisherQuantity", "railQuantity", "cabinWheelQuantity"],
+      "output": "bushingQuantity",
       "part": "بکسل",
       "field": "quantity"
     },
     {
       "name": "بکسل - قیمت واحد",
       "cell": "E19",
-      "formula": "'ریل و خرده‌ریز'!D27",
+      "formula": "lookup('بکسل', bushingPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد بکسل",
       "category": "price_lookup",
+      "inputs": [],
+      "output": "bushingUnitPrice",
       "part": "بکسل",
       "field": "unitPrice"
     },
     {
       "name": "بکسل - قیمت کل",
       "cell": "F19",
-      "formula": "E19*C19",
+      "formula": "bushingUnitPrice * bushingQuantity",
       "description": "محاسبه قیمت کل بکسل",
       "category": "total_price",
+      "inputs": ["bushingUnitPrice", "bushingQuantity"],
+      "output": "bushingTotalPrice",
       "part": "بکسل",
       "field": "totalPrice"
     },
     {
       "name": "قلاب سر بکسل - تعداد",
       "cell": "C20",
-      "formula": "IF(B17=\"لقمه T5\", (C13-2)*8, 0)",
+      "formula": "if(cabinWheelName == 'لقمه T5', (railQuantity-2)*8, 0)",
       "description": "محاسبه تعداد قلاب سر بکسل",
       "category": "quantity_calculation",
+      "inputs": ["cabinWheelName", "railQuantity"],
+      "output": "bushingHookQuantity",
       "part": "قلاب سر بکسل",
       "field": "quantity"
     },
     {
       "name": "قلاب سر بکسل - قیمت واحد",
       "cell": "E20",
-      "formula": "'ریل و خرده‌ریز'!D28",
+      "formula": "lookup('قلاب سر بکسل', bushingHookPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد قلاب سر بکسل",
       "category": "price_lookup",
+      "inputs": [],
+      "output": "bushingHookUnitPrice",
       "part": "قلاب سر بکسل",
       "field": "unitPrice"
     },
     {
       "name": "قلاب سر بکسل - قیمت کل",
       "cell": "F20",
-      "formula": "E20*C20",
+      "formula": "bushingHookUnitPrice * bushingHookQuantity",
       "description": "محاسبه قیمت کل قلاب سر بکسل",
       "category": "total_price",
+      "inputs": ["bushingHookUnitPrice", "bushingHookQuantity"],
+      "output": "bushingHookTotalPrice",
       "part": "قلاب سر بکسل",
       "field": "totalPrice"
     },
     {
       "name": "فنر عقب بکسل - قیمت واحد",
       "cell": "E21",
-      "formula": "VLOOKUP(B21,'درب کابین'!B2:F59,3,0)",
+      "formula": "lookup(doorSpringName, doorSpringPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد فنر عقب بکسل",
       "category": "price_lookup",
+      "inputs": ["doorSpringName"],
+      "output": "doorSpringUnitPrice",
       "part": "فنر عقب بکسل",
       "field": "unitPrice"
     },
     {
       "name": "فنر عقب بکسل - قیمت کل",
       "cell": "F21",
-      "formula": "E21*C21",
+      "formula": "doorSpringUnitPrice * doorSpringQuantity",
       "description": "محاسبه قیمت کل فنر عقب بکسل",
       "category": "total_price",
+      "inputs": ["doorSpringUnitPrice", "doorSpringQuantity"],
+      "output": "doorSpringTotalPrice",
       "part": "فنر عقب بکسل",
       "field": "totalPrice"
     },
     {
       "name": "درب طبقات - نام قطعه",
       "cell": "B22",
-      "formula": "B21",
+      "formula": "doorSpringName",
       "description": "تعیین نام درب طبقات بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["doorSpringName"],
+      "output": "floorDoorName",
       "part": "درب طبقات",
       "field": "itemName"
     },
     {
       "name": "درب طبقات - قیمت واحد",
       "cell": "E22",
-      "formula": "VLOOKUP(B22,'درب کابین'!B2:F59,3,0)",
+      "formula": "lookup(floorDoorName, floorDoorPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد درب طبقات",
       "category": "price_lookup",
+      "inputs": ["floorDoorName"],
+      "output": "floorDoorUnitPrice",
       "part": "درب طبقات",
       "field": "unitPrice"
     },
     {
       "name": "درب طبقات - قیمت کل",
       "cell": "F22",
-      "formula": "E22*C22",
+      "formula": "floorDoorUnitPrice * floorDoorQuantity",
       "description": "محاسبه قیمت کل درب طبقات",
       "category": "total_price",
+      "inputs": ["floorDoorUnitPrice", "floorDoorQuantity"],
+      "output": "floorDoorTotalPrice",
       "part": "درب طبقات",
       "field": "totalPrice"
     },
     {
       "name": "درب کابین - قیمت واحد",
       "cell": "E23",
-      "formula": "VLOOKUP(B23,'افزایش ارتفاع درب‌ها '!B3:F14,3,0)",
+      "formula": "lookup(cabinDoorName, cabinDoorHeightPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد درب کابین",
       "category": "price_lookup",
+      "inputs": ["cabinDoorName"],
+      "output": "cabinDoorUnitPrice",
       "part": "درب کابین",
       "field": "unitPrice"
     },
     {
       "name": "درب کابین - قیمت کل",
       "cell": "F23",
-      "formula": "C23*E23",
+      "formula": "cabinDoorQuantity * cabinDoorUnitPrice",
       "description": "محاسبه قیمت کل درب کابین",
       "category": "total_price",
+      "inputs": ["cabinDoorQuantity", "cabinDoorUnitPrice"],
+      "output": "cabinDoorTotalPrice",
       "part": "درب کابین",
       "field": "totalPrice"
     },
     {
       "name": "روکش استیل درب کابین - تعداد",
       "cell": "C24",
-      "formula": "C2",
+      "formula": "floors",
       "description": "محاسبه تعداد روکش استیل درب کابین",
       "category": "quantity_calculation",
+      "inputs": ["floors"],
+      "output": "cabinSteelCoverQuantity",
       "part": "روکش استیل درب کابین",
       "field": "quantity"
     },
     {
       "name": "روکش استیل درب کابین - قیمت واحد",
       "cell": "E24",
-      "formula": "VLOOKUP(Kesheshi!B24,'درب طبقات'!B1:F58,3,0)",
+      "formula": "lookup(cabinSteelCoverName, cabinSteelCoverPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد روکش استیل درب کابین",
       "category": "price_lookup",
+      "inputs": ["cabinSteelCoverName"],
+      "output": "cabinSteelCoverUnitPrice",
       "part": "روکش استیل درب کابین",
       "field": "unitPrice"
     },
     {
       "name": "روکش استیل درب کابین - قیمت کل",
       "cell": "F24",
-      "formula": "E24*C24",
+      "formula": "cabinSteelCoverUnitPrice * cabinSteelCoverQuantity",
       "description": "محاسبه قیمت کل روکش استیل درب کابین",
       "category": "total_price",
+      "inputs": ["cabinSteelCoverUnitPrice", "cabinSteelCoverQuantity"],
+      "output": "cabinSteelCoverTotalPrice",
       "part": "روکش استیل درب کابین",
       "field": "totalPrice"
     },
     {
       "name": "روکش استیل درب طبقه - نام قطعه",
       "cell": "B25",
-      "formula": "B24",
+      "formula": "cabinSteelCoverName",
       "description": "تعیین نام روکش استیل درب طبقه بر اساس پارامترها",
       "category": "part_selection",
+      "inputs": ["cabinSteelCoverName"],
+      "output": "floorSteelCoverName",
       "part": "روکش استیل درب طبقه",
       "field": "itemName"
     },
     {
       "name": "روکش استیل درب طبقه - قیمت واحد",
       "cell": "E25",
-      "formula": "VLOOKUP(Kesheshi!B25,'درب طبقات'!B1:F58,3,0)",
+      "formula": "lookup(floorSteelCoverName, floorSteelCoverPriceTable, 'unitPrice')",
       "description": "محاسبه قیمت واحد روکش استیل درب طبقه",
       "category": "price_lookup",
+      "inputs": ["floorSteelCoverName"],
+      "output": "floorSteelCoverUnitPrice",
       "part": "روکش استیل درب طبقه",
       "field": "unitPrice"
     },
     {
       "name": "روکش استیل درب طبقه - قیمت کل",
       "cell": "F25",
-      "formula": "E25*C25",
+      "formula": "floorSteelCoverUnitPrice * floorSteelCoverQuantity",
       "description": "محاسبه قیمت کل روکش استیل درب طبقه",
       "category": "total_price",
+      "inputs": ["floorSteelCoverUnitPrice", "floorSteelCoverQuantity"],
+      "output": "floorSteelCoverTotalPrice",
       "part": "روکش استیل درب طبقه",
       "field": "totalPrice"
     },
     {
       "name": "تطبیق موتور با مشخصات کاربر",
       "cell": "Q2",
-      "formula": "IF(AND(H2=Kesheshi!$C$6, I2=Kesheshi!$F$1, L2=Kesheshi!$C$1, N2=Kesheshi!$F$6), 1, 0)",
+      "formula": "and(motorSystem == selectedMotorSystem, motorRatio == selectedMotorRatio, motorCapacity == capacity, motorSpeed == speed)",
       "description": "بررسی تطابق موتور با سیستم، نسبت، ظرفیت و سرعت انتخاب شده توسط کاربر",
       "category": "motor_matching",
+      "inputs": ["motorSystem", "selectedMotorSystem", "motorRatio", "selectedMotorRatio", "motorCapacity", "capacity", "motorSpeed", "speed"],
+      "output": "motorMatch",
       "sheet": "Motor"
     }
   ],
@@ -499,6 +629,23 @@
         {
           "condition": "9 < capacity < 16",
           "value": "T5T16 کشش سرد تیغه 90 چین"
+        }
+      ]
+    },
+    "railPriceTable": {
+      "description": "جدول قیمت واحد انواع ریل",
+      "data": [
+        {
+          "name": "T5T9",
+          "unitPrice": 850000
+        },
+        {
+          "name": "T5T16",
+          "unitPrice": 1200000
+        },
+        {
+          "name": "T5T16 کشش سرد تیغه 90 چین",
+          "unitPrice": 1350000
         }
       ]
     }

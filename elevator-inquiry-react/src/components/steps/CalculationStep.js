@@ -213,6 +213,8 @@ const CalculationStep = ({ formData, updateFormData }) => {
       const inputData = {
         capacity: parseInt(formData.capacity) || 0,
         floors: parseInt(formData.floors) || 0,
+        stops: parseInt(formData.stops) || 0,
+        pitDepth: parseFloat(formData.pitDepth) || 0,
         buildingType: formData.buildingType || '',
         speed: parseFloat(formData.speed) || 0,
         mechanicalCategory: formData.mechanicalCategory || '',

@@ -36,6 +36,9 @@ let PublicFormulaController = PublicFormulaController_1 = class PublicFormulaCon
                     error: 'Missing required fields: capacity, floors, buildingType',
                 };
             }
+            if (!inputs.stops) {
+                inputs.stops = inputs.floors;
+            }
             const result = await this.formulaEvaluator.evaluateAll(inputs);
             return result;
         }

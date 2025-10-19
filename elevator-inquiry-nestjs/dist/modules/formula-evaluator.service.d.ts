@@ -17,6 +17,8 @@ export interface CalculationResult {
 export interface CalculatePartsInput {
     capacity: number;
     floors: number;
+    stops?: number;
+    pitDepth?: number;
     buildingType: string;
     speed?: number;
     mechanicalCategory?: string;

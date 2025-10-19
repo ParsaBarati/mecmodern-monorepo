@@ -59,6 +59,11 @@ let FormulaEvaluatorService = FormulaEvaluatorService_1 = class FormulaEvaluator
             const context = new Map();
             context.set('capacity', inputs.capacity);
             context.set('floors', inputs.floors);
+            context.set('stops', inputs.stops || inputs.floors);
+            if (inputs.pitDepth && inputs.pitDepth > 0) {
+                context.set('pitDepth', inputs.pitDepth);
+                this.logger.log(`User provided pitDepth: ${inputs.pitDepth}`);
+            }
             context.set('buildingType', inputs.buildingType);
             if (inputs.speed) {
                 context.set('speed', inputs.speed);

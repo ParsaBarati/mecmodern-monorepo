@@ -16,6 +16,14 @@ export class CalculatePartsDto {
   @IsNumber()
   floors: number; // number of floors
 
+  @IsNumber()
+  @IsOptional()
+  stops?: number; // number of stops (usually equals floors)
+
+  @IsNumber()
+  @IsOptional()
+  pitDepth?: number; // pit depth in meters (optional - will be calculated if not provided)
+
   @IsString()
   buildingType: string; // 'مسکونی' | 'اداری' | 'تجاری'
 
