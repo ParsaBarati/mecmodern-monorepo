@@ -59,17 +59,28 @@ export class PublicService {
       // Convert category rows to motor format
       dynamicMotors = motorRows.map(row => {
         const data = row.data;
+        
+        // تبدیل مقدار system از فارسی به انگلیسی
+        let systemValue = data['سیستم'] || data['نوع'] || data['system'] || '';
+        if (systemValue === 'گیربکس' || systemValue.toLowerCase().includes('gear') && !systemValue.toLowerCase().includes('gearless')) {
+          systemValue = 'geared';
+        } else if (systemValue === 'گیرلس' || systemValue.toLowerCase().includes('gearless')) {
+          systemValue = 'gearless';
+        }
+        
         return {
           id: row.id,
           brand: data['برند'] || data['brand'],
           model: data['مدل'] || data['model'],
-          system: data['سیستم'] || data['system'],
+          system: systemValue,
           country: data['کشور'] || data['country'],
+          capacityPerson: parseInt(data['ظرفیت نفر'] || data['capacityPerson'] || data['capacity']) || null,
           ratioAllowed: data['نسبت‌های مجاز'] || data['ratioAllowed'],
-          speedMin: parseFloat(data['حداقل سرعت'] || data['speedMin']) || 0,
-          speedMax: parseFloat(data['حداکثر سرعت'] || data['speedMax']) || 0,
-          ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin']) || 0,
-          ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax']) || 0,
+          speed: parseFloat(data['سرعت '] || data['سرعت'] || data['speed']) || null,
+          speedMin: parseFloat(data['حداقل سرعت'] || data['speedMin'] || data['سرعت '] || data['سرعت']) || 0,
+          speedMax: parseFloat(data['حداکثر سرعت'] || data['speedMax'] || data['سرعت '] || data['سرعت']) || 0,
+          ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
+          ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
           totalRiseMin: parseInt(data['حداقل ارتفاع کل'] || data['totalRiseMin']) || 0,
           totalRiseMax: parseInt(data['حداکثر ارتفاع کل'] || data['totalRiseMax']) || 0,
           sheaveDiaMinMm: parseInt(data['حداقل قطر قرقره'] || data['sheaveDiaMinMm']) || 0,
@@ -77,10 +88,10 @@ export class PublicService {
           ropeCountMin: parseInt(data['حداقل تعداد طناب'] || data['ropeCountMin']) || 0,
           ropeCountMax: parseInt(data['حداکثر تعداد طناب'] || data['ropeCountMax']) || 0,
           driveCompat: data['سازگاری با درایو'] || data['driveCompat'],
-          powerKw: parseFloat(data['توان (کیلووات)'] || data['powerKw']) || 0,
-          price: parseInt(data['قیمت'] || data['price']) || 0,
-          currency: data['واحد پول'] || data['currency'] || 'IRT',
-          stock: parseInt(data['موجودی'] || data['stock']) || 0,
+          powerKw: parseFloat(data['توان (کیلووات)'] || data['توان (کیلووات) '] || data['powerKw']) || 0,
+          price: parseInt(data['قیمت'] || data['قیمت '] || data['price']) || 0,
+          currency: data['واحد پول'] || data['واحد پول '] || data['currency'] || 'IRT',
+          stock: parseInt(data['موجودی'] || data['موجودی '] || data['stock']) || 0,
           notes: data['یادداشت'] || data['notes'] || '',
           isActive: true,
         };

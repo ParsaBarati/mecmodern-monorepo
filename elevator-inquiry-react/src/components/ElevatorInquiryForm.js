@@ -190,6 +190,7 @@ const ElevatorInquiryForm = () => {
     buildingType: '',
     floors: 0,
     stops: 0,
+    floorHeight: 0, // ارتفاع میانگین طبقات (متر)
     pitDepth: 0, // طول چاله آسانسور (متر)
     heights: []
   });

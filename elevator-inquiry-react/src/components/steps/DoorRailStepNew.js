@@ -59,7 +59,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   // Validation rules
   const validationRules = {
     doorType: [
-      createValidationRules.required('یک نوع درب باید انتخاب شود')
+      createValidationRules.required('یک نوع درب طبقه باید انتخاب شود')
     ],
     railType: [
       createValidationRules.required('نوع ریل الزامی است')
@@ -71,16 +71,16 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
       createValidationRules.required('برند ریل الزامی است')
     ],
     doorAutoSize: [
-      createValidationRules.required('سایز درب الزامی است')
+      createValidationRules.required('سایز درب طبقه الزامی است')
     ],
     doorAutoBrand: [
-      createValidationRules.required('برند درب الزامی است')
+      createValidationRules.required('برند درب طبقه الزامی است')
     ],
     doorAutoColor: [
-      createValidationRules.required('رنگ درب الزامی است')
+      createValidationRules.required('رنگ درب طبقه الزامی است')
     ],
     doorAutoHeight: [
-      createValidationRules.required('ارتفاع درب الزامی است')
+      createValidationRules.required('ارتفاع درب طبقه الزامی است')
     ]
   };
 
@@ -161,10 +161,10 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   return (
     <StepContainer>
       <ProfessionalCard 
-        title="انتخاب نوع درب" 
+        title="انتخاب نوع درب طبقه" 
         icon={<Icon name="door" size="large" />}
         elevation={2}
-        subtitle="نوع یا انواع درب مورد نیاز را انتخاب کنید"
+        subtitle="نوع یا انواع درب طبقه مورد نیاز را انتخاب کنید"
       >
         <ProfessionalValidator 
           rules={validationRules.doorType}
@@ -177,7 +177,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
               checked={doorType === 'auto'}
               onChange={() => handleDoorTypeChange('auto')}
             />
-            درب اتومات
+            درب طبقه اتومات
           </CheckboxItem>
           <CheckboxItem checked={doorType === 'semi'}>
             <CheckboxInput
@@ -185,7 +185,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
               checked={doorType === 'semi'}
               onChange={() => handleDoorTypeChange('semi')}
             />
-            درب نیمه اتومات
+            درب طبقه نیمه اتومات
           </CheckboxItem>
         </CheckboxContainer>
         </ProfessionalValidator>
@@ -256,10 +256,10 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
 
       {doorType === 'auto' && (
         <ProfessionalCard 
-          title="مشخصات درب اتومات" 
+          title="مشخصات درب طبقه اتومات" 
           icon={<Icon name="settings" size="large" />}
           elevation={2}
-          subtitle="تنظیمات فنی درب اتومات"
+          subtitle="تنظیمات فنی درب طبقه اتومات"
         >
           <FormGrid>
             <ProfessionalValidator 
@@ -267,9 +267,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                 value={formData.doorAutoSize}
             >
               <ProfessionalFormGroup 
-                label="سایز درب" 
+                label="سایز درب طبقه" 
                 required
-                helpText="ابعاد درب به میلی‌متر"
+                helpText="ابعاد درب طبقه به میلی‌متر"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoSize || ''}
@@ -285,9 +285,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                 value={formData.doorAutoBrand}
             >
               <ProfessionalFormGroup 
-                label="برند درب" 
+                label="برند درب طبقه" 
                 required
-                helpText="برند تولیدکننده درب"
+                helpText="برند تولیدکننده درب طبقه"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoBrand || ''}
@@ -303,9 +303,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                 value={formData.doorAutoColor}
             >
               <ProfessionalFormGroup 
-                label="رنگ (نوع لت)" 
+                label="رنگ درب طبقه (نوع لت)" 
                 required
-                helpText="رنگ و نوع لت درب"
+                helpText="رنگ و نوع لت درب طبقه"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoColor || ''}
@@ -321,9 +321,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                 value={formData.doorAutoHeight}
             >
               <ProfessionalFormGroup 
-                label="ارتفاع درب" 
+                label="ارتفاع درب طبقه" 
                 required
-                helpText="ارتفاع درب به میلی‌متر"
+                helpText="ارتفاع درب طبقه به میلی‌متر"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoHeight || ''}
@@ -335,9 +335,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
             </ProfessionalValidator>
 
             <ProfessionalFormGroup 
-              label="جهت درب" 
+              label="جهت درب طبقه" 
                 required
-              helpText="جهت باز شدن درب"
+              helpText="جهت باز شدن درب طبقه"
             >
               <ProfessionalSelect
                 value={formData.doorAutoDirection || ''}
@@ -348,9 +348,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
             </ProfessionalFormGroup>
 
             <ProfessionalFormGroup 
-              label="تعداد لت" 
+              label="تعداد لت درب طبقه" 
                 required
-              helpText="تعداد لت درب"
+              helpText="تعداد لت درب طبقه"
             >
               <ProfessionalSelect
                 value={formData.doorAutoLeaves || ''}
@@ -365,16 +365,16 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
 
       {doorType === 'semi' && (
         <ProfessionalCard 
-          title="مشخصات درب نیمه اتومات" 
+          title="مشخصات درب طبقه نیمه اتومات" 
           icon={<Icon name="gear" size="large" />}
           elevation={2}
-          subtitle="تنظیمات فنی درب نیمه اتومات"
+          subtitle="تنظیمات فنی درب طبقه نیمه اتومات"
         >
           <FormGrid>
             <ProfessionalFormGroup 
-              label="برند درب" 
+              label="برند درب طبقه" 
                 required
-              helpText="برند تولیدکننده درب"
+              helpText="برند تولیدکننده درب طبقه"
             >
               <ProfessionalSelect
                 value={formData.doorSemiBrand || ''}
@@ -385,9 +385,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
             </ProfessionalFormGroup>
 
             <ProfessionalFormGroup 
-              label="سایز درب" 
+              label="سایز درب طبقه" 
                 required
-              helpText="ابعاد درب به میلی‌متر"
+              helpText="ابعاد درب طبقه به میلی‌متر"
             >
               <ProfessionalSelect
                 value={formData.doorSemiSize || ''}
@@ -398,9 +398,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
             </ProfessionalFormGroup>
 
             <ProfessionalFormGroup 
-              label="جهت" 
+              label="جهت درب طبقه" 
                 required
-              helpText="جهت باز شدن درب"
+              helpText="جهت باز شدن درب طبقه"
             >
               <ProfessionalSelect
                 value={formData.doorSemiDirection || ''}

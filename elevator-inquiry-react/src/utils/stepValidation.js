@@ -83,11 +83,8 @@ export const validateStep = (stepId, formData) => {
         if (!formData.mechanicalBrand) {
           errors.push('برند مکانیک کاری الزامی است');
         }
-        if (!formData.movementType) {
-          errors.push('نوع حرکت الزامی است');
-        }
         if (!formData.speed || formData.speed <= 0) {
-          errors.push('سرعت الزامی است و باید بیشتر از صفر باشد');
+          errors.push('سرعت به صورت خودکار تنظیم می‌شود. لطفاً برند را انتخاب کنید');
         }
       }
       break;

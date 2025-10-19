@@ -146,7 +146,8 @@ const ProfessionalSelect = ({
   placeholder = "انتخاب کنید...",
   searchable = true,
   disabled = false,
-  className = ""
+  className = "",
+  hideArrow = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -203,7 +204,7 @@ const ProfessionalSelect = ({
         <SelectText>
           {selectedOption ? selectedOption.label : placeholder}
         </SelectText>
-        <SelectIcon isOpen={isOpen} />
+        {!hideArrow && <SelectIcon isOpen={isOpen} />}
       </SelectButton>
       
       <Dropdown isOpen={isOpen}>

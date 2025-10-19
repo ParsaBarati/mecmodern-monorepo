@@ -94,7 +94,69 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     setSelectedCountry(country);
     // Reset brand selection when country changes
     if (formData.mechanicalBrand) {
-      updateFormData({ mechanicalBrand: '' });
+      updateFormData({ mechanicalBrand: '', speed: '' });
+    }
+  };
+
+  // تنظیم خودکار سرعت بر اساس برند انتخابی
+  const handleBrandChange = (brand) => {
+    handleInputChange('mechanicalBrand', brand);
+    
+    // پیدا کردن موتور انتخابی و تنظیم سرعت آن
+    if (brand && catalog?.motors) {
+      const selectedCapacity = parseInt(formData.capacity) || null;
+      
+      console.log('🔍 جستجوی موتور:', {
+        brand,
+        system: formData.mechanicalCategory === 'gearbox' ? 'geared' : 'gearless',
+        country: selectedCountry,
+        capacity: selectedCapacity
+      });
+      
+      const selectedMotor = catalog.motors.find(motor => {
+        // فیلتر بر اساس برند
+        if (motor.brand !== brand) return false;
+        
+        // فیلتر بر اساس سیستم
+        if (motor.system !== (formData.mechanicalCategory === 'gearbox' ? 'geared' : 'gearless')) return false;
+        
+        // فیلتر بر اساس ظرفیت (اگر انتخاب شده)
+        if (selectedCapacity) {
+          if (motor.capacityPerson && parseInt(motor.capacityPerson) !== selectedCapacity) {
+            return false;
+          }
+        }
+        
+        // فیلتر بر اساس کشور (اگر انتخاب شده)
+        if (selectedCountry !== 'all' && motor.country !== selectedCountry) {
+          return false;
+        }
+        
+        return true;
+      });
+      
+      if (selectedMotor) {
+        console.log('✅ موتور پیدا شد:', selectedMotor);
+        
+        // استفاده از سرعت موتور (با پشتیبانی از فیلدهای مختلف)
+        const speed = selectedMotor['سرعت '] ||  // با فاصله (نام ستون در پنل ادمین)
+                      selectedMotor['سرعت'] ||   // بدون فاصله
+                      selectedMotor.speed || 
+                      selectedMotor.speedMax || 
+                      selectedMotor.speed_max || 
+                      selectedMotor.speedMin || 
+                      selectedMotor.speed_min;
+        
+        if (speed) {
+          updateFormData({ speed: speed.toString() });
+          console.log('✅ سرعت خودکار تنظیم شد:', speed, 'm/s', 'از موتور:', selectedMotor.brand);
+        } else {
+          console.warn('⚠️ موتور سرعت ندارد:', selectedMotor);
+        }
+      } else {
+        console.error('❌ موتور پیدا نشد برای برند:', brand);
+        updateFormData({ speed: '' });
+      }
     }
   };
 
@@ -105,12 +167,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     ],
     mechanicalBrand: [
       createValidationRules.required('برند سیستم را انتخاب کنید')
-    ],
-    movementType: [
-      createValidationRules.required('نوع حرکت را انتخاب کنید')
-    ],
-    speed: [
-      createValidationRules.required('سرعت را انتخاب کنید')
     ]
   };
 
@@ -127,7 +183,7 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     }
   ];
 
-  // Extract unique brands from motors based on system type and country
+  // Extract unique brands from motors based on system type, country, and capacity
   const { gearboxBrands, gearlessBrands, allSpeeds, availableCountries } = useMemo(() => {
     if (!catalog?.motors) {
       return { gearboxBrands: [], gearlessBrands: [], allSpeeds: [], availableCountries: [] };
@@ -137,11 +193,40 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
     const gearless = new Set();
     const speeds = new Set();
     const countries = new Set();
+    const selectedCapacity = parseInt(formData.capacity) || null;
 
-    catalog.motors.forEach(motor => {
+    // Debug: نمایش اطلاعات موتورها
+    console.log('🔍 Debug - فیلتر موتورها:', {
+      totalMotors: catalog.motors.length,
+      selectedCapacity: selectedCapacity,
+      selectedCountry: selectedCountry,
+      sampleMotor: catalog.motors[0] // نمونه اولین موتور
+    });
+
+    catalog.motors.forEach((motor, index) => {
+      // Debug: نمایش capacityPerson هر موتور
+      if (index < 3) {
+        console.log(`موتور ${index + 1}:`, {
+          brand: motor.brand,
+          system: motor.system,
+          capacityPerson: motor.capacityPerson,
+          country: motor.country
+        });
+      }
+
       // Collect countries
       if (motor.country) {
         countries.add(motor.country);
+      }
+
+      // Filter by capacity if selected (ظرفیت نفر)
+      // فقط اگر موتور capacityPerson داشته باشد، چک می‌کنیم
+      if (selectedCapacity && motor.capacityPerson) {
+        const motorCapacity = parseInt(motor.capacityPerson);
+        console.log(`چک ظرفیت: ${motor.brand} - موتور: ${motorCapacity} vs انتخاب شده: ${selectedCapacity}`);
+        if (motorCapacity !== selectedCapacity) {
+          return; // Skip this motor if capacity doesn't match
+        }
       }
 
       // Filter by country if selected
@@ -164,48 +249,32 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
       if (speedMax) speeds.add(parseFloat(speedMax));
     });
 
+    console.log('✅ نتیجه فیلتر:', {
+      gearboxBrands: Array.from(geared),
+      gearlessBrands: Array.from(gearless),
+      countries: Array.from(countries)
+    });
+
     return {
       gearboxBrands: Array.from(geared).sort(),
       gearlessBrands: Array.from(gearless).sort(),
       allSpeeds: Array.from(speeds).sort((a, b) => a - b),
       availableCountries: Array.from(countries).sort()
     };
-  }, [catalog?.motors, selectedCountry]);
-
-  const movementTypes = [
-    'تک سرعته',
-    'دو سرعته'
-  ];
-
-  const speeds = allSpeeds.length > 0 ? allSpeeds.map(s => s.toString()) : [
-    '0.5',
-    '1',
-    '1.6',
-    '2',
-    '2.5',
-    '3'
-  ];
+  }, [catalog?.motors, selectedCountry, formData.capacity]);
 
   const brandOptions = (formData.mechanicalCategory === 'gearbox' ? gearboxBrands : gearlessBrands).map(brand => ({
     value: brand,
     label: brand
   }));
 
-  const movementOptions = movementTypes.map(type => ({
-    value: type,
-    label: type
-  }));
-
-  const speedOptions = speeds.map(speed => ({
-    value: speed,
-    label: `${speed} m/s`
-  }));
-
   return (
     <StepContainer>
       <ProfessionalCard
         title="دسته بندی مکانیک کاری"
-        subtitle="نوع سیستم مکانیک کاری مورد نیاز را انتخاب کنید"
+        subtitle={formData.mechanicalCategory 
+          ? "نوع سیستم مکانیک کاری مورد نیاز را انتخاب کنید (می‌توانید تغییر دهید)" 
+          : "نوع سیستم مکانیک کاری مورد نیاز را انتخاب کنید"}
         icon={<Icon name="gear" size="xl" />}
         iconVariant="primary"
         elevation="medium"
@@ -216,7 +285,13 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
             <CategoryOption
               key={category.id}
               selected={formData.mechanicalCategory === category.id}
-              onClick={() => handleInputChange('mechanicalCategory', category.id)}
+              onClick={() => {
+                handleInputChange('mechanicalCategory', category.id);
+                // Reset brand and speed when changing category
+                if (formData.mechanicalCategory !== category.id) {
+                  updateFormData({ mechanicalBrand: '', speed: '' });
+                }
+              }}
             >
               <CategoryTitle selected={formData.mechanicalCategory === category.id}>
                 {category.title}
@@ -248,12 +323,80 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
             }}>
               <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚠️</div>
               <h4 style={{ marginBottom: '0.5rem' }}>هیچ موتوری در دسته "{categories.find(c => c.id === formData.mechanicalCategory)?.title}" موجود نیست</h4>
-              <p style={{ margin: 0, fontSize: '0.95rem' }}>
+              <p style={{ margin: '0.5rem 0 1.5rem 0', fontSize: '0.95rem' }}>
                 لطفاً از پنل ادمین موتورهای مورد نیاز را اضافه کنید یا دسته دیگری را انتخاب کنید.
               </p>
+              
+              {/* دکمه تغییر دسته‌بندی */}
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                {categories
+                  .filter(cat => cat.id !== formData.mechanicalCategory)
+                  .map(category => (
+                    <button
+                      key={category.id}
+                      onClick={() => {
+                        handleInputChange('mechanicalCategory', category.id);
+                        // Reset brand and speed when changing category
+                        updateFormData({ mechanicalBrand: '', speed: '' });
+                      }}
+                      style={{
+                        padding: '0.75rem 1.5rem',
+                        background: 'white',
+                        border: '2px solid #ffc107',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '0.95rem',
+                        fontWeight: '600',
+                        color: '#856404',
+                        transition: 'all 0.3s ease',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                        minWidth: '150px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.target.style.background = '#ffc107';
+                        e.target.style.color = 'white';
+                        e.target.style.transform = 'translateY(-2px)';
+                        e.target.style.boxShadow = '0 4px 12px rgba(255, 193, 7, 0.3)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.background = 'white';
+                        e.target.style.color = '#856404';
+                        e.target.style.transform = 'translateY(0)';
+                        e.target.style.boxShadow = 'none';
+                      }}
+                    >
+                      <span style={{ fontSize: '1.2rem' }}>🔄</span>
+                      <span>{category.title}</span>
+                      <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>{category.description}</span>
+                    </button>
+                  ))}
+              </div>
             </div>
           ) : (
             <>
+              {/* Capacity Filter Info */}
+              {formData.capacity && (
+                <div style={{
+                  marginBottom: '1.5rem',
+                  padding: '1rem',
+                  background: 'linear-gradient(135deg, #e3f2fd 0%, #f0f8ff 100%)',
+                  borderRadius: '12px',
+                  border: '2px solid #2196f3',
+                  color: '#0d47a1'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.5rem' }}>
+                    <span style={{ fontSize: '1.2rem' }}>ℹ️</span>
+                    <strong>فیلتر بر اساس ظرفیت</strong>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.9rem' }}>
+                    فقط موتورهای مناسب برای ظرفیت <strong>{formData.capacity} نفر</strong> نمایش داده می‌شوند
+                  </p>
+                </div>
+              )}
+
               {/* Country Filter */}
               {availableCountries.length > 0 && (
                 <div style={{ marginBottom: '2rem' }}>
@@ -292,55 +435,37 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
                   <ProfessionalSelect
                     options={brandOptions}
                     value={formData.mechanicalBrand}
-                    onChange={(value) => handleInputChange('mechanicalBrand', value)}
+                    onChange={(value) => handleBrandChange(value)}
                     placeholder="انتخاب برند..."
                     searchable
                   />
                 </ProfessionalFormGroup>
               </ProfessionalValidator>
 
-            <ProfessionalValidator
-              value={formData.movementType}
-              rules={validationRules.movementType}
+            <ProfessionalFormGroup
+              label="سرعت"
+              helpText="سرعت خودکار بر اساس موتور انتخابی تنظیم می‌شود"
             >
-              <ProfessionalFormGroup
-                label="نوع حرکت"
-                required
-                helpText="نوع حرکت سیستم آسانسور"
-              >
-                <ProfessionalSelect
-                  options={movementOptions}
-                  value={formData.movementType}
-                  onChange={(value) => handleInputChange('movementType', value)}
-                  placeholder="انتخاب نوع حرکت..."
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
-
-            <ProfessionalValidator
-              value={formData.speed}
-              rules={validationRules.speed}
-            >
-              <ProfessionalFormGroup
-                label="سرعت"
-                required
-                helpText="سرعت حرکت آسانسور بر حسب متر بر ثانیه"
-              >
-                <ProfessionalSelect
-                  options={speedOptions}
-                  value={formData.speed}
-                  onChange={(value) => handleInputChange('speed', value)}
-                  placeholder="انتخاب سرعت..."
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
+              <ProfessionalSelect
+                options={formData.speed ? [{ value: formData.speed, label: `${formData.speed} m/s` }] : []}
+                value={formData.speed}
+                disabled
+                hideArrow
+                placeholder={formData.speed ? `${formData.speed} m/s` : "ابتدا برند را انتخاب کنید"}
+                style={{
+                  backgroundColor: '#f8f9fa',
+                  cursor: 'not-allowed',
+                  opacity: 0.8
+                }}
+              />
+            </ProfessionalFormGroup>
           </FormGrid>
           </>
           )}
         </ProfessionalCard>
       )}
 
-      {formData.mechanicalCategory && formData.mechanicalBrand && (
+      {formData.mechanicalCategory && formData.mechanicalBrand && formData.speed && (
         <SuccessCard>
           <SuccessTitle>
             <Icon name="success" size="large" color="#28a745" />
@@ -358,9 +483,6 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
                 <strong>کشور:</strong> {selectedCountry}
               </div>
             )}
-            <div style={{ marginBottom: '0.5rem' }}>
-              <strong>نوع حرکت:</strong> {formData.movementType}
-            </div>
             <div style={{ marginBottom: '0.5rem' }}>
               <strong>سرعت:</strong> {formData.speed} m/s
             </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import styled from 'styled-components';
 import { 
   ProfessionalCard, 
@@ -60,7 +60,50 @@ const OptionDescription = styled.p`
   line-height: 1.4;
 `;
 
+const ReadOnlyInput = styled.div`
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+`;
+
 const BasicInfoStep = ({ formData, updateFormData }) => {
+  // محاسبه خودکار ارتفاع میانگین طبقات و طول چاله
+  useEffect(() => {
+    // جدول ارتفاع طبقات بر اساس نوع کاربری (مطابق اکسل)
+    const buildingTypeHeights = {
+      'مسکونی': 3.6,
+      'اداری': 4.5,
+      'تجاری': 6,
+      'بیمارستان': 4.5
+    };
+
+    // محاسبه ارتفاع میانگین طبقات
+    const floorHeight = buildingTypeHeights[formData.buildingType] || 0;
+    
+    // محاسبه طول چاله: ((stops-1) * floorHeight) + 6
+    const stops = parseInt(formData.stops) || 0;
+    let calculatedPitDepth = 0;
+    
+    if (floorHeight > 0 && stops > 0) {
+      calculatedPitDepth = ((stops - 1) * floorHeight) + 6;
+      // گرد کردن به یک رقم اعشار
+      calculatedPitDepth = Math.round(calculatedPitDepth * 10) / 10;
+    }
+
+    // به روز رسانی فقط اگر تغییر کرده باشد
+    if (formData.floorHeight !== floorHeight || formData.pitDepth !== calculatedPitDepth) {
+      updateFormData({ 
+        floorHeight: floorHeight,
+        pitDepth: calculatedPitDepth 
+      });
+    }
+  }, [formData.buildingType, formData.stops, formData.floorHeight, formData.pitDepth, updateFormData]);
+
   // Validation rules for invoice types and building info
   const validationRules = {
     invoiceTypes: [
@@ -275,24 +318,55 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             </ProfessionalValidator>
 
-            <ProfessionalValidator
-              value={formData.pitDepth}
-              rules={validationRules.pitDepth}
+            {/* فیلد محاسبه شده: ارتفاع میانگین طبقات */}
+            <ProfessionalFormGroup 
+              label="ارتفاع میانگین طبقات (متر)"
+              helpText="محاسبه خودکار بر اساس نوع کاربری"
             >
-              <ProfessionalFormGroup 
-                label="طول چاله آسانسور (متر)"
-                helpText="اختیاری - اگر خالی باشد، به صورت خودکار محاسبه می‌شود"
-              >
+              <ReadOnlyInput>
                 <ProfessionalNumberInput
-                  value={formData.pitDepth || ''}
-                  onChange={(value) => updateFormData({ pitDepth: parseFloat(value) || 0 })}
+                  value={formData.floorHeight || ''}
+                  disabled
+                  readOnly
+                  hideArrows={true}
                   min={0}
                   step={0.1}
-                  placeholder="مثال: 20.4"
+                  placeholder="محاسبه خودکار"
                   unit="متر"
+                  style={{ 
+                    backgroundColor: '#f8f9fa', 
+                    cursor: 'not-allowed',
+                    opacity: 0.8,
+                    MozAppearance: 'textfield'
+                  }}
                 />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
+              </ReadOnlyInput>
+            </ProfessionalFormGroup>
+
+            {/* فیلد محاسبه شده: طول چاله آسانسور */}
+            <ProfessionalFormGroup 
+              label="طول چاله آسانسور (متر)"
+              helpText="محاسبه خودکار بر اساس تعداد توقف و ارتفاع طبقات"
+            >
+              <ReadOnlyInput>
+                <ProfessionalNumberInput
+                  value={formData.pitDepth || ''}
+                  disabled
+                  readOnly
+                  hideArrows={true}
+                  min={0}
+                  step={0.1}
+                  placeholder="محاسبه خودکار"
+                  unit="متر"
+                  style={{ 
+                    backgroundColor: '#f8f9fa', 
+                    cursor: 'not-allowed',
+                    opacity: 0.8,
+                    MozAppearance: 'textfield'
+                  }}
+                />
+              </ReadOnlyInput>
+            </ProfessionalFormGroup>
           </div>
         </ProfessionalCard>
       )}

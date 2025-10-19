@@ -1,6 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import api from '../services/api';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const Container = styled.div`
   padding: 20px;
@@ -176,6 +193,27 @@ const ColumnItem = styled.div`
   margin-bottom: 5px;
   border-radius: 4px;
   gap: 10px;
+  transition: background-color 0.2s;
+  
+  &:hover {
+    background: #e9ecef;
+  }
+`;
+
+const DragHandle = styled.div`
+  cursor: grab;
+  padding: 4px 8px;
+  color: #6c757d;
+  font-size: 1.2rem;
+  user-select: none;
+  
+  &:active {
+    cursor: grabbing;
+  }
+  
+  &:hover {
+    color: #495057;
+  }
 `;
 
 const ColumnEditInput = styled.input`
@@ -200,15 +238,134 @@ const ButtonGroup = styled.div`
   margin-top: 20px;
 `;
 
+interface Column {
+  name: string;
+  type: string;
+  options?: string[];
+}
+
 interface Category {
   id: number;
   name: string;
   description: string;
   isActive: boolean;
-  columns: { name: string; type: string }[];
+  columns: Column[];
   createdAt: string;
   updatedAt: string;
 }
+
+// Sortable Column Item Component
+interface SortableColumnItemProps {
+  col: Column;
+  index: number;
+  editingColumnIndex: number | null;
+  editingColumnOptions: string;
+  onStartEdit: (index: number, column: Column) => void;
+  onSaveEdit: (index: number) => void;
+  onCancelEdit: () => void;
+  onUpdateColumn: (index: number, field: 'name' | 'type', value: string) => void;
+  onRemoveColumn: (columnName: string) => void;
+  onUpdateOptions: (value: string) => void;
+}
+
+const SortableColumnItem: React.FC<SortableColumnItemProps> = ({
+  col,
+  index,
+  editingColumnIndex,
+  editingColumnOptions,
+  onStartEdit,
+  onSaveEdit,
+  onCancelEdit,
+  onUpdateColumn,
+  onRemoveColumn,
+  onUpdateOptions,
+}) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: `column-${index}` });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <ColumnItem ref={setNodeRef} style={style}>
+      {editingColumnIndex === index ? (
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <DragHandle {...attributes} {...listeners}>
+              ⋮⋮
+            </DragHandle>
+            <ColumnEditInput
+              value={col.name}
+              onChange={(e) => onUpdateColumn(index, 'name', e.target.value)}
+              placeholder="نام ستون"
+            />
+            <ColumnEditSelect
+              value={col.type}
+              onChange={(e) => onUpdateColumn(index, 'type', e.target.value)}
+            >
+              <option value="string">متن</option>
+              <option value="number">عدد</option>
+              <option value="boolean">بله/خیر</option>
+              <option value="select">لیست انتخابی</option>
+            </ColumnEditSelect>
+            <ActionButton color="#28a745" onClick={() => onSaveEdit(index)}>
+              ذخیره
+            </ActionButton>
+            <ActionButton color="#6c757d" onClick={onCancelEdit}>
+              ✖️
+            </ActionButton>
+          </div>
+          {col.type === 'select' && (
+            <div style={{ marginRight: '40px' }}>
+              <Label style={{ fontSize: '0.8rem', marginBottom: '5px' }}>
+                گزینه‌های لیست انتخابی (با کاما , جدا کنید):
+              </Label>
+              <ColumnEditInput
+                value={editingColumnOptions}
+                onChange={(e) => onUpdateOptions(e.target.value)}
+                placeholder="مثال: گزینه اول, گزینه دوم, گزینه سوم"
+                style={{ width: '100%' }}
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+            <DragHandle {...attributes} {...listeners}>
+              ⋮⋮
+            </DragHandle>
+            <span style={{ flex: 1 }}>
+              {col.name} ({col.type})
+              {col.type === 'select' && col.options && (
+                <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', marginTop: '3px' }}>
+                  گزینه‌ها: {col.options.join(', ')}
+                </span>
+              )}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: '5px' }}>
+            <ActionButton color="#17a2b8" onClick={() => onStartEdit(index, col)}>
+              ویرایش
+            </ActionButton>
+            <ActionButton color="#dc3545" onClick={() => onRemoveColumn(col.name)}>
+              حذف
+            </ActionButton>
+          </div>
+        </>
+      )}
+    </ColumnItem>
+  );
+};
 
 const Categories: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -218,10 +375,20 @@ const Categories: React.FC = () => {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDescription, setNewCategoryDescription] = useState('');
-  const [newCategoryColumns, setNewCategoryColumns] = useState<{ name: string; type: string }[]>([]);
+  const [newCategoryColumns, setNewCategoryColumns] = useState<Column[]>([]);
   const [newColumnName, setNewColumnName] = useState('');
   const [newColumnType, setNewColumnType] = useState('string');
+  const [newColumnOptions, setNewColumnOptions] = useState<string>('');
   const [editingColumnIndex, setEditingColumnIndex] = useState<number | null>(null);
+  const [editingColumnOptions, setEditingColumnOptions] = useState<string>('');
+
+  // Setup sensors for drag and drop
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   useEffect(() => {
     fetchCategories();
@@ -246,9 +413,19 @@ const Categories: React.FC = () => {
   const handleAddColumn = () => {
     if (!newColumnName || !editingCategory) return;
     
+    const newColumn: Column = {
+      name: newColumnName,
+      type: newColumnType
+    };
+    
+    // اگر نوع select است، options را اضافه کن
+    if (newColumnType === 'select' && newColumnOptions.trim()) {
+      newColumn.options = newColumnOptions.split(',').map(opt => opt.trim()).filter(opt => opt);
+    }
+    
     const updatedColumns = [
       ...(editingCategory.columns || []),
-      { name: newColumnName, type: newColumnType }
+      newColumn
     ];
     
     setEditingCategory({
@@ -258,6 +435,7 @@ const Categories: React.FC = () => {
     
     setNewColumnName('');
     setNewColumnType('string');
+    setNewColumnOptions('');
   };
 
   const handleRemoveColumn = (columnName: string) => {
@@ -279,10 +457,64 @@ const Categories: React.FC = () => {
       [field]: value
     };
     
+    // اگر type تغییر کرد و به select تبدیل شد، options خالی بگذار
+    if (field === 'type' && value !== 'select') {
+      delete updatedColumns[index].options;
+    }
+    
     setEditingCategory({
       ...editingCategory,
       columns: updatedColumns
     });
+  };
+
+  const handleSaveEditingColumn = (index: number) => {
+    if (!editingCategory) return;
+    
+    const updatedColumns = [...editingCategory.columns];
+    const currentColumn = updatedColumns[index];
+    
+    // اگر نوع select است و options وارد شده، آن را parse و ذخیره کن
+    if (currentColumn.type === 'select' && editingColumnOptions.trim()) {
+      updatedColumns[index] = {
+        ...currentColumn,
+        options: editingColumnOptions.split(',').map(opt => opt.trim()).filter(opt => opt)
+      };
+    }
+    
+    setEditingCategory({
+      ...editingCategory,
+      columns: updatedColumns
+    });
+    
+    setEditingColumnIndex(null);
+    setEditingColumnOptions('');
+  };
+
+  const handleStartEditColumn = (index: number, column: Column) => {
+    setEditingColumnIndex(index);
+    // اگر ستون از نوع select است، options آن را در state قرار بده
+    if (column.type === 'select' && column.options) {
+      setEditingColumnOptions(column.options.join(', '));
+    } else {
+      setEditingColumnOptions('');
+    }
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id && editingCategory) {
+      const activeIndex = parseInt(active.id.toString().split('-')[1]);
+      const overIndex = parseInt(over.id.toString().split('-')[1]);
+
+      const newColumns = arrayMove(editingCategory.columns, activeIndex, overIndex);
+      
+      setEditingCategory({
+        ...editingCategory,
+        columns: newColumns
+      });
+    }
   };
 
   const handleSaveCategory = async () => {
@@ -315,13 +547,24 @@ const Categories: React.FC = () => {
   const handleAddColumnToNew = () => {
     if (!newColumnName) return;
     
+    const newColumn: Column = {
+      name: newColumnName,
+      type: newColumnType
+    };
+    
+    // اگر نوع select است، options را اضافه کن
+    if (newColumnType === 'select' && newColumnOptions.trim()) {
+      newColumn.options = newColumnOptions.split(',').map(opt => opt.trim()).filter(opt => opt);
+    }
+    
     setNewCategoryColumns([
       ...newCategoryColumns,
-      { name: newColumnName, type: newColumnType }
+      newColumn
     ]);
     
     setNewColumnName('');
     setNewColumnType('string');
+    setNewColumnOptions('');
   };
 
   const handleRemoveColumnFromNew = (index: number) => {
@@ -454,44 +697,34 @@ const Categories: React.FC = () => {
             </FormGroup>
 
           <FormGroup>
-            <Label>ستون‌های موجود:</Label>
+            <Label>ستون‌های موجود (می‌توانید با کشیدن ⋮⋮ ترتیب را تغییر دهید):</Label>
             <ColumnsList>
-              {editingCategory?.columns?.map((col, index) => (
-                <ColumnItem key={index}>
-                  {editingColumnIndex === index ? (
-                    <>
-                      <ColumnEditInput
-                        value={col.name}
-                        onChange={(e) => handleUpdateColumn(index, 'name', e.target.value)}
-                        placeholder="نام ستون"
-                      />
-                      <ColumnEditSelect
-                        value={col.type}
-                        onChange={(e) => handleUpdateColumn(index, 'type', e.target.value)}
-                      >
-                        <option value="string">متن</option>
-                        <option value="number">عدد</option>
-                        <option value="boolean">بله/خیر</option>
-                      </ColumnEditSelect>
-                      <ActionButton color="#28a745" onClick={() => setEditingColumnIndex(null)}>
-                        ذخیره
-                      </ActionButton>
-                    </>
-                  ) : (
-                    <>
-                      <span style={{ flex: 1 }}>{col.name} ({col.type})</span>
-                      <div style={{ display: 'flex', gap: '5px' }}>
-                        <ActionButton color="#17a2b8" onClick={() => setEditingColumnIndex(index)}>
-                          ویرایش
-                        </ActionButton>
-                        <ActionButton color="#dc3545" onClick={() => handleRemoveColumn(col.name)}>
-                          حذف
-                        </ActionButton>
-                      </div>
-                    </>
-                  )}
-                </ColumnItem>
-              ))}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={editingCategory?.columns?.map((_, index) => `column-${index}`) || []}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {editingCategory?.columns?.map((col, index) => (
+                    <SortableColumnItem
+                      key={`column-${index}`}
+                      col={col}
+                      index={index}
+                      editingColumnIndex={editingColumnIndex}
+                      editingColumnOptions={editingColumnOptions}
+                      onStartEdit={handleStartEditColumn}
+                      onSaveEdit={handleSaveEditingColumn}
+                      onCancelEdit={() => { setEditingColumnIndex(null); setEditingColumnOptions(''); }}
+                      onUpdateColumn={handleUpdateColumn}
+                      onRemoveColumn={handleRemoveColumn}
+                      onUpdateOptions={setEditingColumnOptions}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
             </ColumnsList>
           </FormGroup>
 
@@ -512,9 +745,26 @@ const Categories: React.FC = () => {
                 <option value="string">متن</option>
                 <option value="number">عدد</option>
                 <option value="boolean">بله/خیر</option>
+                <option value="select">لیست انتخابی</option>
               </select>
               <Button onClick={handleAddColumn}>➕ افزودن</Button>
             </div>
+            {newColumnType === 'select' && (
+              <div style={{ marginTop: '10px' }}>
+                <Label style={{ fontSize: '0.85rem', color: '#666' }}>
+                  گزینه‌های لیست انتخابی (با کاما , جدا کنید):
+                </Label>
+                <Input
+                  placeholder="مثال: گزینه اول, گزینه دوم, گزینه سوم"
+                  value={newColumnOptions}
+                  onChange={(e) => setNewColumnOptions(e.target.value)}
+                  style={{ marginTop: '5px' }}
+                />
+                <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
+                  💡 مثال: تهران, اصفهان, شیراز
+                </div>
+              </div>
+            )}
           </FormGroup>
           </ModalBody>
           <ModalFooter>
@@ -560,7 +810,14 @@ const Categories: React.FC = () => {
               ) : (
                 newCategoryColumns.map((col, index) => (
                   <ColumnItem key={index}>
-                    <span style={{ flex: 1 }}>{col.name} ({col.type})</span>
+                    <span style={{ flex: 1 }}>
+                      {col.name} ({col.type})
+                      {col.type === 'select' && col.options && (
+                        <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', marginTop: '3px' }}>
+                          گزینه‌ها: {col.options.join(', ')}
+                        </span>
+                      )}
+                    </span>
                     <ActionButton color="#dc3545" onClick={() => handleRemoveColumnFromNew(index)}>
                       حذف
                     </ActionButton>
@@ -587,9 +844,26 @@ const Categories: React.FC = () => {
                 <option value="string">متن</option>
                 <option value="number">عدد</option>
                 <option value="boolean">بله/خیر</option>
+                <option value="select">لیست انتخابی</option>
               </select>
               <Button onClick={handleAddColumnToNew}>➕ افزودن</Button>
             </div>
+            {newColumnType === 'select' && (
+              <div style={{ marginTop: '10px' }}>
+                <Label style={{ fontSize: '0.85rem', color: '#666' }}>
+                  گزینه‌های لیست انتخابی (با کاما , جدا کنید):
+                </Label>
+                <Input
+                  placeholder="مثال: گزینه اول, گزینه دوم, گزینه سوم"
+                  value={newColumnOptions}
+                  onChange={(e) => setNewColumnOptions(e.target.value)}
+                  style={{ marginTop: '5px' }}
+                />
+                <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
+                  💡 مثال: تهران, اصفهان, شیراز
+                </div>
+              </div>
+            )}
           </FormGroup>
           </ModalBody>
           <ModalFooter>

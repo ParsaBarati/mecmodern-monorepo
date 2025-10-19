@@ -306,6 +306,23 @@ const Input = styled.input`
   }
 `;
 
+const Select = styled.select`
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid #e9ecef;
+  border-radius: 6px;
+  font-family: 'Yekan Bakh';
+  font-size: 0.95rem;
+  transition: border-color 0.3s;
+  background: white;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+`;
+
 const ModalFooter = styled.div`
   padding: 20px 30px;
   background: #f8f9fa;
@@ -338,11 +355,17 @@ const BackButton = styled.button`
   }
 `;
 
+interface Column {
+  name: string;
+  type: string;
+  options?: string[];
+}
+
 interface Category {
   id: number;
   name: string;
   description: string;
-  columns: { name: string; type: string }[];
+  columns: Column[];
 }
 
 interface Row {
@@ -619,14 +642,30 @@ const CategoryView: React.FC = () => {
               {category.columns.map((col) => (
                 <FormGroup key={col.name}>
                   <Label>{col.name}:</Label>
-                  <Input
-                    type={col.type === 'number' ? 'number' : 'text'}
-                    value={newRowData[col.name] || ''}
-                    onChange={(e) =>
-                      setNewRowData({ ...newRowData, [col.name]: e.target.value })
-                    }
-                    placeholder={`وارد کنید ${col.name}`}
-                  />
+                  {col.type === 'select' && col.options ? (
+                    <Select
+                      value={newRowData[col.name] || ''}
+                      onChange={(e) =>
+                        setNewRowData({ ...newRowData, [col.name]: e.target.value })
+                      }
+                    >
+                      <option value="">انتخاب کنید...</option>
+                      {col.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <Input
+                      type={col.type === 'number' ? 'number' : 'text'}
+                      value={newRowData[col.name] || ''}
+                      onChange={(e) =>
+                        setNewRowData({ ...newRowData, [col.name]: e.target.value })
+                      }
+                      placeholder={`وارد کنید ${col.name}`}
+                    />
+                  )}
                 </FormGroup>
               ))}
             </FormGrid>
@@ -651,17 +690,36 @@ const CategoryView: React.FC = () => {
               {editingRow && category.columns.map((col) => (
                 <FormGroup key={col.name}>
                   <Label>{col.name}:</Label>
-                  <Input
-                    type={col.type === 'number' ? 'number' : 'text'}
-                    value={editingRow.data[col.name] || ''}
-                    onChange={(e) =>
-                      setEditingRow({
-                        ...editingRow,
-                        data: { ...editingRow.data, [col.name]: e.target.value },
-                      })
-                    }
-                    placeholder={`وارد کنید ${col.name}`}
-                  />
+                  {col.type === 'select' && col.options ? (
+                    <Select
+                      value={editingRow.data[col.name] || ''}
+                      onChange={(e) =>
+                        setEditingRow({
+                          ...editingRow,
+                          data: { ...editingRow.data, [col.name]: e.target.value },
+                        })
+                      }
+                    >
+                      <option value="">انتخاب کنید...</option>
+                      {col.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <Input
+                      type={col.type === 'number' ? 'number' : 'text'}
+                      value={editingRow.data[col.name] || ''}
+                      onChange={(e) =>
+                        setEditingRow({
+                          ...editingRow,
+                          data: { ...editingRow.data, [col.name]: e.target.value },
+                        })
+                      }
+                      placeholder={`وارد کنید ${col.name}`}
+                    />
+                  )}
                 </FormGroup>
               ))}
             </FormGrid>

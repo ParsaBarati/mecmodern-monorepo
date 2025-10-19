@@ -160,34 +160,10 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     const railInfo = getRailPrice(capacity);
     
     // محاسبه برای همه ظرفیت‌ها (مطابق اکسل)
-    if (capacity > 0 && stops > 0) {
-      let pitDepth;
-      
-      // اگر کاربر طول چاله را وارد کرده، از آن استفاده کن
-      if (formData.pitDepth && formData.pitDepth > 0) {
-        pitDepth = parseFloat(formData.pitDepth);
-        console.log('طول چاله توسط کاربر وارد شد:', pitDepth);
-      } else {
-        // وگرنه محاسبه کن
-        // ارتفاع طبقه بر اساس نوع کاربری (مطابق lookup table)
-        const buildingTypeHeights = {
-          'مسکونی': 3.6,
-          'اداری': 4.5,
-          'تجاری': 6,
-          'بیمارستان': 4.5
-        };
-        const floorHeight = buildingTypeHeights[formData.buildingType] || 3.6;
-        
-        // فرمول: pitDepth = ((stops-1) * floorHeight) + 6
-        pitDepth = ((stops - 1) * floorHeight) + 6;
-        console.log('طول چاله به صورت خودکار محاسبه شد:', {
-          buildingType: formData.buildingType,
-          floorHeight,
-          stops,
-          pitDepth
-        });
-      }
-      
+    // استفاده از pitDepth که در صفحه اول محاسبه شده است
+    const pitDepth = parseFloat(formData.pitDepth) || 0;
+    
+    if (capacity > 0 && stops > 0 && pitDepth > 0) {
       // فرمول: railQuantity = roundup(((pitDepth/5)*2)) - گرد به عدد صحیح
       quantities.railCold = Math.ceil((pitDepth / 5) * 2);
       
@@ -197,10 +173,16 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         railPrice: railInfo.price,
         stops,
         pitDepth,
+        floorHeight: formData.floorHeight,
         railQuantity: quantities.railCold
       });
     } else {
-      console.log('محاسبه ریل: ظرفیت یا تعداد توقف وارد نشده', { capacity, stops });
+      console.log('محاسبه ریل: پارامترهای لازم وارد نشده', { 
+        capacity, 
+        stops, 
+        pitDepth,
+        floorHeight: formData.floorHeight 
+      });
     }
 
     // محاسبه درب (بر اساس نوع درب انتخاب شده)
@@ -236,7 +218,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     }
 
     return quantities;
-  }, [formData.doorType, formData.floors, formData.heights, formData.capacity, formData.stops, formData.buildingType, formData.pitDepth, getRailPrice]);
+  }, [formData.doorType, formData.floors, formData.heights, formData.capacity, formData.stops, formData.pitDepth, formData.floorHeight, getRailPrice]);
 
   useEffect(() => {
     // فقط در صورت تغییر در formData.doorType, formData.floors, formData.heights محاسبه کن

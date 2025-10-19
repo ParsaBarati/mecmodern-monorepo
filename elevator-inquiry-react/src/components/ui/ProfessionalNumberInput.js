@@ -127,7 +127,8 @@ const ProfessionalNumberInput = ({
   error,
   disabled = false,
   className = "",
-  precision = 0
+  precision = 0,
+  hideArrows = false
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef(null);
@@ -193,23 +194,25 @@ const ProfessionalNumberInput = ({
           isFocused={isFocused}
         />
         
-        <ButtonContainer>
-          <ArrowButton
-            onClick={handleIncrement}
-            disabled={isIncrementDisabled}
-            type="button"
-          >
-            <ArrowIcon className="up" />
-          </ArrowButton>
-          
-          <ArrowButton
-            onClick={handleDecrement}
-            disabled={isDecrementDisabled}
-            type="button"
-          >
-            <ArrowIcon className="down" />
-          </ArrowButton>
-        </ButtonContainer>
+        {!hideArrows && (
+          <ButtonContainer>
+            <ArrowButton
+              onClick={handleIncrement}
+              disabled={isIncrementDisabled}
+              type="button"
+            >
+              <ArrowIcon className="up" />
+            </ArrowButton>
+            
+            <ArrowButton
+              onClick={handleDecrement}
+              disabled={isDecrementDisabled}
+              type="button"
+            >
+              <ArrowIcon className="down" />
+            </ArrowButton>
+          </ButtonContainer>
+        )}
       </InputWrapper>
       {error && <ErrorMessage>{error}</ErrorMessage>}
     </NumberInputContainer>
