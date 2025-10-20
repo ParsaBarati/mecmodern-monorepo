@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
+import axios from 'axios';
 import { 
   ProfessionalCard, 
   ProfessionalFormGroup, 
@@ -8,6 +9,8 @@ import {
   createValidationRules,
   Icon 
 } from '../ui';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5522';
 
 const StepContainer = styled.div`
   max-width: 1000px;
@@ -55,20 +58,117 @@ const CheckboxInput = styled.input`
 
 const DoorRailStepNew = ({ formData, updateFormData }) => {
   const [doorType, setDoorType] = useState(formData.doorType || '');
+  const [rails, setRails] = useState([]);
+  const [availableTypes, setAvailableTypes] = useState([]);
+  const [availableCountries, setAvailableCountries] = useState([]);
+  const [selectedRail, setSelectedRail] = useState(null);
+
+  // Fetch rails from category API (category ID = 9)
+  useEffect(() => {
+    const fetchRails = async () => {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/api/categories/9/rows`);
+        if (response.data) {
+          // Convert category rows to rails format
+          const railsData = response.data.map(row => {
+            console.log('Raw row data:', row.data); // Debug: show all field names
+            
+            // Get country field (it's a single country per row, not multiple)
+            const country = row.data['کشور'] || 
+                           row.data['کشورها'] || 
+                           row.data['countries'] || 
+                           row.data['country'] || 
+                           row.data['کشورسازنده'] ||
+                           row.data['کشور سازنده'] ||
+                           '';
+            
+            return {
+              id: row.id,
+              model: row.data['مدل'] || row.data['model'] || '',
+              type: row.data['نوع'] || row.data['type'] || '',
+              countries: country ? [country] : [], // Single country as array
+              weightPerMeter: row.data['وزن به ازای متر'] || row.data['weightPerMeter'] || 0,
+              heightMm: row.data['ارتفاع'] || row.data['heightMm'] || 0,
+              widthMm: row.data['عرض'] || row.data['widthMm'] || 0,
+              pricePerMeter: row.data['قیمت به ازای متر'] || row.data['pricePerMeter'] || 0,
+              currency: row.data['واحد'] || row.data['واحد پول'] || row.data['currency'] || 'IRT',
+              stock: row.data['موجودی'] || row.data['stock'] || 0,
+            };
+          });
+          console.log('Loaded rails:', railsData); // Debug log
+          setRails(railsData);
+        }
+      } catch (error) {
+        console.error('Error fetching rails:', error);
+      }
+    };
+    
+    fetchRails();
+  }, []);
+
+  // Update available types when rail model changes
+  useEffect(() => {
+    if (formData.railModel && rails.length > 0) {
+      // Find all rails with this model
+      const railsWithModel = rails.filter(r => r.model === formData.railModel);
+      console.log('Rails with model', formData.railModel, ':', railsWithModel); // Debug log
+      
+      if (railsWithModel.length > 0) {
+        // Get unique types
+        const types = [...new Set(railsWithModel.map(r => r.type))].filter(Boolean);
+        console.log('Available types:', types); // Debug log
+        setAvailableTypes(types);
+      } else {
+        setAvailableTypes([]);
+      }
+    } else {
+      setAvailableTypes([]);
+      setAvailableCountries([]);
+      setSelectedRail(null);
+    }
+  }, [formData.railModel, rails]);
+
+  // Update available countries when rail type changes
+  useEffect(() => {
+    if (formData.railModel && formData.railType && rails.length > 0) {
+      // Find all rails with this model and type
+      const railsWithModelAndType = rails.filter(
+        r => r.model === formData.railModel && r.type === formData.railType
+      );
+      console.log('Rails with model & type:', railsWithModelAndType); // Debug log
+      
+      if (railsWithModelAndType.length > 0) {
+        // Get unique countries from all matching rails
+        const allCountries = railsWithModelAndType.map(r => r.countries).flat();
+        const countries = [...new Set(allCountries)].filter(Boolean);
+        console.log('All countries from rails:', allCountries); // Debug log
+        console.log('Unique countries:', countries); // Debug log
+        setAvailableCountries(countries);
+        
+        if (railsWithModelAndType.length === 1) {
+          setSelectedRail(railsWithModelAndType[0]);
+        }
+      } else {
+        setAvailableCountries([]);
+      }
+    } else {
+      setAvailableCountries([]);
+    }
+  }, [formData.railModel, formData.railType, rails]);
 
   // Validation rules
   const validationRules = {
     doorType: [
       createValidationRules.required('یک نوع درب طبقه باید انتخاب شود')
     ],
+    railModel: [
+      createValidationRules.required('مدل ریل الزامی است')
+    ],
+    railCountry: [
+      createValidationRules.required('کشور سازنده ریل الزامی است')
+    ],
     railType: [
       createValidationRules.required('نوع ریل الزامی است')
-    ],
-    railRange: [
-      createValidationRules.required('بازه ریل الزامی است')
-    ],
-    railBrand: [
-      createValidationRules.required('برند ریل الزامی است')
     ],
     doorAutoSize: [
       createValidationRules.required('سایز درب طبقه الزامی است')
@@ -85,7 +185,17 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   };
 
   const handleInputChange = (field, value) => {
-    updateFormData({ [field]: value });
+    // If changing rail model, reset type and country
+    if (field === 'railModel') {
+      updateFormData({ [field]: value, railType: '', railCountry: '' });
+    } 
+    // If changing rail type, reset country
+    else if (field === 'railType') {
+      updateFormData({ [field]: value, railCountry: '' });
+    } 
+    else {
+      updateFormData({ [field]: value });
+    }
   };
 
   const handleDoorTypeChange = (type) => {
@@ -93,27 +203,8 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     updateFormData({ doorType: type });
   };
 
-  const railTypes = [
-    'ریل T',
-    'ریل U', 
-    'ریل L',
-    'ریل H'
-  ];
-
-  const railRanges = [
-    '100-200',
-    '200-300',
-    '300-400',
-    '400-500',
-    '500-600'
-  ];
-
-  const railBrands = [
-    'فولاد مبارکه',
-    'فولاد اصفهان',
-    'فولاد خوزستان',
-    'فولاد کاوه'
-  ];
+  // Get unique rail models
+  const railModels = [...new Set(rails.map(r => r.model))].filter(Boolean).sort();
 
   const doorAutoSizes = [
     '800x2100',
@@ -199,55 +290,57 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
       >
         <FormGrid>
           <ProfessionalValidator 
+            rules={validationRules.railModel}
+            value={formData.railModel}
+          >
+            <ProfessionalFormGroup 
+              label="مدل ریل" 
+              required
+              helpText="مدل ریل مورد نیاز را انتخاب کنید"
+            >
+              <ProfessionalSelect
+                value={formData.railModel || ''}
+                onChange={(value) => handleInputChange('railModel', value)}
+                placeholder="انتخاب کنید"
+                options={railModels.map(model => ({ value: model, label: model }))}
+              />
+            </ProfessionalFormGroup>
+          </ProfessionalValidator>
+
+          <ProfessionalValidator 
             rules={validationRules.railType}
-              value={formData.railType}
+            value={formData.railType}
           >
             <ProfessionalFormGroup 
               label="نوع ریل" 
               required
-              helpText="نوع ریل مورد نیاز را انتخاب کنید"
+              helpText="نوع ریل را انتخاب کنید"
             >
               <ProfessionalSelect
                 value={formData.railType || ''}
                 onChange={(value) => handleInputChange('railType', value)}
-                placeholder="انتخاب کنید"
-                options={railTypes.map(type => ({ value: type, label: type }))}
+                placeholder={availableTypes.length > 0 ? "انتخاب کنید" : "ابتدا مدل ریل را انتخاب کنید"}
+                options={availableTypes.map(type => ({ value: type, label: type }))}
+                disabled={!formData.railModel || availableTypes.length === 0}
               />
             </ProfessionalFormGroup>
           </ProfessionalValidator>
 
           <ProfessionalValidator 
-            rules={validationRules.railRange}
-              value={formData.railRange}
+            rules={validationRules.railCountry}
+            value={formData.railCountry}
           >
             <ProfessionalFormGroup 
-              label="بازه ریل" 
+              label="کشور سازنده" 
               required
-              helpText="محدوده اندازه ریل"
+              helpText="کشور سازنده ریل را انتخاب کنید"
             >
               <ProfessionalSelect
-                value={formData.railRange || ''}
-                onChange={(value) => handleInputChange('railRange', value)}
-                placeholder="انتخاب کنید"
-                options={railRanges.map(range => ({ value: range, label: range }))}
-              />
-            </ProfessionalFormGroup>
-          </ProfessionalValidator>
-
-          <ProfessionalValidator 
-            rules={validationRules.railBrand}
-              value={formData.railBrand}
-          >
-            <ProfessionalFormGroup 
-              label="برند ریل" 
-              required
-              helpText="برند تولیدکننده ریل"
-            >
-              <ProfessionalSelect
-                value={formData.railBrand || ''}
-                onChange={(value) => handleInputChange('railBrand', value)}
-                placeholder="انتخاب کنید"
-                options={railBrands.map(brand => ({ value: brand, label: brand }))}
+                value={formData.railCountry || ''}
+                onChange={(value) => handleInputChange('railCountry', value)}
+                placeholder={availableCountries.length > 0 ? "انتخاب کنید" : "ابتدا مدل و نوع ریل را انتخاب کنید"}
+                options={availableCountries.map(country => ({ value: country, label: country }))}
+                disabled={!formData.railType || availableCountries.length === 0}
               />
             </ProfessionalFormGroup>
           </ProfessionalValidator>
