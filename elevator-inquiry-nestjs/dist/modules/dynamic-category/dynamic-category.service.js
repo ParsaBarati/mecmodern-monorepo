@@ -39,6 +39,9 @@ let DynamicCategoryService = class DynamicCategoryService {
     async findCategoryByName(name) {
         return this.categoryRepository.findOne({ where: { name } });
     }
+    async findCategoryByDisplaySection(section) {
+        return this.categoryRepository.findOne({ where: { displaySection: section } });
+    }
     async createCategory(categoryData) {
         const category = this.categoryRepository.create(categoryData);
         return this.categoryRepository.save(category);
@@ -149,6 +152,9 @@ let DynamicCategoryService = class DynamicCategoryService {
     }
     async deleteRow(rowId) {
         await this.rowRepository.delete(rowId);
+    }
+    async deleteAllRowsByCategory(categoryId) {
+        await this.rowRepository.delete({ categoryId });
     }
 };
 exports.DynamicCategoryService = DynamicCategoryService;

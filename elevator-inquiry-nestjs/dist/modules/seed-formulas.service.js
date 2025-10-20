@@ -69,24 +69,8 @@ let SeedFormulasService = class SeedFormulasService {
                     console.log(`    Formula: ${formulaData.formula}`);
                     console.log(`    Inputs: ${JSON.stringify(formulaData.inputs)}`);
                     console.log(`    Output: ${formulaData.output}`);
-                    const formula = this.formulaRepository.create({
-                        name: formulaData.name,
-                        category: formulaData.category,
-                        formula: formulaData.formula,
-                        description: formulaData.description || '',
-                        inputs: formulaData.inputs || [],
-                        outputs: formulaData.output || null,
-                        part: formulaData.part || null,
-                        field: formulaData.field || null,
-                        sheet: formulaData.sheet || 'Kesheshi',
-                        cell: formulaData.cell || '',
-                        isActive: true,
-                        priority: formulaCount,
-                    });
-                    console.log(`    💾 Saving to database...`);
-                    await this.formulaRepository.save(formula);
-                    formulaCount++;
-                    console.log(`    ✅ Saved successfully! (${formulaCount} total)`);
+                    console.log(`    ⚠️  SKIPPED: Old formula format no longer supported`);
+                    continue;
                     if (formulaCount % 10 === 0) {
                         console.log(`\n  ⏳ Progress: ${formulaCount}/${formulasData.keyFormulas.length} formulas seeded...`);
                     }

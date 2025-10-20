@@ -11,6 +11,8 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const formula_entity_1 = require("../entities/formula.entity");
 const lookup_table_entity_1 = require("../entities/lookup-table.entity");
+const category_entity_1 = require("../entities/category.entity");
+const category_row_entity_1 = require("../entities/category-row.entity");
 const formula_service_1 = require("./formula.service");
 const formula_controller_1 = require("./formula.controller");
 const public_formula_controller_1 = require("./public-formula.controller");
@@ -23,7 +25,7 @@ let FormulaModule = class FormulaModule {
 exports.FormulaModule = FormulaModule;
 exports.FormulaModule = FormulaModule = __decorate([
     (0, common_1.Module)({
-        imports: [typeorm_1.TypeOrmModule.forFeature([formula_entity_1.Formula, lookup_table_entity_1.LookupTable])],
+        imports: [typeorm_1.TypeOrmModule.forFeature([formula_entity_1.Formula, lookup_table_entity_1.LookupTable, category_entity_1.Category, category_row_entity_1.CategoryRow])],
         controllers: [formula_controller_1.FormulaController, public_formula_controller_1.PublicFormulaController],
         providers: [
             formula_service_1.FormulaService,

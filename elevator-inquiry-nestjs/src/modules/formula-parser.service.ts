@@ -21,7 +21,166 @@ export class FormulaParserService {
   };
 
   /**
-   * Parse and evaluate an Excel formula
+   * Evaluate a formula with variable mappings
+   * This is the new method for evaluating formulas created through the admin panel
+   * @param formula - Formula string (e.g., "(floors - 1) * floorHeight + 6")
+   * @param variableMappings - Mapping of variables to their sources
+   * @param userInputs - User input values
+   * @param categoryData - Data from categories
+   * @param calculatedValues - Pre-calculated values
+   * @param lookupTables - Available lookup tables (for lookup functions)
+   */
+  async evaluateFormulaWithMappings(
+    formula: string,
+    variableMappings: Record<string, {
+      source: 'userInput' | 'category' | 'calculated';
+      sourceId?: number;
+      sourceField?: string;
+    }>,
+    userInputs: Record<string, any>,
+    categoryData: Record<number, Array<Record<string, any>>>,
+    calculatedValues: Record<string, any>,
+    lookupTablesData: Record<string, any>,
+  ): Promise<any> {
+    try {
+      this.logger.debug(`Evaluating formula: ${formula}`);
+      this.logger.debug(`Variable mappings: ${JSON.stringify(variableMappings)}`);
+
+      // Build context with all variable values
+      const context: Record<string, any> = {};
+
+      for (const [varName, mapping] of Object.entries(variableMappings)) {
+        let value: any;
+
+        switch (mapping.source) {
+          case 'userInput':
+            value = userInputs[varName];
+            break;
+          case 'category':
+            // Get value from category data
+            if (mapping.sourceId && mapping.sourceField) {
+              const catRows = categoryData[mapping.sourceId];
+              if (catRows && catRows.length > 0) {
+                // For now, get from first matching row
+                // In future, might need more complex logic
+                value = catRows[0][mapping.sourceField];
+              }
+            }
+            break;
+          case 'calculated':
+            value = calculatedValues[varName];
+            break;
+        }
+
+        context[varName] = value;
+        this.logger.debug(`Variable ${varName} = ${value} (from ${mapping.source})`);
+      }
+
+      // Replace custom function names with formulaFunctions calls
+      let processedFormula = this.replaceCustomFunctions(formula);
+
+      // Replace variable names with their values
+      processedFormula = this.replaceVariables(processedFormula, context);
+
+      this.logger.debug(`Processed formula: ${processedFormula}`);
+
+      // Evaluate the formula
+      const result = this.evaluateSimpleExpression(processedFormula, context, lookupTablesData);
+
+      this.logger.debug(`Formula result: ${result}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`Formula evaluation error: ${error.message}`);
+      throw new Error(`Failed to evaluate formula "${formula}": ${error.message}`);
+    }
+  }
+
+  /**
+   * Replace custom functions (if, lookup, etc.) with JavaScript equivalents
+   */
+  private replaceCustomFunctions(formula: string): string {
+    let result = formula;
+
+    // Replace custom functions with formulaFunctions calls
+    const functions = [
+      'if',
+      'and',
+      'or',
+      'lookup',
+      'contains',
+      'concat',
+      'replace',
+      'roundup',
+      'round',
+      'floor',
+      'ceil',
+      'sum',
+      'max',
+      'min',
+      'abs',
+    ];
+
+    for (const func of functions) {
+      const regex = new RegExp(`\\b${func}\\s*\\(`, 'gi');
+      result = result.replace(regex, `formulaFunctions.${func}(`);
+    }
+
+    return result;
+  }
+
+  /**
+   * Replace variable names with their values in the formula
+   */
+  private replaceVariables(formula: string, context: Record<string, any>): string {
+    let result = formula;
+
+    // Sort variable names by length (longest first) to avoid partial replacements
+    const sortedVars = Object.keys(context).sort((a, b) => b.length - a.length);
+
+    for (const varName of sortedVars) {
+      const value = context[varName];
+      if (value !== undefined) {
+        const regex = new RegExp(`\\b${varName}\\b`, 'g');
+        const replacement = typeof value === 'string' ? `"${value}"` : String(value);
+        result = result.replace(regex, replacement);
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Evaluate a simple expression (after variable replacement)
+   */
+  private evaluateSimpleExpression(
+    expression: string,
+    context: Record<string, any>,
+    lookupTables: Record<string, any>,
+  ): any {
+    try {
+      const evalContext = {
+        formulaFunctions: this.formulaFunctions,
+        lookupTables: lookupTables,
+        Math: Math,
+        ...context,
+      };
+
+      const func = new Function(
+        'context',
+        `
+        const { formulaFunctions, lookupTables, Math } = context;
+        return ${expression};
+      `,
+      );
+
+      return func(evalContext);
+    } catch (error) {
+      throw new Error(`Expression evaluation failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Parse and evaluate an Excel formula (OLD METHOD - for backward compatibility with Excel import)
    * @param formula - Excel formula string (e.g., "HLOOKUP(C3,J3:U4,2,0)")
    * @param context - Calculation context with variable values
    * @param lookupTables - Available lookup tables
@@ -170,6 +329,9 @@ export class FormulaParserService {
         return `lookupTables[${index}]`;
       });
 
+      // Replace this.formulaFunctions with just formulaFunctions
+      expression = expression.replace(/this\.formulaFunctions\./g, 'formulaFunctions.');
+
       // Create a safe evaluation context
       const evalContext = {
         formulaFunctions: this.formulaFunctions,
@@ -182,7 +344,6 @@ export class FormulaParserService {
         'context',
         `
         const { formulaFunctions, lookupTables, Math } = context;
-        const this = { formulaFunctions };
         return ${expression};
       `,
       );

@@ -9,6 +9,7 @@ export declare class DynamicCategoryService {
     findAllCategories(): Promise<Category[]>;
     findCategoryById(id: number): Promise<Category>;
     findCategoryByName(name: string): Promise<Category | null>;
+    findCategoryByDisplaySection(section: string): Promise<Category | null>;
     createCategory(categoryData: Partial<Category>): Promise<Category>;
     updateCategory(id: number, categoryData: Partial<Category>): Promise<Category>;
     deleteCategory(id: number): Promise<void>;
@@ -19,4 +20,5 @@ export declare class DynamicCategoryService {
     clearCategoryRows(categoryId: number): Promise<void>;
     updateRow(rowId: number, rowData: Record<string, any>): Promise<CategoryRow>;
     deleteRow(rowId: number): Promise<void>;
+    deleteAllRowsByCategory(categoryId: number): Promise<void>;
 }

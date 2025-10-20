@@ -8,12 +8,6 @@ export class Formula {
   @Column()
   name: string;
 
-  @Column({
-    type: 'text',
-    comment: 'Category of formula: building_info, part_selection, quantity_calculation, price_lookup, total_price, motor_matching'
-  })
-  category: string;
-
   @Column({ type: 'text' })
   formula: string;
 
@@ -21,30 +15,36 @@ export class Formula {
   description: string;
 
   @Column({
-    type: 'simple-json',
-    nullable: true,
-    comment: 'Array of input parameter names required for this formula'
+    type: 'text',
+    comment: 'Target section where formula result will be displayed: accessories, building_info, etc.'
   })
-  inputs: string[];
+  targetSection: string;
+
+  @Column({
+    type: 'text',
+    nullable: true,
+    comment: 'Specific field name in the target section where result will be shown'
+  })
+  targetField: string;
 
   @Column({
     type: 'simple-json',
     nullable: true,
-    comment: 'Output parameter name produced by this formula'
+    comment: 'Mapping of variables used in formula to their sources: {variableName: {source: "userInput"|"category"|"calculated", sourceId: number, sourceField: string}}'
   })
-  outputs: any;
+  variableMappings: Record<string, {
+    source: 'userInput' | 'category' | 'calculated';
+    sourceId?: number;
+    sourceField?: string;
+    description?: string;
+  }>;
 
-  @Column({ nullable: true })
-  part: string;
-
-  @Column({ nullable: true })
-  field: string;
-
-  @Column({ nullable: true })
-  sheet: string;
-
-  @Column({ nullable: true })
-  cell: string;
+  @Column({
+    type: 'text',
+    nullable: true,
+    comment: 'Type of calculation: arithmetic, conditional, lookup, aggregate'
+  })
+  calculationType: string;
 
   @Column({ default: true })
   isActive: boolean;

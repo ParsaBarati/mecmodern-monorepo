@@ -23,6 +23,16 @@ let PublicCategoryController = class PublicCategoryController {
     async getAllCategories() {
         return this.categoryService.findAllCategories();
     }
+    async getCategoryBySection(section) {
+        return this.categoryService.findCategoryByDisplaySection(section);
+    }
+    async getCategoryRowsBySection(section) {
+        const category = await this.categoryService.findCategoryByDisplaySection(section);
+        if (!category) {
+            return { error: 'Category not found for this section' };
+        }
+        return this.categoryService.findRowsByCategory(category.id);
+    }
     async getCategoryById(id) {
         return this.categoryService.findCategoryById(parseInt(id));
     }
@@ -47,6 +57,20 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], PublicCategoryController.prototype, "getAllCategories", null);
+__decorate([
+    (0, common_1.Get)('by-section/:section'),
+    __param(0, (0, common_1.Param)('section')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], PublicCategoryController.prototype, "getCategoryBySection", null);
+__decorate([
+    (0, common_1.Get)('by-section/:section/rows'),
+    __param(0, (0, common_1.Param)('section')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], PublicCategoryController.prototype, "getCategoryRowsBySection", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),

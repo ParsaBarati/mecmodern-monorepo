@@ -62,16 +62,29 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   const [availableTypes, setAvailableTypes] = useState([]);
   const [availableCountries, setAvailableCountries] = useState([]);
   const [selectedRail, setSelectedRail] = useState(null);
+  
+  // Door data from category
+  const [doors, setDoors] = useState([]);
+  const [availableDoorModels, setAvailableDoorModels] = useState([]);
+  const [availableDoorCompanies, setAvailableDoorCompanies] = useState([]);
 
-  // Fetch rails from category API (category ID = 9)
+  // Fetch rails from category API (by displaySection = rails)
   useEffect(() => {
     const fetchRails = async () => {
       try {
-        const response = await axios.get(`${API_BASE_URL}/api/categories/9/rows`);
+        // First, get the category that has displaySection = 'rails'
+        const categoryResponse = await axios.get(`${API_BASE_URL}/api/categories/by-section/rails`);
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn('No category found with displaySection = rails');
+          return;
+        }
+        
+        // Then fetch rows from that category
+        const response = await axios.get(`${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`);
         if (response.data) {
           // Convert category rows to rails format
           const railsData = response.data.map(row => {
-            console.log('Raw row data:', row.data); // Debug: show all field names
+            console.log('Raw rail row data:', row.data); // Debug: show all field names
             
             // Get country field (it's a single country per row, not multiple)
             const country = row.data['کشور'] || 
@@ -104,6 +117,43 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     };
     
     fetchRails();
+  }, []);
+
+  // Fetch doors from category API (by displaySection = doors)
+  useEffect(() => {
+    const fetchDoors = async () => {
+      try {
+        // First, get the category that has displaySection = 'doors'
+        const categoryResponse = await axios.get(`${API_BASE_URL}/api/categories/by-section/doors`);
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn('No category found with displaySection = doors');
+          return;
+        }
+        
+        // Then fetch rows from that category
+        const response = await axios.get(`${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`);
+        if (response.data) {
+          // Convert category rows to doors format
+          const doorsData = response.data.map(row => {
+            console.log('Raw door row data:', row.data); // Debug: show all field names
+            
+            return {
+              id: row.id,
+              dimensions: row.data['ابعاد'] || row.data['dimensions'] || row.data['سایز'] || '',
+              model: row.data['مدل'] || row.data['model'] || '',
+              company: row.data['شرکت'] || row.data['company'] || row.data['برند'] || '',
+              type: row.data['نوع'] || row.data['type'] || '', // auto or semi
+            };
+          });
+          console.log('Loaded doors:', doorsData); // Debug log
+          setDoors(doorsData);
+        }
+      } catch (error) {
+        console.error('Error fetching doors:', error);
+      }
+    };
+    
+    fetchDoors();
   }, []);
 
   // Update available types when rail model changes
@@ -156,6 +206,50 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     }
   }, [formData.railModel, formData.railType, rails]);
 
+  // Update available door models and companies when door size (auto) changes
+  useEffect(() => {
+    if (formData.doorAutoSize && doors.length > 0) {
+      const doorsWithSize = doors.filter(d => d.dimensions === formData.doorAutoSize);
+      console.log('Doors with size', formData.doorAutoSize, ':', doorsWithSize);
+      
+      if (doorsWithSize.length > 0) {
+        const models = [...new Set(doorsWithSize.map(d => d.model))].filter(Boolean);
+        const companies = [...new Set(doorsWithSize.map(d => d.company))].filter(Boolean);
+        console.log('Available door models:', models);
+        console.log('Available door companies:', companies);
+        setAvailableDoorModels(models);
+        setAvailableDoorCompanies(companies);
+      } else {
+        setAvailableDoorModels([]);
+        setAvailableDoorCompanies([]);
+      }
+    } else {
+      setAvailableDoorModels([]);
+      setAvailableDoorCompanies([]);
+    }
+  }, [formData.doorAutoSize, doors]);
+
+  // Update available door models and companies when door size (semi) changes
+  useEffect(() => {
+    if (formData.doorSemiSize && doors.length > 0) {
+      const doorsWithSize = doors.filter(d => d.dimensions === formData.doorSemiSize);
+      console.log('Semi doors with size', formData.doorSemiSize, ':', doorsWithSize);
+      
+      if (doorsWithSize.length > 0) {
+        const models = [...new Set(doorsWithSize.map(d => d.model))].filter(Boolean);
+        const companies = [...new Set(doorsWithSize.map(d => d.company))].filter(Boolean);
+        setAvailableDoorModels(models);
+        setAvailableDoorCompanies(companies);
+      } else {
+        setAvailableDoorModels([]);
+        setAvailableDoorCompanies([]);
+      }
+    } else {
+      setAvailableDoorModels([]);
+      setAvailableDoorCompanies([]);
+    }
+  }, [formData.doorSemiSize, doors]);
+
   // Validation rules
   const validationRules = {
     doorType: [
@@ -173,14 +267,26 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     doorAutoSize: [
       createValidationRules.required('سایز درب طبقه الزامی است')
     ],
+    doorAutoModel: [
+      createValidationRules.required('مدل درب طبقه الزامی است')
+    ],
     doorAutoBrand: [
-      createValidationRules.required('برند درب طبقه الزامی است')
+      createValidationRules.required('شرکت سازنده درب طبقه الزامی است')
     ],
     doorAutoColor: [
       createValidationRules.required('رنگ درب طبقه الزامی است')
     ],
     doorAutoHeight: [
       createValidationRules.required('ارتفاع درب طبقه الزامی است')
+    ],
+    doorSemiSize: [
+      createValidationRules.required('سایز درب طبقه الزامی است')
+    ],
+    doorSemiModel: [
+      createValidationRules.required('مدل درب طبقه الزامی است')
+    ],
+    doorSemiBrand: [
+      createValidationRules.required('شرکت سازنده درب طبقه الزامی است')
     ]
   };
 
@@ -192,7 +298,15 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     // If changing rail type, reset country
     else if (field === 'railType') {
       updateFormData({ [field]: value, railCountry: '' });
-    } 
+    }
+    // If changing door auto size, reset model and brand
+    else if (field === 'doorAutoSize') {
+      updateFormData({ [field]: value, doorAutoModel: '', doorAutoBrand: '' });
+    }
+    // If changing door semi size, reset model and brand
+    else if (field === 'doorSemiSize') {
+      updateFormData({ [field]: value, doorSemiModel: '', doorSemiBrand: '' });
+    }
     else {
       updateFormData({ [field]: value });
     }
@@ -206,21 +320,8 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   // Get unique rail models
   const railModels = [...new Set(rails.map(r => r.model))].filter(Boolean).sort();
 
-  const doorAutoSizes = [
-    '800x2100',
-    '900x2100',
-    '1000x2100',
-    '1100x2100',
-    '1200x2100'
-  ];
-
-  const doorAutoBrands = [
-    'KONE',
-    'OTIS',
-    'Schindler',
-    'ThyssenKrupp',
-    'Mitsubishi'
-  ];
+  // Get unique door dimensions
+  const doorDimensions = [...new Set(doors.map(d => d.dimensions))].filter(Boolean).sort();
 
   const doorAutoColors = [
     'سفید',
@@ -357,36 +458,56 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           <FormGrid>
             <ProfessionalValidator 
               rules={validationRules.doorAutoSize}
-                value={formData.doorAutoSize}
+              value={formData.doorAutoSize}
             >
               <ProfessionalFormGroup 
-                label="سایز درب طبقه" 
+                label="ابعاد درب طبقه" 
                 required
-                helpText="ابعاد درب طبقه به میلی‌متر"
+                helpText="ابعاد درب طبقه را انتخاب کنید"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoSize || ''}
                   onChange={(value) => handleInputChange('doorAutoSize', value)}
                   placeholder="انتخاب کنید"
-                  options={doorAutoSizes.map(size => ({ value: size, label: size }))}
+                  options={doorDimensions.map(dim => ({ value: dim, label: dim }))}
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator 
+              rules={validationRules.doorAutoModel}
+              value={formData.doorAutoModel}
+            >
+              <ProfessionalFormGroup 
+                label="مدل درب طبقه" 
+                required
+                helpText="مدل درب طبقه (بر اساس ابعاد)"
+              >
+                <ProfessionalSelect
+                  value={formData.doorAutoModel || ''}
+                  onChange={(value) => handleInputChange('doorAutoModel', value)}
+                  placeholder={availableDoorModels.length > 0 ? "انتخاب کنید" : "ابتدا ابعاد را انتخاب کنید"}
+                  options={availableDoorModels.map(model => ({ value: model, label: model }))}
+                  disabled={!formData.doorAutoSize || availableDoorModels.length === 0}
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
 
             <ProfessionalValidator 
               rules={validationRules.doorAutoBrand}
-                value={formData.doorAutoBrand}
+              value={formData.doorAutoBrand}
             >
               <ProfessionalFormGroup 
-                label="برند درب طبقه" 
+                label="شرکت سازنده" 
                 required
-                helpText="برند تولیدکننده درب طبقه"
+                helpText="شرکت سازنده درب طبقه (بر اساس ابعاد)"
               >
                 <ProfessionalSelect
                   value={formData.doorAutoBrand || ''}
                   onChange={(value) => handleInputChange('doorAutoBrand', value)}
-                  placeholder="انتخاب کنید"
-                  options={doorAutoBrands.map(brand => ({ value: brand, label: brand }))}
+                  placeholder={availableDoorCompanies.length > 0 ? "انتخاب کنید" : "ابتدا ابعاد را انتخاب کنید"}
+                  options={availableDoorCompanies.map(company => ({ value: company, label: company }))}
+                  disabled={!formData.doorAutoSize || availableDoorCompanies.length === 0}
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
@@ -464,31 +585,61 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           subtitle="تنظیمات فنی درب طبقه نیمه اتومات"
         >
           <FormGrid>
-            <ProfessionalFormGroup 
-              label="برند درب طبقه" 
-                required
-              helpText="برند تولیدکننده درب طبقه"
+            <ProfessionalValidator 
+              rules={validationRules.doorSemiSize}
+              value={formData.doorSemiSize}
             >
-              <ProfessionalSelect
-                value={formData.doorSemiBrand || ''}
-                onChange={(value) => handleInputChange('doorSemiBrand', value)}
-                placeholder="انتخاب کنید"
-                options={doorAutoBrands.map(brand => ({ value: brand, label: brand }))}
-              />
-            </ProfessionalFormGroup>
+              <ProfessionalFormGroup 
+                label="ابعاد درب طبقه" 
+                required
+                helpText="ابعاد درب طبقه را انتخاب کنید"
+              >
+                <ProfessionalSelect
+                  value={formData.doorSemiSize || ''}
+                  onChange={(value) => handleInputChange('doorSemiSize', value)}
+                  placeholder="انتخاب کنید"
+                  options={doorDimensions.map(dim => ({ value: dim, label: dim }))}
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
 
-            <ProfessionalFormGroup 
-              label="سایز درب طبقه" 
-                required
-              helpText="ابعاد درب طبقه به میلی‌متر"
+            <ProfessionalValidator 
+              rules={validationRules.doorSemiModel}
+              value={formData.doorSemiModel}
             >
-              <ProfessionalSelect
-                value={formData.doorSemiSize || ''}
-                onChange={(value) => handleInputChange('doorSemiSize', value)}
-                placeholder="انتخاب کنید"
-                options={doorAutoSizes.slice(0, 4).map(size => ({ value: size, label: size }))}
-              />
-            </ProfessionalFormGroup>
+              <ProfessionalFormGroup 
+                label="مدل درب طبقه" 
+                required
+                helpText="مدل درب طبقه (بر اساس ابعاد)"
+              >
+                <ProfessionalSelect
+                  value={formData.doorSemiModel || ''}
+                  onChange={(value) => handleInputChange('doorSemiModel', value)}
+                  placeholder={availableDoorModels.length > 0 ? "انتخاب کنید" : "ابتدا ابعاد را انتخاب کنید"}
+                  options={availableDoorModels.map(model => ({ value: model, label: model }))}
+                  disabled={!formData.doorSemiSize || availableDoorModels.length === 0}
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
+
+            <ProfessionalValidator 
+              rules={validationRules.doorSemiBrand}
+              value={formData.doorSemiBrand}
+            >
+              <ProfessionalFormGroup 
+                label="شرکت سازنده" 
+                required
+                helpText="شرکت سازنده درب طبقه (بر اساس ابعاد)"
+              >
+                <ProfessionalSelect
+                  value={formData.doorSemiBrand || ''}
+                  onChange={(value) => handleInputChange('doorSemiBrand', value)}
+                  placeholder={availableDoorCompanies.length > 0 ? "انتخاب کنید" : "ابتدا ابعاد را انتخاب کنید"}
+                  options={availableDoorCompanies.map(company => ({ value: company, label: company }))}
+                  disabled={!formData.doorSemiSize || availableDoorCompanies.length === 0}
+                />
+              </ProfessionalFormGroup>
+            </ProfessionalValidator>
 
             <ProfessionalFormGroup 
               label="جهت درب طبقه" 

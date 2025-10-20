@@ -39,4 +39,7 @@ export declare class DynamicCategoryController {
     deleteRow(categoryId: number, rowId: number): Promise<{
         message: string;
     }>;
+    deleteAllRows(categoryId: number): Promise<{
+        message: string;
+    }>;
 }

@@ -29,13 +29,11 @@ import { LookupTable } from '../entities/lookup-table.entity';
  */
 
 /**
- * PostgreSQL Configuration (For Production)
- * Uncomment this and comment out SQLite config below to use PostgreSQL
+ * PostgreSQL Configuration (Currently Active)
  */
-/*
 export const DatabaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
-  host: process.env.DB_HOST || 'localhost',
+  host: process.env.PG_HOST || 'localhost',
   port: parseInt(process.env.DB_PORT || '5432'),
   username: process.env.USERNAME_PG_DB || 'postgres',
   password: process.env.PASSWORD_PG_DB || '123456',
@@ -51,11 +49,11 @@ export const DatabaseConfig: TypeOrmModuleOptions = {
     idleTimeoutMillis: 30000,
   },
 };
-*/
 
 /**
- * SQLite Configuration (For Local Development - Currently Active)
+ * SQLite Configuration (For Local Development - Disabled)
  */
+/*
 export const DatabaseConfig: TypeOrmModuleOptions = {
   type: 'sqljs',
   location: 'elevator_inquiry.db',
@@ -63,4 +61,5 @@ export const DatabaseConfig: TypeOrmModuleOptions = {
   entities: [User, Motor, Sheave, Rope, Liner, Switch, Drive, Inquiry, Category, CategoryRow, Formula, LookupTable],
   synchronize: true,
 };
+*/
 

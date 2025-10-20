@@ -23,13 +23,13 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
 
-  // Create default admin user and seed database
+  // Create default admin user (no auto-seeding)
   const authService = app.get(AuthService);
-  const seedService = app.get(SeedService);
-
   await authService.createDefaultAdmin();
-  await seedService.seedDatabase();
-  // Note: Categories are seeded automatically via SeedCategoriesService.onModuleInit()
+  
+  // Note: Database seeding is DISABLED
+  // To manually seed, use: POST /api/admin/seed endpoint
+  // Categories and data should be managed through admin panel
 
   const port = process.env.PORT || 5522;
   await app.listen(port, '0.0.0.0'); // Listen on all network interfaces

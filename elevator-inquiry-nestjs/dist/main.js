@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const core_1 = require("@nestjs/core");
 const app_module_1 = require("./app.module");
 const auth_service_1 = require("./modules/auth.service");
-const seed_service_1 = require("./modules/seed.service");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
     app.enableCors({
@@ -22,9 +21,7 @@ async function bootstrap() {
         allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     });
     const authService = app.get(auth_service_1.AuthService);
-    const seedService = app.get(seed_service_1.SeedService);
     await authService.createDefaultAdmin();
-    await seedService.seedDatabase();
     const port = process.env.PORT || 5522;
     await app.listen(port, '0.0.0.0');
     console.log(`🚀 Elevator Inquiry API server running on port ${port}`);

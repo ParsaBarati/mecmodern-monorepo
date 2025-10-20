@@ -27,11 +27,20 @@ let FormulaController = class FormulaController {
     async getAllFormulas() {
         return this.formulaService.findAllFormulas();
     }
+    async getAvailableVariables() {
+        return this.formulaService.getAvailableVariables();
+    }
+    async getTargetSections() {
+        return this.formulaService.getTargetSections();
+    }
+    async getCalculationTypes() {
+        return this.formulaService.getCalculationTypes();
+    }
+    async getFormulasBySection(section) {
+        return this.formulaService.findFormulasBySection(section);
+    }
     async getFormulaById(id) {
         return this.formulaService.findFormulaById(id);
-    }
-    async getFormulasByCategory(category) {
-        return this.formulaService.findFormulasByCategory(category);
     }
     async createFormula(formulaData) {
         return this.formulaService.createFormula(formulaData);
@@ -41,6 +50,9 @@ let FormulaController = class FormulaController {
     }
     async deleteFormula(id) {
         return this.formulaService.deleteFormula(id);
+    }
+    async deleteAllFormulas() {
+        return this.formulaService.deleteAllFormulas();
     }
     async getAllLookupTables() {
         return this.formulaService.findAllLookupTables();
@@ -56,9 +68,6 @@ let FormulaController = class FormulaController {
     }
     async deleteLookupTable(id) {
         return this.formulaService.deleteLookupTable(id);
-    }
-    async calculateParts(userInputs) {
-        return this.formulaService.calculateParts(userInputs);
     }
     async seedFormulas() {
         console.log('\n\n');
@@ -96,19 +105,37 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], FormulaController.prototype, "getAllFormulas", null);
 __decorate([
+    (0, common_1.Get)('metadata/variables'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], FormulaController.prototype, "getAvailableVariables", null);
+__decorate([
+    (0, common_1.Get)('metadata/sections'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], FormulaController.prototype, "getTargetSections", null);
+__decorate([
+    (0, common_1.Get)('metadata/calculation-types'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], FormulaController.prototype, "getCalculationTypes", null);
+__decorate([
+    (0, common_1.Get)('section/:section'),
+    __param(0, (0, common_1.Param)('section')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], FormulaController.prototype, "getFormulasBySection", null);
+__decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
 ], FormulaController.prototype, "getFormulaById", null);
-__decorate([
-    (0, common_1.Get)('category/:category'),
-    __param(0, (0, common_1.Param)('category')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
-    __metadata("design:returntype", Promise)
-], FormulaController.prototype, "getFormulasByCategory", null);
 __decorate([
     (0, common_1.Post)(),
     __param(0, (0, common_1.Body)()),
@@ -131,6 +158,12 @@ __decorate([
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
 ], FormulaController.prototype, "deleteFormula", null);
+__decorate([
+    (0, common_1.Delete)(),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], FormulaController.prototype, "deleteAllFormulas", null);
 __decorate([
     (0, common_1.Get)('lookup-tables/all'),
     __metadata("design:type", Function),
@@ -166,13 +199,6 @@ __decorate([
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
 ], FormulaController.prototype, "deleteLookupTable", null);
-__decorate([
-    (0, common_1.Post)('calculate'),
-    __param(0, (0, common_1.Body)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", Promise)
-], FormulaController.prototype, "calculateParts", null);
 __decorate([
     (0, common_1.Post)('seed'),
     __metadata("design:type", Function),

@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { DynamicCategoryService } from './dynamic-category/dynamic-category.service';
 
 @Controller('api/categories')
@@ -8,6 +8,20 @@ export class PublicCategoryController {
   @Get()
   async getAllCategories() {
     return this.categoryService.findAllCategories();
+  }
+
+  @Get('by-section/:section')
+  async getCategoryBySection(@Param('section') section: string) {
+    return this.categoryService.findCategoryByDisplaySection(section);
+  }
+
+  @Get('by-section/:section/rows')
+  async getCategoryRowsBySection(@Param('section') section: string) {
+    const category = await this.categoryService.findCategoryByDisplaySection(section);
+    if (!category) {
+      return { error: 'Category not found for this section' };
+    }
+    return this.categoryService.findRowsByCategory(category.id);
   }
 
   @Get(':id')

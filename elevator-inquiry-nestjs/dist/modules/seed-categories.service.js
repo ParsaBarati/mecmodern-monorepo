@@ -23,7 +23,6 @@ let SeedCategoriesService = class SeedCategoriesService {
         this.categoryRepository = categoryRepository;
     }
     async onModuleInit() {
-        await this.seedCategories();
     }
     async seedCategories() {
         const categoriesData = [

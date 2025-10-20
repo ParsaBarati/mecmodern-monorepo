@@ -20,14 +20,29 @@ export class FormulaController {
     return this.formulaService.findAllFormulas();
   }
 
+  @Get('metadata/variables')
+  async getAvailableVariables() {
+    return this.formulaService.getAvailableVariables();
+  }
+
+  @Get('metadata/sections')
+  async getTargetSections() {
+    return this.formulaService.getTargetSections();
+  }
+
+  @Get('metadata/calculation-types')
+  async getCalculationTypes() {
+    return this.formulaService.getCalculationTypes();
+  }
+
+  @Get('section/:section')
+  async getFormulasBySection(@Param('section') section: string): Promise<Formula[]> {
+    return this.formulaService.findFormulasBySection(section);
+  }
+
   @Get(':id')
   async getFormulaById(@Param('id') id: number): Promise<Formula | null> {
     return this.formulaService.findFormulaById(id);
-  }
-
-  @Get('category/:category')
-  async getFormulasByCategory(@Param('category') category: string): Promise<Formula[]> {
-    return this.formulaService.findFormulasByCategory(category);
   }
 
   @Post()
@@ -43,6 +58,11 @@ export class FormulaController {
   @Delete(':id')
   async deleteFormula(@Param('id') id: number): Promise<void> {
     return this.formulaService.deleteFormula(id);
+  }
+
+  @Delete()
+  async deleteAllFormulas(): Promise<{ count: number }> {
+    return this.formulaService.deleteAllFormulas();
   }
 
   // ========== Lookup Table Endpoints ==========
@@ -73,11 +93,8 @@ export class FormulaController {
   }
 
   // ========== Calculation Endpoint ==========
-
-  @Post('calculate')
-  async calculateParts(@Body() userInputs: any): Promise<any> {
-    return this.formulaService.calculateParts(userInputs);
-  }
+  // Note: This endpoint is deprecated and kept for backward compatibility
+  // New formulas should use the evaluateFormulaWithMappings method
 
   // ========== Seed Endpoint ==========
 

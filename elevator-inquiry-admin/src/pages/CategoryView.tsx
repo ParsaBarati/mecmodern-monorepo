@@ -460,6 +460,33 @@ const CategoryView: React.FC = () => {
     }
   };
 
+  const handleDeleteAll = async () => {
+    if (rows.length === 0) {
+      alert('هیچ ردیفی برای حذف وجود ندارد');
+      return;
+    }
+
+    const confirmMessage = `آیا از حذف همه ${rows.length} ردیف اطمینان دارید؟\n\n⚠️ این عملیات قابل بازگشت نیست!`;
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
+    // Double confirmation for safety
+    const doubleConfirm = window.confirm('⚠️ تأیید نهایی: آیا واقعاً می‌خواهید همه داده‌ها را حذف کنید؟');
+    if (!doubleConfirm) {
+      return;
+    }
+
+    try {
+      await api.delete(`/admin/categories/${id}/rows`);
+      fetchRows();
+      alert('همه ردیف‌ها با موفقیت حذف شدند');
+    } catch (error) {
+      console.error('Error deleting all rows:', error);
+      alert('خطا در حذف همه ردیف‌ها');
+    }
+  };
+
   const handleExport = async () => {
     try {
       const response = await api.get(`/admin/categories/${id}/export`, {
@@ -553,6 +580,9 @@ const CategoryView: React.FC = () => {
           </Button>
           <Button onClick={() => setShowAddModal(true)}>
             + افزودن ردیف
+          </Button>
+          <Button color="#dc3545" onClick={handleDeleteAll} disabled={rows.length === 0}>
+            🗑️ حذف همه ({rows.length})
           </Button>
         </ButtonGroup>
       </Header>

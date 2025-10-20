@@ -31,33 +31,38 @@ export const validateStep = (stepId, formData) => {
         if (!formData.doorType) {
           errors.push('نوع درب الزامی است');
         }
+        
+        // Rail validation
+        if (!formData.railModel) {
+          errors.push('مدل ریل الزامی است');
+        }
         if (!formData.railType) {
           errors.push('نوع ریل الزامی است');
         }
-        if (!formData.railRange) {
-          errors.push('محدوده ریل الزامی است');
-        }
-        if (!formData.railBrand) {
-          errors.push('برند ریل الزامی است');
+        if (!formData.railCountry) {
+          errors.push('کشور سازنده ریل الزامی است');
         }
         
         // Check door-specific fields based on door type
         if (formData.doorType === 'auto') {
           if (!formData.doorAutoSize) {
-            errors.push('سایز درب اتومات الزامی است');
+            errors.push('ابعاد درب اتومات الزامی است');
+          }
+          if (!formData.doorAutoModel) {
+            errors.push('مدل درب اتومات الزامی است');
           }
           if (!formData.doorAutoBrand) {
-            errors.push('برند درب اتومات الزامی است');
+            errors.push('شرکت سازنده درب اتومات الزامی است');
           }
         } else if (formData.doorType === 'semi') {
-          if (!formData.doorSemiBrand) {
-            errors.push('برند درب نیمه اتومات الزامی است');
-          }
           if (!formData.doorSemiSize) {
-            errors.push('سایز درب نیمه اتومات الزامی است');
+            errors.push('ابعاد درب نیمه اتومات الزامی است');
           }
-          if (!formData.doorSemiDirection) {
-            errors.push('جهت درب نیمه اتومات الزامی است');
+          if (!formData.doorSemiModel) {
+            errors.push('مدل درب نیمه اتومات الزامی است');
+          }
+          if (!formData.doorSemiBrand) {
+            errors.push('شرکت سازنده درب نیمه اتومات الزامی است');
           }
         }
       }

@@ -14,15 +14,12 @@ const typeorm_1 = require("typeorm");
 let Formula = class Formula {
     id;
     name;
-    category;
     formula;
     description;
-    inputs;
-    outputs;
-    part;
-    field;
-    sheet;
-    cell;
+    targetSection;
+    targetField;
+    variableMappings;
+    calculationType;
     isActive;
     priority;
     createdAt;
@@ -38,13 +35,6 @@ __decorate([
     __metadata("design:type", String)
 ], Formula.prototype, "name", void 0);
 __decorate([
-    (0, typeorm_1.Column)({
-        type: 'text',
-        comment: 'Category of formula: building_info, part_selection, quantity_calculation, price_lookup, total_price, motor_matching'
-    }),
-    __metadata("design:type", String)
-], Formula.prototype, "category", void 0);
-__decorate([
     (0, typeorm_1.Column)({ type: 'text' }),
     __metadata("design:type", String)
 ], Formula.prototype, "formula", void 0);
@@ -54,36 +44,35 @@ __decorate([
 ], Formula.prototype, "description", void 0);
 __decorate([
     (0, typeorm_1.Column)({
-        type: 'simple-json',
-        nullable: true,
-        comment: 'Array of input parameter names required for this formula'
+        type: 'text',
+        comment: 'Target section where formula result will be displayed: accessories, building_info, etc.'
     }),
-    __metadata("design:type", Array)
-], Formula.prototype, "inputs", void 0);
+    __metadata("design:type", String)
+], Formula.prototype, "targetSection", void 0);
+__decorate([
+    (0, typeorm_1.Column)({
+        type: 'text',
+        nullable: true,
+        comment: 'Specific field name in the target section where result will be shown'
+    }),
+    __metadata("design:type", String)
+], Formula.prototype, "targetField", void 0);
 __decorate([
     (0, typeorm_1.Column)({
         type: 'simple-json',
         nullable: true,
-        comment: 'Output parameter name produced by this formula'
+        comment: 'Mapping of variables used in formula to their sources: {variableName: {source: "userInput"|"category"|"calculated", sourceId: number, sourceField: string}}'
     }),
     __metadata("design:type", Object)
-], Formula.prototype, "outputs", void 0);
+], Formula.prototype, "variableMappings", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
+    (0, typeorm_1.Column)({
+        type: 'text',
+        nullable: true,
+        comment: 'Type of calculation: arithmetic, conditional, lookup, aggregate'
+    }),
     __metadata("design:type", String)
-], Formula.prototype, "part", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Formula.prototype, "field", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Formula.prototype, "sheet", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Formula.prototype, "cell", void 0);
+], Formula.prototype, "calculationType", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: true }),
     __metadata("design:type", Boolean)

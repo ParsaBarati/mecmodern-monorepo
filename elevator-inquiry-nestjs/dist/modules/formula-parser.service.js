@@ -28,6 +28,100 @@ let FormulaParserService = FormulaParserService_1 = class FormulaParserService {
         C6: 'speed',
         C7: 'mechanicalCategory',
     };
+    async evaluateFormulaWithMappings(formula, variableMappings, userInputs, categoryData, calculatedValues, lookupTablesData) {
+        try {
+            this.logger.debug(`Evaluating formula: ${formula}`);
+            this.logger.debug(`Variable mappings: ${JSON.stringify(variableMappings)}`);
+            const context = {};
+            for (const [varName, mapping] of Object.entries(variableMappings)) {
+                let value;
+                switch (mapping.source) {
+                    case 'userInput':
+                        value = userInputs[varName];
+                        break;
+                    case 'category':
+                        if (mapping.sourceId && mapping.sourceField) {
+                            const catRows = categoryData[mapping.sourceId];
+                            if (catRows && catRows.length > 0) {
+                                value = catRows[0][mapping.sourceField];
+                            }
+                        }
+                        break;
+                    case 'calculated':
+                        value = calculatedValues[varName];
+                        break;
+                }
+                context[varName] = value;
+                this.logger.debug(`Variable ${varName} = ${value} (from ${mapping.source})`);
+            }
+            let processedFormula = this.replaceCustomFunctions(formula);
+            processedFormula = this.replaceVariables(processedFormula, context);
+            this.logger.debug(`Processed formula: ${processedFormula}`);
+            const result = this.evaluateSimpleExpression(processedFormula, context, lookupTablesData);
+            this.logger.debug(`Formula result: ${result}`);
+            return result;
+        }
+        catch (error) {
+            this.logger.error(`Formula evaluation error: ${error.message}`);
+            throw new Error(`Failed to evaluate formula "${formula}": ${error.message}`);
+        }
+    }
+    replaceCustomFunctions(formula) {
+        let result = formula;
+        const functions = [
+            'if',
+            'and',
+            'or',
+            'lookup',
+            'contains',
+            'concat',
+            'replace',
+            'roundup',
+            'round',
+            'floor',
+            'ceil',
+            'sum',
+            'max',
+            'min',
+            'abs',
+        ];
+        for (const func of functions) {
+            const regex = new RegExp(`\\b${func}\\s*\\(`, 'gi');
+            result = result.replace(regex, `formulaFunctions.${func}(`);
+        }
+        return result;
+    }
+    replaceVariables(formula, context) {
+        let result = formula;
+        const sortedVars = Object.keys(context).sort((a, b) => b.length - a.length);
+        for (const varName of sortedVars) {
+            const value = context[varName];
+            if (value !== undefined) {
+                const regex = new RegExp(`\\b${varName}\\b`, 'g');
+                const replacement = typeof value === 'string' ? `"${value}"` : String(value);
+                result = result.replace(regex, replacement);
+            }
+        }
+        return result;
+    }
+    evaluateSimpleExpression(expression, context, lookupTables) {
+        try {
+            const evalContext = {
+                formulaFunctions: this.formulaFunctions,
+                lookupTables: lookupTables,
+                Math: Math,
+                ...context,
+            };
+            const func = new Function('context', `
+        const { formulaFunctions, lookupTables, Math } = context;
+        return ${expression};
+      `);
+            return func(evalContext);
+        }
+        catch (error) {
+            throw new Error(`Expression evaluation failed: ${error.message}`);
+        }
+    }
     parseAndEvaluate(formula, context, lookupTables) {
         try {
             this.logger.debug(`Parsing formula: ${formula}`);
@@ -104,6 +198,7 @@ let FormulaParserService = FormulaParserService_1 = class FormulaParserService {
                 lookupTableRefs.push(tableName);
                 return `lookupTables[${index}]`;
             });
+            expression = expression.replace(/this\.formulaFunctions\./g, 'formulaFunctions.');
             const evalContext = {
                 formulaFunctions: this.formulaFunctions,
                 lookupTables: lookupTableRefs.map((name) => context.get(`__table__${name}`)),
@@ -111,7 +206,6 @@ let FormulaParserService = FormulaParserService_1 = class FormulaParserService {
             };
             const func = new Function('context', `
         const { formulaFunctions, lookupTables, Math } = context;
-        const this = { formulaFunctions };
         return ${expression};
       `);
             return func(evalContext);

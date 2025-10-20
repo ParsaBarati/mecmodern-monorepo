@@ -11,7 +11,9 @@ export class SeedCategoriesService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.seedCategories();
+    // Disabled: No auto-seeding on startup
+    // Categories should be managed through admin panel
+    // await this.seedCategories();
   }
 
   async seedCategories() {

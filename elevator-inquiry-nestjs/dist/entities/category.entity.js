@@ -17,6 +17,7 @@ let Category = class Category {
     description;
     isActive;
     columns;
+    displaySection;
     createdAt;
     updatedAt;
 };
@@ -41,6 +42,13 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'simple-json', nullable: true }),
     __metadata("design:type", Array)
 ], Category.prototype, "columns", void 0);
+__decorate([
+    (0, typeorm_1.Column)({
+        nullable: true,
+        comment: 'Section in user form where this category should be displayed: door_rail, accessories, mechanical, installation'
+    }),
+    __metadata("design:type", String)
+], Category.prototype, "displaySection", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

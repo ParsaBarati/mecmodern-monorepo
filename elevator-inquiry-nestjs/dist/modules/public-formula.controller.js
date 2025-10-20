@@ -63,7 +63,7 @@ let PublicFormulaController = PublicFormulaController_1 = class PublicFormulaCon
                 data: formulas.filter(f => f.isActive).map(f => ({
                     id: f.id,
                     name: f.name,
-                    category: f.category,
+                    targetSection: f.targetSection,
                     description: f.description,
                 })),
             };

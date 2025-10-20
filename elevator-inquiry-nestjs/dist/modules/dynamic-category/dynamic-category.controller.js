@@ -95,6 +95,10 @@ let DynamicCategoryController = class DynamicCategoryController {
         await this.categoryService.deleteRow(rowId);
         return { message: 'Row deleted successfully' };
     }
+    async deleteAllRows(categoryId) {
+        await this.categoryService.deleteAllRowsByCategory(categoryId);
+        return { message: 'All rows deleted successfully' };
+    }
 };
 exports.DynamicCategoryController = DynamicCategoryController;
 __decorate([
@@ -210,6 +214,13 @@ __decorate([
     __metadata("design:paramtypes", [Number, Number]),
     __metadata("design:returntype", Promise)
 ], DynamicCategoryController.prototype, "deleteRow", null);
+__decorate([
+    (0, common_1.Delete)(':categoryId/rows'),
+    __param(0, (0, common_1.Param)('categoryId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], DynamicCategoryController.prototype, "deleteAllRows", null);
 exports.DynamicCategoryController = DynamicCategoryController = __decorate([
     (0, common_1.Controller)('admin/categories'),
     __metadata("design:paramtypes", [dynamic_category_service_1.DynamicCategoryService,

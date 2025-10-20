@@ -75,25 +75,27 @@ export class SeedFormulasService {
           console.log(`    Inputs: ${JSON.stringify(formulaData.inputs)}`);
           console.log(`    Output: ${formulaData.output}`);
           
-          const formula = this.formulaRepository.create({
+          // DISABLED: Old formula format no longer supported
+          // New formulas should be created through the admin panel with variableMappings
+          console.log(`    ⚠️  SKIPPED: Old formula format no longer supported`);
+          continue;
+          
+          /*const formula = this.formulaRepository.create({
             name: formulaData.name,
-            category: formulaData.category,
+            targetSection: formulaData.category || 'accessories',
+            targetField: formulaData.field || '',
             formula: formulaData.formula,
             description: formulaData.description || '',
-            inputs: formulaData.inputs || [],
-            outputs: formulaData.output || null, // Changed from outputs to output
-            part: formulaData.part || null,
-            field: formulaData.field || null,
-            sheet: formulaData.sheet || 'Kesheshi',
-            cell: formulaData.cell || '',
+            variableMappings: {},
+            calculationType: 'arithmetic',
             isActive: true,
             priority: formulaCount,
-          });
+          });*/
 
-          console.log(`    💾 Saving to database...`);
-          await this.formulaRepository.save(formula);
-          formulaCount++;
-          console.log(`    ✅ Saved successfully! (${formulaCount} total)`);
+          // Formula saving disabled - see above
+          // await this.formulaRepository.save(formula);
+          // formulaCount++;
+          // console.log(`    ✅ Saved successfully! (${formulaCount} total)`);
           
           if (formulaCount % 10 === 0) {
             console.log(`\n  ⏳ Progress: ${formulaCount}/${formulasData.keyFormulas.length} formulas seeded...`);

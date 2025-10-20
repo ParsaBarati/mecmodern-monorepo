@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Formula } from '../entities/formula.entity';
 import { LookupTable } from '../entities/lookup-table.entity';
+import { Category } from '../entities/category.entity';
+import { CategoryRow } from '../entities/category-row.entity';
 
 @Injectable()
 export class FormulaService {
@@ -11,6 +13,10 @@ export class FormulaService {
     private readonly formulaRepository: Repository<Formula>,
     @InjectRepository(LookupTable)
     private readonly lookupTableRepository: Repository<LookupTable>,
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(CategoryRow)
+    private readonly categoryRowRepository: Repository<CategoryRow>,
   ) {}
 
   // ========== CRUD Operations for Formulas ==========
@@ -18,7 +24,7 @@ export class FormulaService {
   async findAllFormulas(): Promise<Formula[]> {
     return this.formulaRepository.find({
       order: {
-        category: 'ASC',
+        targetSection: 'ASC',
         priority: 'ASC',
         name: 'ASC',
       },
@@ -29,9 +35,9 @@ export class FormulaService {
     return this.formulaRepository.findOne({ where: { id } });
   }
 
-  async findFormulasByCategory(category: string): Promise<Formula[]> {
+  async findFormulasBySection(targetSection: string): Promise<Formula[]> {
     return this.formulaRepository.find({
-      where: { category, isActive: true },
+      where: { targetSection, isActive: true },
       order: { priority: 'ASC', name: 'ASC' },
     });
   }
@@ -48,6 +54,11 @@ export class FormulaService {
 
   async deleteFormula(id: number): Promise<void> {
     await this.formulaRepository.delete(id);
+  }
+
+  async deleteAllFormulas(): Promise<{ count: number }> {
+    const result = await this.formulaRepository.delete({});
+    return { count: result.affected || 0 };
   }
 
   // ========== CRUD Operations for Lookup Tables ==========
@@ -80,208 +91,145 @@ export class FormulaService {
     await this.lookupTableRepository.delete(id);
   }
 
-  // ========== Formula Evaluation Engine ==========
+  // ========== Get Available Variables ==========
 
   /**
-   * Evaluate a formula with given context data
-   * @param formula The formula entity to evaluate
-   * @param context Object containing all the variables/parameters needed
-   * @returns The evaluated result
+   * Get all available variables that can be used in formulas
+   * This includes:
+   * - User input fields (from form)
+   * - Category fields (from all categories)
+   * - Calculated fields (ارتفاع میانگین طبقات, طول چاله آسانسور)
    */
-  async evaluateFormula(formula: Formula, context: any): Promise<any> {
-    try {
-      // Convert Excel-style formula to JavaScript
-      let jsFormula = this.convertExcelFormulaToJS(formula.formula, context);
-      
-      // Evaluate the formula safely
-      const result = this.safeEval(jsFormula, context);
-      
-      return result;
-    } catch (error) {
-      console.error(`Error evaluating formula ${formula.name}:`, error);
-      throw new Error(`Failed to evaluate formula: ${error.message}`);
-    }
-  }
+  async getAvailableVariables(): Promise<{
+    userInputs: Array<{ name: string; label: string; type: string; description: string }>;
+    categories: Array<{
+      id: number;
+      name: string;
+      fields: Array<{ name: string; type: string }>;
+    }>;
+    calculatedFields: Array<{ name: string; label: string; description: string }>;
+  }> {
+    // User input fields from the form
+    const userInputs = [
+      { name: 'buildingType', label: 'نوع کاربری ساختمان', type: 'string', description: 'مسکونی، اداری، تجاری، ...' },
+      { name: 'floors', label: 'تعداد طبقات', type: 'number', description: 'تعداد طبقات ساختمان' },
+      { name: 'stops', label: 'تعداد توقف', type: 'number', description: 'تعداد توقف آسانسور' },
+      { name: 'capacity', label: 'ظرفیت', type: 'number', description: 'ظرفیت آسانسور (نفر)' },
+      { name: 'speed', label: 'سرعت', type: 'number', description: 'سرعت آسانسور (متر بر ثانیه)' },
+      { name: 'motorSystem', label: 'سیستم موتور', type: 'string', description: 'کششی یا هیدرولیک' },
+      { name: 'motorRatio', label: 'نسبت موتور', type: 'string', description: '1:1 یا 2:1' },
+      { name: 'doorType', label: 'نوع درب', type: 'string', description: 'اتوماتیک یا نیمه اتوماتیک' },
+      { name: 'railModel', label: 'مدل ریل', type: 'string', description: 'مدل ریل انتخاب شده' },
+      { name: 'railType', label: 'نوع ریل', type: 'string', description: 'نوع ریل انتخاب شده' },
+      { name: 'railCountry', label: 'کشور سازنده ریل', type: 'string', description: 'کشور سازنده ریل' },
+      { name: 'invoiceTypes', label: 'نوع فاکتور', type: 'array', description: 'موارد انتخاب شده برای فاکتور' },
+    ];
 
-  /**
-   * Calculate all parts needed based on user inputs
-   * @param userInputs Object containing user selections (capacity, floors, etc.)
-   * @returns Object with all calculated parts and their quantities/prices
-   */
-  async calculateParts(userInputs: any): Promise<any> {
-    // Step 1: Calculate building info (floor height, pit depth)
-    const buildingFormulas = await this.findFormulasByCategory('building_info');
-    const buildingInfo = {};
-    
-    for (const formula of buildingFormulas) {
-      const result = await this.evaluateFormula(formula, { ...userInputs, ...buildingInfo });
-      if (formula.outputs) {
-        buildingInfo[formula.outputs] = result;
-      }
-    }
+    // Get all categories with their columns
+    const categories = await this.categoryRepository.find({
+      where: { isActive: true },
+      order: { name: 'ASC' },
+    });
 
-    // Step 2: Select appropriate parts based on criteria
-    const partSelectionFormulas = await this.findFormulasByCategory('part_selection');
-    const selectedParts = {};
-    
-    for (const formula of partSelectionFormulas) {
-      const result = await this.evaluateFormula(formula, { ...userInputs, ...buildingInfo });
-      if (formula.part && formula.field) {
-        if (!selectedParts[formula.part]) {
-          selectedParts[formula.part] = {};
-        }
-        selectedParts[formula.part][formula.field] = result;
-      }
-    }
+    const categoriesWithFields = categories.map(cat => ({
+      id: cat.id,
+      name: cat.name,
+      fields: cat.columns || [],
+    }));
 
-    // Step 3: Calculate quantities
-    const quantityFormulas = await this.findFormulasByCategory('quantity_calculation');
-    
-    for (const formula of quantityFormulas) {
-      const result = await this.evaluateFormula(formula, { ...userInputs, ...buildingInfo, ...selectedParts });
-      if (formula.part && formula.field) {
-        if (!selectedParts[formula.part]) {
-          selectedParts[formula.part] = {};
-        }
-        selectedParts[formula.part][formula.field] = result;
-      }
-    }
-
-    // Step 4: Lookup prices
-    const priceFormulas = await this.findFormulasByCategory('price_lookup');
-    
-    for (const formula of priceFormulas) {
-      const result = await this.evaluateFormula(formula, { ...userInputs, ...buildingInfo, ...selectedParts });
-      if (formula.part && formula.field) {
-        if (!selectedParts[formula.part]) {
-          selectedParts[formula.part] = {};
-        }
-        selectedParts[formula.part][formula.field] = result;
-      }
-    }
-
-    // Step 5: Calculate total prices
-    const totalPriceFormulas = await this.findFormulasByCategory('total_price');
-    
-    for (const formula of totalPriceFormulas) {
-      const result = await this.evaluateFormula(formula, { ...userInputs, ...buildingInfo, ...selectedParts });
-      if (formula.part && formula.field) {
-        if (!selectedParts[formula.part]) {
-          selectedParts[formula.part] = {};
-        }
-        selectedParts[formula.part][formula.field] = result;
-      }
-    }
+    // Static calculated fields (these will be available after calculation)
+    const calculatedFields = [
+      { 
+        name: 'floorHeight', 
+        label: 'ارتفاع میانگین طبقات (متر)', 
+        description: 'محاسبه شده بر اساس نوع کاربری ساختمان' 
+      },
+      { 
+        name: 'pitDepth', 
+        label: 'طول چاله آسانسور (متر)', 
+        description: 'محاسبه شده بر اساس تعداد طبقات و ارتفاع طبقه' 
+      },
+    ];
 
     return {
-      buildingInfo,
-      parts: selectedParts,
       userInputs,
+      categories: categoriesWithFields,
+      calculatedFields,
     };
   }
 
-  /**
-   * Convert Excel formula to JavaScript
-   * This is a simplified converter - you may need to extend it for complex formulas
-   */
-  private convertExcelFormulaToJS(excelFormula: string, context: any): string {
-    let jsFormula = excelFormula;
-
-    // Replace Excel functions with JS equivalents
-    jsFormula = jsFormula.replace(/IF\s*\(/gi, 'this.IF(');
-    jsFormula = jsFormula.replace(/AND\s*\(/gi, 'this.AND(');
-    jsFormula = jsFormula.replace(/OR\s*\(/gi, 'this.OR(');
-    jsFormula = jsFormula.replace(/ROUNDUP\s*\(/gi, 'this.ROUNDUP(');
-    jsFormula = jsFormula.replace(/VLOOKUP\s*\(/gi, 'await this.VLOOKUP(');
-    jsFormula = jsFormula.replace(/HLOOKUP\s*\(/gi, 'await this.HLOOKUP(');
-    jsFormula = jsFormula.replace(/ISNUMBER\s*\(/gi, 'this.ISNUMBER(');
-    jsFormula = jsFormula.replace(/SEARCH\s*\(/gi, 'this.SEARCH(');
-    
-    // Replace cell references with context variables (e.g., C1 -> context.capacity)
-    // This is a basic mapping - you'll need to expand this based on your needs
-    jsFormula = jsFormula.replace(/\bC1\b/g, 'context.capacity');
-    jsFormula = jsFormula.replace(/\bC2\b/g, 'context.floors');
-    jsFormula = jsFormula.replace(/\bC3\b/g, 'context.buildingType');
-    jsFormula = jsFormula.replace(/\bC4\b/g, 'context.floorHeight');
-    jsFormula = jsFormula.replace(/\bC5\b/g, 'context.pitDepth');
-    jsFormula = jsFormula.replace(/\bC6\b/g, 'context.motorType');
-
-    return jsFormula;
-  }
+  // ========== Get Target Sections ==========
 
   /**
-   * Safe evaluation of JavaScript expressions
+   * Get available sections where formula results can be displayed
    */
-  private safeEval(expression: string, context: any): any {
-    // Create a function with the context as parameters
-    const func = new Function(...Object.keys(context), `return ${expression}`);
-    return func(...Object.values(context));
+  getTargetSections(): Array<{ value: string; label: string; description: string }> {
+    return [
+      { 
+        value: 'accessories', 
+        label: 'متعلقات نصب', 
+        description: 'نمایش در جدول متعلقات نصب آسانسور' 
+      },
+      { 
+        value: 'building_info', 
+        label: 'اطلاعات ساختمان', 
+        description: 'اطلاعات محاسبه شده ساختمان (ارتفاع طبقات، عمق چاله)' 
+      },
+      { 
+        value: 'motor_selection', 
+        label: 'انتخاب موتور', 
+        description: 'کمک به انتخاب موتور مناسب' 
+      },
+      { 
+        value: 'pricing', 
+        label: 'قیمت‌گذاری', 
+        description: 'محاسبات مربوط به قیمت' 
+      },
+      { 
+        value: 'validation', 
+        label: 'اعتبارسنجی', 
+        description: 'بررسی صحت ورودی‌های کاربر' 
+      },
+    ];
   }
 
-  // ========== Excel Function Equivalents ==========
+  // ========== Get Calculation Types ==========
 
-  private IF(condition: boolean, trueValue: any, falseValue: any): any {
-    return condition ? trueValue : falseValue;
-  }
-
-  private AND(...args: boolean[]): boolean {
-    return args.every(arg => arg);
-  }
-
-  private OR(...args: boolean[]): boolean {
-    return args.some(arg => arg);
-  }
-
-  private ROUNDUP(value: number, decimals: number): number {
-    const multiplier = Math.pow(10, decimals);
-    return Math.ceil(value * multiplier) / multiplier;
-  }
-
-  private ISNUMBER(value: any): boolean {
-    return typeof value === 'number' && !isNaN(value);
-  }
-
-  private SEARCH(searchText: string, withinText: string): number {
-    const index = withinText.indexOf(searchText);
-    return index >= 0 ? index + 1 : -1; // Excel SEARCH returns 1-based index
-  }
-
-  private async VLOOKUP(lookupValue: any, tableName: string, colIndex: number, rangeLookup: boolean = false): Promise<any> {
-    // Fetch the lookup table from database
-    const table = await this.findLookupTableByName(tableName);
-    if (!table || !table.data) {
-      throw new Error(`Lookup table ${tableName} not found`);
-    }
-
-    // Perform the lookup
-    // This is simplified - you'll need to implement proper VLOOKUP logic
-    const data = table.data;
-    if (Array.isArray(data)) {
-      for (const row of data) {
-        if (row[0] === lookupValue) {
-          return row[colIndex - 1];
-        }
-      }
-    } else if (typeof data === 'object') {
-      return data[lookupValue];
-    }
-
-    return null;
-  }
-
-  private async HLOOKUP(lookupValue: any, tableName: string, rowIndex: number, rangeLookup: boolean = false): Promise<any> {
-    // Similar to VLOOKUP but horizontal
-    const table = await this.findLookupTableByName(tableName);
-    if (!table || !table.data) {
-      throw new Error(`Lookup table ${tableName} not found`);
-    }
-
-    const data = table.data;
-    if (typeof data === 'object') {
-      return data[lookupValue];
-    }
-
-    return null;
+  /**
+   * Get available calculation types
+   */
+  getCalculationTypes(): Array<{ value: string; label: string; examples: string[] }> {
+    return [
+      { 
+        value: 'arithmetic', 
+        label: 'محاسبات ریاضی', 
+        examples: ['(floors - 1) * floorHeight + 6', 'capacity * 1.2', 'railQuantity * railUnitPrice'] 
+      },
+      { 
+        value: 'conditional', 
+        label: 'شرطی', 
+        examples: ['if(capacity >= 16, "T5T16", "T5T9")', 'capacity > 10 ? "بزرگ" : "کوچک"'] 
+      },
+      { 
+        value: 'lookup', 
+        label: 'جستجو در جدول', 
+        examples: ['lookup(buildingType, buildingTypeToFloorHeight)', 'lookup(railName, railPriceTable, "unitPrice")'] 
+      },
+      { 
+        value: 'aggregate', 
+        label: 'تجمیعی', 
+        examples: ['sum(part1Price, part2Price, part3Price)', 'max(value1, value2)', 'min(value1, value2)'] 
+      },
+      { 
+        value: 'string', 
+        label: 'عملیات متنی', 
+        examples: ['concat("T5", "T9")', 'contains(railName, "T16")', 'replace(text, "old", "new")'] 
+      },
+      { 
+        value: 'rounding', 
+        label: 'گرد کردن', 
+        examples: ['roundup(value, 0.1)', 'round(value)', 'floor(value)', 'ceil(value)'] 
+      },
+    ];
   }
 }
-

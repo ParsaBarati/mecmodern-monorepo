@@ -43,9 +43,13 @@ export class FormulaEvaluatorService {
 
   /**
    * Evaluate all formulas with the given inputs
+   * DEPRECATED: This method is for Excel-imported formulas only
+   * New formulas should use the admin panel and FormulaParserService.evaluateFormulaWithMappings
    */
   async evaluateAll(inputs: CalculatePartsInput): Promise<CalculationResult> {
     const errors: string[] = [];
+    
+    this.logger.warn('⚠️  WARNING: evaluateAll is deprecated. Please use the new formula system through admin panel.');
 
     try {
       this.logger.log('Starting formula evaluation...');
@@ -125,30 +129,23 @@ export class FormulaEvaluatorService {
 
         try {
           this.logger.debug(
-            `[${i + 1}/${sortedFormulas.length}] Evaluating: ${formula.name} (${formula.cell})`,
+            `[${i + 1}/${sortedFormulas.length}] Evaluating: ${formula.name}`,
           );
 
           const result = this.evaluateFormula(formula, context, lookupTablesMap);
 
-          // Store result in context using the outputs field
-          if (formula.outputs) {
-            context.set(formula.outputs, result);
-            this.logger.debug(`  → Stored as "${formula.outputs}": ${result}`);
-          }
-
-          // Store result in context using cell reference
-          if (formula.cell) {
-            context.set(formula.cell, result);
-          }
-
-          // Categorize results
-          if (formula.category === 'building_info') {
-            buildingInfo[formula.outputs || formula.name] = result;
-          } else if (formula.part && formula.field) {
-            if (!parts[formula.part]) {
-              parts[formula.part] = {};
+          // Store result with formula name
+          context.set(formula.name, result);
+          this.logger.debug(`  → Stored as "${formula.name}": ${result}`);
+          
+          // Categorize results (new formula structure)
+          if (formula.targetSection === 'building_info') {
+            buildingInfo[formula.targetField || formula.name] = result;
+          } else if (formula.targetField) {
+            if (!parts[formula.targetSection]) {
+              parts[formula.targetSection] = {};
             }
-            parts[formula.part][formula.field] = result;
+            parts[formula.targetSection][formula.targetField] = result;
           }
         } catch (error) {
           const errorMsg = `Formula "${formula.name}" failed: ${error.message}`;
@@ -202,113 +199,36 @@ export class FormulaEvaluatorService {
         lookupTables,
       );
     } catch (error) {
-      throw new Error(`${error.message} (cell: ${formula.cell})`);
+      throw new Error(`${error.message} (formula: ${formula.name})`);
     }
   }
 
   /**
    * Resolve formula dependencies and return sorted list
    * Uses topological sort to determine execution order
+   * DEPRECATED: Simple implementation for new formula system
    */
   resolveDependencies(formulas: Formula[]): Formula[] {
-    // Build dependency graph
+    // Simple implementation: just sort by priority
+    // New formula system uses variableMappings instead of cell references
+    return formulas.sort((a, b) => a.priority - b.priority);
+    
+    /* OLD IMPLEMENTATION - Disabled for new formula structure
     const graph = new Map<string, Set<string>>();
     const formulaMap = new Map<string, Formula>();
 
     // Initialize graph
     for (const formula of formulas) {
-      const outputKey = formula.outputs || formula.cell || formula.name;
+      const outputKey = formula.name;
       formulaMap.set(outputKey, formula);
       graph.set(outputKey, new Set());
     }
 
-    // Build edges (dependencies)
-    for (const formula of formulas) {
-      const outputKey = formula.outputs || formula.cell || formula.name;
-      const dependencies = new Set<string>();
-
-      // Parse inputs to find dependencies
-      if (formula.inputs && Array.isArray(formula.inputs)) {
-        for (const input of formula.inputs) {
-          // Check if input is a cell reference or outputs from another formula
-          for (const [key] of formulaMap) {
-            const otherFormula = formulaMap.get(key);
-            if (
-              otherFormula &&
-              (otherFormula.cell === input || otherFormula.outputs === input)
-            ) {
-              dependencies.add(key);
-            }
-          }
-        }
-      }
-
-      // Also check formula string for cell references
-      const cellRefs = this.formulaParser.extractCellReferences(formula.formula);
-      for (const cellRef of cellRefs) {
-        for (const [key] of formulaMap) {
-          const otherFormula = formulaMap.get(key);
-          if (otherFormula && otherFormula.cell === cellRef) {
-            dependencies.add(key);
-          }
-        }
-      }
-
-      graph.set(outputKey, dependencies);
-    }
-
-    // Topological sort using Kahn's algorithm
-    const sorted: Formula[] = [];
-    const inDegree = new Map<string, number>();
-
-    // Calculate in-degrees
-    for (const [node] of graph) {
-      inDegree.set(node, 0);
-    }
-
-    for (const [, dependencies] of graph) {
-      for (const dep of dependencies) {
-        inDegree.set(dep, (inDegree.get(dep) || 0) + 1);
-      }
-    }
-
-    // Queue of nodes with no dependencies
-    const queue: string[] = [];
-    for (const [node, degree] of inDegree) {
-      if (degree === 0) {
-        queue.push(node);
-      }
-    }
-
-    // Process queue
-    while (queue.length > 0) {
-      const node = queue.shift()!;
-      const formula = formulaMap.get(node);
-      if (formula) {
-        sorted.push(formula);
-      }
-
-      const dependencies = graph.get(node) || new Set();
-      for (const dep of dependencies) {
-        const newDegree = (inDegree.get(dep) || 0) - 1;
-        inDegree.set(dep, newDegree);
-        if (newDegree === 0) {
-          queue.push(dep);
-        }
-      }
-    }
-
-    // If not all formulas are sorted, there's a circular dependency
-    if (sorted.length < formulas.length) {
-      this.logger.warn(
-        `Circular dependency detected or unresolved dependencies. Sorted ${sorted.length}/${formulas.length} formulas`,
-      );
-      // Add remaining formulas in priority order
-      const remaining = formulas.filter((f) => !sorted.includes(f));
-      sorted.push(...remaining);
-    }
-
-    return sorted;
+    // Build edges (dependencies) - would need variableMappings
+    // ...
+    
+    graph.set(outputKey, dependencies);
+    */
   }
 
   /**

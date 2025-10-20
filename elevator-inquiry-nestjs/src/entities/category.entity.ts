@@ -17,6 +17,12 @@ export class Category {
   @Column({ type: 'simple-json', nullable: true })
   columns: { name: string; type: string }[];
 
+  @Column({ 
+    nullable: true,
+    comment: 'Section in user form where this category should be displayed: door_rail, accessories, mechanical, installation' 
+  })
+  displaySection: string;
+
   @CreateDateColumn()
   createdAt: Date;
 

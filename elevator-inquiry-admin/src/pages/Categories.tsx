@@ -250,6 +250,7 @@ interface Category {
   description: string;
   isActive: boolean;
   columns: Column[];
+  displaySection?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -375,6 +376,7 @@ const Categories: React.FC = () => {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [newCategoryDisplaySection, setNewCategoryDisplaySection] = useState('');
   const [newCategoryColumns, setNewCategoryColumns] = useState<Column[]>([]);
   const [newColumnName, setNewColumnName] = useState('');
   const [newColumnType, setNewColumnType] = useState('string');
@@ -524,6 +526,7 @@ const Categories: React.FC = () => {
       await api.put(`/admin/categories/${editingCategory.id}`, {
         name: editingCategory.name,
         description: editingCategory.description,
+        displaySection: editingCategory.displaySection || null,
         columns: editingCategory.columns,
         isActive: editingCategory.isActive
       });
@@ -540,6 +543,7 @@ const Categories: React.FC = () => {
   const handleOpenCreateModal = () => {
     setNewCategoryName('');
     setNewCategoryDescription('');
+    setNewCategoryDisplaySection('');
     setNewCategoryColumns([]);
     setShowCreateModal(true);
   };
@@ -586,6 +590,7 @@ const Categories: React.FC = () => {
       await api.post('/api/admin/categories', {
         name: newCategoryName,
         description: newCategoryDescription,
+        displaySection: newCategoryDisplaySection || null,
         columns: newCategoryColumns,
         isActive: true
       });
@@ -696,6 +701,32 @@ const Categories: React.FC = () => {
               />
             </FormGroup>
 
+            <FormGroup>
+              <Label>بخش نمایش در صفحه کاربر:</Label>
+              <select
+                value={editingCategory?.displaySection || ''}
+                onChange={(e) => setEditingCategory(prev => prev ? {...prev, displaySection: e.target.value} : null)}
+                style={{ 
+                  width: '100%', 
+                  padding: '10px', 
+                  fontFamily: 'Yekan Bakh', 
+                  border: '1px solid #ddd', 
+                  borderRadius: '4px' 
+                }}
+              >
+                <option value="">نمایش نداده نشود</option>
+                <option value="door_rail">درب و ریل (عمومی)</option>
+                <option value="rails">ریل</option>
+                <option value="doors">درب طبقات</option>
+                <option value="accessories">متعلقات</option>
+                <option value="mechanical">مکانیک کاری</option>
+                <option value="installation">نصب و راه‌اندازی</option>
+              </select>
+              <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
+                💡 تعیین کنید این دسته‌بندی در کدام بخش صفحه کاربر نمایش داده شود
+              </div>
+            </FormGroup>
+
           <FormGroup>
             <Label>ستون‌های موجود (می‌توانید با کشیدن ⋮⋮ ترتیب را تغییر دهید):</Label>
             <ColumnsList>
@@ -798,6 +829,32 @@ const Categories: React.FC = () => {
               onChange={(e) => setNewCategoryDescription(e.target.value)}
               placeholder="توضیحات دسته‌بندی (اختیاری)"
             />
+          </FormGroup>
+
+          <FormGroup>
+            <Label>بخش نمایش در صفحه کاربر:</Label>
+            <select
+              value={newCategoryDisplaySection}
+              onChange={(e) => setNewCategoryDisplaySection(e.target.value)}
+              style={{ 
+                width: '100%', 
+                padding: '10px', 
+                fontFamily: 'Yekan Bakh', 
+                border: '1px solid #ddd', 
+                borderRadius: '4px' 
+              }}
+            >
+              <option value="">نمایش نداده نشود</option>
+              <option value="door_rail">درب و ریل (عمومی)</option>
+              <option value="rails">ریل</option>
+              <option value="doors">درب طبقات</option>
+              <option value="accessories">متعلقات</option>
+              <option value="mechanical">مکانیک کاری</option>
+              <option value="installation">نصب و راه‌اندازی</option>
+            </select>
+            <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
+              💡 تعیین کنید این دسته‌بندی در کدام بخش صفحه کاربر نمایش داده شود
+            </div>
           </FormGroup>
 
           <FormGroup>

@@ -30,6 +30,10 @@ export class DynamicCategoryService {
     return this.categoryRepository.findOne({ where: { name } });
   }
 
+  async findCategoryByDisplaySection(section: string): Promise<Category | null> {
+    return this.categoryRepository.findOne({ where: { displaySection: section } });
+  }
+
   async createCategory(categoryData: Partial<Category>): Promise<Category> {
     const category = this.categoryRepository.create(categoryData);
     return this.categoryRepository.save(category);
@@ -162,5 +166,9 @@ export class DynamicCategoryService {
 
   async deleteRow(rowId: number): Promise<void> {
     await this.rowRepository.delete(rowId);
+  }
+
+  async deleteAllRowsByCategory(categoryId: number): Promise<void> {
+    await this.rowRepository.delete({ categoryId });
   }
 }

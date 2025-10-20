@@ -134,4 +134,12 @@ export class DynamicCategoryController {
     await this.categoryService.deleteRow(rowId);
     return { message: 'Row deleted successfully' };
   }
+
+  @Delete(':categoryId/rows')
+  async deleteAllRows(
+    @Param('categoryId') categoryId: number,
+  ) {
+    await this.categoryService.deleteAllRowsByCategory(categoryId);
+    return { message: 'All rows deleted successfully' };
+  }
 }

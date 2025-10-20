@@ -32,6 +32,7 @@ let FormulaEvaluatorService = FormulaEvaluatorService_1 = class FormulaEvaluator
     }
     async evaluateAll(inputs) {
         const errors = [];
+        this.logger.warn('⚠️  WARNING: evaluateAll is deprecated. Please use the new formula system through admin panel.');
         try {
             this.logger.log('Starting formula evaluation...');
             this.logger.debug(`Inputs: ${JSON.stringify(inputs)}`);
@@ -87,23 +88,18 @@ let FormulaEvaluatorService = FormulaEvaluatorService_1 = class FormulaEvaluator
             for (let i = 0; i < sortedFormulas.length; i++) {
                 const formula = sortedFormulas[i];
                 try {
-                    this.logger.debug(`[${i + 1}/${sortedFormulas.length}] Evaluating: ${formula.name} (${formula.cell})`);
+                    this.logger.debug(`[${i + 1}/${sortedFormulas.length}] Evaluating: ${formula.name}`);
                     const result = this.evaluateFormula(formula, context, lookupTablesMap);
-                    if (formula.outputs) {
-                        context.set(formula.outputs, result);
-                        this.logger.debug(`  → Stored as "${formula.outputs}": ${result}`);
+                    context.set(formula.name, result);
+                    this.logger.debug(`  → Stored as "${formula.name}": ${result}`);
+                    if (formula.targetSection === 'building_info') {
+                        buildingInfo[formula.targetField || formula.name] = result;
                     }
-                    if (formula.cell) {
-                        context.set(formula.cell, result);
-                    }
-                    if (formula.category === 'building_info') {
-                        buildingInfo[formula.outputs || formula.name] = result;
-                    }
-                    else if (formula.part && formula.field) {
-                        if (!parts[formula.part]) {
-                            parts[formula.part] = {};
+                    else if (formula.targetField) {
+                        if (!parts[formula.targetSection]) {
+                            parts[formula.targetSection] = {};
                         }
-                        parts[formula.part][formula.field] = result;
+                        parts[formula.targetSection][formula.targetField] = result;
                     }
                 }
                 catch (error) {
@@ -143,79 +139,11 @@ let FormulaEvaluatorService = FormulaEvaluatorService_1 = class FormulaEvaluator
             return this.formulaParser.parseAndEvaluate(formula.formula, context, lookupTables);
         }
         catch (error) {
-            throw new Error(`${error.message} (cell: ${formula.cell})`);
+            throw new Error(`${error.message} (formula: ${formula.name})`);
         }
     }
     resolveDependencies(formulas) {
-        const graph = new Map();
-        const formulaMap = new Map();
-        for (const formula of formulas) {
-            const outputKey = formula.outputs || formula.cell || formula.name;
-            formulaMap.set(outputKey, formula);
-            graph.set(outputKey, new Set());
-        }
-        for (const formula of formulas) {
-            const outputKey = formula.outputs || formula.cell || formula.name;
-            const dependencies = new Set();
-            if (formula.inputs && Array.isArray(formula.inputs)) {
-                for (const input of formula.inputs) {
-                    for (const [key] of formulaMap) {
-                        const otherFormula = formulaMap.get(key);
-                        if (otherFormula &&
-                            (otherFormula.cell === input || otherFormula.outputs === input)) {
-                            dependencies.add(key);
-                        }
-                    }
-                }
-            }
-            const cellRefs = this.formulaParser.extractCellReferences(formula.formula);
-            for (const cellRef of cellRefs) {
-                for (const [key] of formulaMap) {
-                    const otherFormula = formulaMap.get(key);
-                    if (otherFormula && otherFormula.cell === cellRef) {
-                        dependencies.add(key);
-                    }
-                }
-            }
-            graph.set(outputKey, dependencies);
-        }
-        const sorted = [];
-        const inDegree = new Map();
-        for (const [node] of graph) {
-            inDegree.set(node, 0);
-        }
-        for (const [, dependencies] of graph) {
-            for (const dep of dependencies) {
-                inDegree.set(dep, (inDegree.get(dep) || 0) + 1);
-            }
-        }
-        const queue = [];
-        for (const [node, degree] of inDegree) {
-            if (degree === 0) {
-                queue.push(node);
-            }
-        }
-        while (queue.length > 0) {
-            const node = queue.shift();
-            const formula = formulaMap.get(node);
-            if (formula) {
-                sorted.push(formula);
-            }
-            const dependencies = graph.get(node) || new Set();
-            for (const dep of dependencies) {
-                const newDegree = (inDegree.get(dep) || 0) - 1;
-                inDegree.set(dep, newDegree);
-                if (newDegree === 0) {
-                    queue.push(dep);
-                }
-            }
-        }
-        if (sorted.length < formulas.length) {
-            this.logger.warn(`Circular dependency detected or unresolved dependencies. Sorted ${sorted.length}/${formulas.length} formulas`);
-            const remaining = formulas.filter((f) => !sorted.includes(f));
-            sorted.push(...remaining);
-        }
-        return sorted;
+        return formulas.sort((a, b) => a.priority - b.priority);
     }
     calculateTotals(parts) {
         let totalQuantity = 0;
