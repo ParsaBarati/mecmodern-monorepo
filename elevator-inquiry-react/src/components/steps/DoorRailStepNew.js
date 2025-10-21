@@ -56,6 +56,24 @@ const CheckboxInput = styled.input`
   transform: scale(1.2);
 `;
 
+const PriceInput = styled.input`
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e1e5e9;
+  border-radius: 8px;
+  font-family: 'Yekan Bakh', sans-serif;
+  font-size: 0.95rem;
+  background: #f8f9fa;
+  color: #495057;
+  cursor: not-allowed;
+  text-align: right;
+  direction: rtl;
+  
+  &:focus {
+    outline: none;
+  }
+`;
+
 const DoorRailStepNew = ({ formData, updateFormData }) => {
   const [doorType, setDoorType] = useState(formData.doorType || '');
   const [rails, setRails] = useState([]);
@@ -67,6 +85,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   const [doors, setDoors] = useState([]);
   const [availableDoorModels, setAvailableDoorModels] = useState([]);
   const [availableDoorCompanies, setAvailableDoorCompanies] = useState([]);
+  const [selectedDoor, setSelectedDoor] = useState(null);
 
   // Fetch rails from category API (by displaySection = rails)
   useEffect(() => {
@@ -85,6 +104,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           // Convert category rows to rails format
           const railsData = response.data.map(row => {
             console.log('Raw rail row data:', row.data); // Debug: show all field names
+            console.log('Available keys:', Object.keys(row.data)); // Debug: show field names
             
             // Get country field (it's a single country per row, not multiple)
             const country = row.data['کشور'] || 
@@ -95,6 +115,29 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                            row.data['کشور سازنده'] ||
                            '';
             
+            // Parse price - could be number or string
+            const priceValue = row.data['قیمت (ریال)'] || 
+                              row.data['قیمت به ازای متر'] || 
+                              row.data['قیمت'] || 
+                              row.data['pricePerMeter'] || 
+                              row.data['price'] || 
+                              0;
+            const parsedPrice = typeof priceValue === 'string' ? parseFloat(priceValue) || 0 : priceValue;
+            
+            console.log('Price value:', priceValue, 'Parsed price:', parsedPrice); // Debug
+            
+            // Get currency - if "قیمت (ریال)" field exists, use ریال as currency
+            let currencyValue = 'ریال'; // Default
+            if (row.data['واحد پول']) {
+              currencyValue = row.data['واحد پول'];
+            } else if (row.data['currency']) {
+              currencyValue = row.data['currency'];
+            } else if (row.data['قیمت (ریال)']) {
+              currencyValue = 'ریال'; // If price field has (ریال) in name, use ریال
+            }
+            
+            console.log('Currency value:', currencyValue, 'Unit:', row.data['واحد']); // Debug
+            
             return {
               id: row.id,
               model: row.data['مدل'] || row.data['model'] || '',
@@ -103,9 +146,10 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
               weightPerMeter: row.data['وزن به ازای متر'] || row.data['weightPerMeter'] || 0,
               heightMm: row.data['ارتفاع'] || row.data['heightMm'] || 0,
               widthMm: row.data['عرض'] || row.data['widthMm'] || 0,
-              pricePerMeter: row.data['قیمت به ازای متر'] || row.data['pricePerMeter'] || 0,
-              currency: row.data['واحد'] || row.data['واحد پول'] || row.data['currency'] || 'IRT',
+              pricePerMeter: parsedPrice,
+              currency: currencyValue,
               stock: row.data['موجودی'] || row.data['stock'] || 0,
+              unit: row.data['واحد'] || '', // Unit of measurement (جفت, عدد, etc.)
             };
           });
           console.log('Loaded rails:', railsData); // Debug log
@@ -137,12 +181,36 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           const doorsData = response.data.map(row => {
             console.log('Raw door row data:', row.data); // Debug: show all field names
             
+            // Parse price - could be number or string
+            const priceValue = row.data['قیمت (ریال)'] || 
+                              row.data['قیمت'] || 
+                              row.data['price'] || 
+                              0;
+            const parsedPrice = typeof priceValue === 'string' ? parseFloat(priceValue) || 0 : priceValue;
+            
+            console.log('Door price value:', priceValue, 'Parsed price:', parsedPrice); // Debug
+            
+            // Get currency - if "قیمت (ریال)" field exists, use ریال as currency
+            let currencyValue = 'ریال'; // Default
+            if (row.data['واحد پول']) {
+              currencyValue = row.data['واحد پول'];
+            } else if (row.data['currency']) {
+              currencyValue = row.data['currency'];
+            } else if (row.data['قیمت (ریال)']) {
+              currencyValue = 'ریال'; // If price field has (ریال) in name, use ریال
+            }
+            
+            console.log('Door currency value:', currencyValue, 'Unit:', row.data['واحد']); // Debug
+            
             return {
               id: row.id,
               dimensions: row.data['ابعاد'] || row.data['dimensions'] || row.data['سایز'] || '',
               model: row.data['مدل'] || row.data['model'] || '',
               company: row.data['شرکت'] || row.data['company'] || row.data['برند'] || '',
               type: row.data['نوع'] || row.data['type'] || '', // auto or semi
+              price: parsedPrice,
+              currency: currencyValue,
+              unit: row.data['واحد'] || '', // Unit of measurement
             };
           });
           console.log('Loaded doors:', doorsData); // Debug log
@@ -206,6 +274,40 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     }
   }, [formData.railModel, formData.railType, rails]);
 
+  // Update rail price when country is selected
+  useEffect(() => {
+    if (formData.railModel && formData.railType && formData.railCountry && rails.length > 0) {
+      // Find the exact rail with this model, type, and country
+      const matchedRail = rails.find(
+        r => r.model === formData.railModel && 
+             r.type === formData.railType && 
+             r.countries.includes(formData.railCountry)
+      );
+      
+      if (matchedRail) {
+        console.log('Matched rail with price:', matchedRail);
+        setSelectedRail(matchedRail);
+        const newPriceFormatted = `${matchedRail.pricePerMeter.toLocaleString('fa-IR')} ${matchedRail.currency}`;
+        // Only update if price has changed
+        if (formData.railPriceFormatted !== newPriceFormatted) {
+          updateFormData({ 
+            railPrice: matchedRail.pricePerMeter,
+            railCurrency: matchedRail.currency,
+            railPriceFormatted: newPriceFormatted
+          });
+        }
+      }
+    } else if (formData.railPrice !== null) {
+      // Clear price if selection is incomplete and price was set
+      updateFormData({ 
+        railPrice: null,
+        railCurrency: null,
+        railPriceFormatted: null
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.railModel, formData.railType, formData.railCountry, rails]);
+
   // Update available door models and companies when door size (auto) changes
   useEffect(() => {
     if (formData.doorAutoSize && doors.length > 0) {
@@ -250,6 +352,73 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     }
   }, [formData.doorSemiSize, doors]);
 
+  // Update door price when auto door model and brand are selected
+  useEffect(() => {
+    if (formData.doorAutoSize && formData.doorAutoModel && formData.doorAutoBrand && doors.length > 0) {
+      // Find the exact door with this size, model, and company
+      const matchedDoor = doors.find(
+        d => d.dimensions === formData.doorAutoSize && 
+             d.model === formData.doorAutoModel && 
+             d.company === formData.doorAutoBrand
+      );
+      
+      if (matchedDoor) {
+        console.log('Matched auto door with price:', matchedDoor);
+        setSelectedDoor(matchedDoor);
+        const newPriceFormatted = `${matchedDoor.price.toLocaleString('fa-IR')} ${matchedDoor.currency}`;
+        // Only update if price has changed
+        if (formData.doorAutoPriceFormatted !== newPriceFormatted) {
+          updateFormData({ 
+            doorAutoPrice: matchedDoor.price,
+            doorAutoCurrency: matchedDoor.currency,
+            doorAutoPriceFormatted: newPriceFormatted
+          });
+        }
+      }
+    } else if (formData.doorAutoPrice !== null) {
+      // Clear price if selection is incomplete and price was set
+      updateFormData({ 
+        doorAutoPrice: null,
+        doorAutoCurrency: null,
+        doorAutoPriceFormatted: null
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.doorAutoSize, formData.doorAutoModel, formData.doorAutoBrand, doors]);
+
+  // Update door price when semi door model and brand are selected
+  useEffect(() => {
+    if (formData.doorSemiSize && formData.doorSemiModel && formData.doorSemiBrand && doors.length > 0) {
+      // Find the exact door with this size, model, and company
+      const matchedDoor = doors.find(
+        d => d.dimensions === formData.doorSemiSize && 
+             d.model === formData.doorSemiModel && 
+             d.company === formData.doorSemiBrand
+      );
+      
+      if (matchedDoor) {
+        console.log('Matched semi door with price:', matchedDoor);
+        const newPriceFormatted = `${matchedDoor.price.toLocaleString('fa-IR')} ${matchedDoor.currency}`;
+        // Only update if price has changed
+        if (formData.doorSemiPriceFormatted !== newPriceFormatted) {
+          updateFormData({ 
+            doorSemiPrice: matchedDoor.price,
+            doorSemiCurrency: matchedDoor.currency,
+            doorSemiPriceFormatted: newPriceFormatted
+          });
+        }
+      }
+    } else if (formData.doorSemiPrice !== null) {
+      // Clear price if selection is incomplete and price was set
+      updateFormData({ 
+        doorSemiPrice: null,
+        doorSemiCurrency: null,
+        doorSemiPriceFormatted: null
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.doorSemiSize, formData.doorSemiModel, formData.doorSemiBrand, doors]);
+
   // Validation rules
   const validationRules = {
     doorType: [
@@ -272,12 +441,6 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
     ],
     doorAutoBrand: [
       createValidationRules.required('شرکت سازنده درب طبقه الزامی است')
-    ],
-    doorAutoColor: [
-      createValidationRules.required('رنگ درب طبقه الزامی است')
-    ],
-    doorAutoHeight: [
-      createValidationRules.required('ارتفاع درب طبقه الزامی است')
     ],
     doorSemiSize: [
       createValidationRules.required('سایز درب طبقه الزامی است')
@@ -323,21 +486,6 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   // Get unique door dimensions
   const doorDimensions = [...new Set(doors.map(d => d.dimensions))].filter(Boolean).sort();
 
-  const doorAutoColors = [
-    'سفید',
-    'مشکی',
-    'نقره‌ای',
-    'برنزی',
-    'طلایی'
-  ];
-
-  const doorAutoHeights = [
-    '2100',
-    '2200',
-    '2300',
-    '2400'
-  ];
-
   const doorAutoDirections = [
     'چپ به راست',
     'راست به چپ',
@@ -347,7 +495,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   const doorAutoLeaves = [
     '1',
     '2',
-    '4'
+    '3'
   ];
 
   return (
@@ -445,6 +593,18 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
               />
             </ProfessionalFormGroup>
           </ProfessionalValidator>
+
+          <ProfessionalFormGroup 
+            label="قیمت ریل (به ازای متر)" 
+            helpText="قیمت به صورت خودکار بر اساس انتخاب شما محاسبه می‌شود"
+          >
+            <PriceInput
+              type="text"
+              value={formData.railPriceFormatted || 'قیمت پس از انتخاب ریل نمایش داده می‌شود'}
+              disabled
+              readOnly
+            />
+          </ProfessionalFormGroup>
         </FormGrid>
       </ProfessionalCard>
 
@@ -512,41 +672,17 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             </ProfessionalValidator>
 
-            <ProfessionalValidator 
-              rules={validationRules.doorAutoColor}
-                value={formData.doorAutoColor}
+            <ProfessionalFormGroup 
+              label="قیمت درب طبقه" 
+              helpText="قیمت به صورت خودکار بر اساس انتخاب شما محاسبه می‌شود"
             >
-              <ProfessionalFormGroup 
-                label="رنگ درب طبقه (نوع لت)" 
-                required
-                helpText="رنگ و نوع لت درب طبقه"
-              >
-                <ProfessionalSelect
-                  value={formData.doorAutoColor || ''}
-                  onChange={(value) => handleInputChange('doorAutoColor', value)}
-                  placeholder="انتخاب کنید"
-                  options={doorAutoColors.map(color => ({ value: color, label: color }))}
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
-
-            <ProfessionalValidator 
-              rules={validationRules.doorAutoHeight}
-                value={formData.doorAutoHeight}
-            >
-              <ProfessionalFormGroup 
-                label="ارتفاع درب طبقه" 
-                required
-                helpText="ارتفاع درب طبقه به میلی‌متر"
-              >
-                <ProfessionalSelect
-                  value={formData.doorAutoHeight || ''}
-                  onChange={(value) => handleInputChange('doorAutoHeight', value)}
-                  placeholder="انتخاب کنید"
-                  options={doorAutoHeights.map(height => ({ value: height, label: `${height}mm` }))}
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
+              <PriceInput
+                type="text"
+                value={formData.doorAutoPriceFormatted || 'قیمت پس از انتخاب درب نمایش داده می‌شود'}
+                disabled
+                readOnly
+              />
+            </ProfessionalFormGroup>
 
             <ProfessionalFormGroup 
               label="جهت درب طبقه" 
@@ -640,6 +776,18 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
+
+            <ProfessionalFormGroup 
+              label="قیمت درب طبقه" 
+              helpText="قیمت به صورت خودکار بر اساس انتخاب شما محاسبه می‌شود"
+            >
+              <PriceInput
+                type="text"
+                value={formData.doorSemiPriceFormatted || 'قیمت پس از انتخاب درب نمایش داده می‌شود'}
+                disabled
+                readOnly
+              />
+            </ProfessionalFormGroup>
 
             <ProfessionalFormGroup 
               label="جهت درب طبقه" 

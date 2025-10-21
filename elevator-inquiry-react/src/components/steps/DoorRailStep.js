@@ -142,21 +142,6 @@ const DoorRailStep = ({ formData, updateFormData }) => {
     'Mitsubishi'
   ];
 
-  const doorAutoColors = [
-    'سفید',
-    'مشکی',
-    'نقره‌ای',
-    'برنزی',
-    'طلایی'
-  ];
-
-  const doorAutoHeights = [
-    '2100',
-    '2200',
-    '2300',
-    '2400'
-  ];
-
   const doorAutoDirections = [
     'چپ به راست',
     'راست به چپ',
@@ -166,7 +151,7 @@ const DoorRailStep = ({ formData, updateFormData }) => {
   const doorAutoLeaves = [
     '1',
     '2',
-    '4'
+    '3'
   ];
 
   return (
@@ -266,34 +251,6 @@ const DoorRailStep = ({ formData, updateFormData }) => {
                 <option value="">انتخاب کنید</option>
                 {doorAutoBrands.map(brand => (
                   <option key={brand} value={brand}>{brand}</option>
-                ))}
-              </Select>
-            </FormGroup>
-
-            <FormGroup>
-              <Label>رنگ درب *</Label>
-              <Select
-                value={formData.doorAutoColor}
-                onChange={(e) => handleInputChange('doorAutoColor', e.target.value)}
-                required
-              >
-                <option value="">انتخاب کنید</option>
-                {doorAutoColors.map(color => (
-                  <option key={color} value={color}>{color}</option>
-                ))}
-              </Select>
-            </FormGroup>
-
-            <FormGroup>
-              <Label>ارتفاع درب *</Label>
-              <Select
-                value={formData.doorAutoHeight}
-                onChange={(e) => handleInputChange('doorAutoHeight', e.target.value)}
-                required
-              >
-                <option value="">انتخاب کنید</option>
-                {doorAutoHeights.map(height => (
-                  <option key={height} value={height}>{height}mm</option>
                 ))}
               </Select>
             </FormGroup>

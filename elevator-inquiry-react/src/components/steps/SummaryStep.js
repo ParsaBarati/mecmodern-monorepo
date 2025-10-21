@@ -174,27 +174,31 @@ const SummaryStep = ({ formData, onSubmit }) => {
                 ? (formData.doorType === 'auto' ? 'اتومات' : 'نیمه اتومات')
                 : null
             )}
+            {renderItem('مدل ریل', formData.railModel)}
             {renderItem('نوع ریل', formData.railType)}
-            {renderItem('رنج ریل', formData.railRange)}
-            {renderItem('برند ریل', formData.railBrand)}
+            {renderItem('کشور سازنده ریل', formData.railCountry)}
+            {renderItem('قیمت ریل (به ازای متر)', formData.railPriceFormatted)}
           </div>
           <div>
             {/* Door Auto Details */}
             {formData.doorType === 'auto' && (
               <>
-                {renderItem('سایز درب اتومات', formData.doorAutoSize)}
-                {renderItem('برند درب اتومات', formData.doorAutoBrand)}
-                {renderItem('رنگ درب اتومات', formData.doorAutoColor)}
-                {renderItem('ارتفاع درب اتومات', formData.doorAutoHeight)}
+                {renderItem('ابعاد درب اتومات', formData.doorAutoSize)}
+                {renderItem('مدل درب اتومات', formData.doorAutoModel)}
+                {renderItem('شرکت سازنده', formData.doorAutoBrand)}
+                {renderItem('قیمت درب طبقه', formData.doorAutoPriceFormatted)}
                 {renderItem('جهت درب اتومات', formData.doorAutoDirection)}
-                {renderItem('تعداد لنگه درب اتومات', formData.doorAutoLeaves)}
+                {renderItem('تعداد لت درب اتومات', formData.doorAutoLeaves)}
               </>
             )}
             {/* Door Semi Details */}
             {formData.doorType === 'semi' && (
               <>
-                {renderItem('برند درب نیمه اتومات', formData.doorSemiBrand)}
-                {renderItem('سایز درب نیمه اتومات', formData.doorSemiSize)}
+                {renderItem('ابعاد درب نیمه اتومات', formData.doorSemiSize)}
+                {renderItem('مدل درب نیمه اتومات', formData.doorSemiModel)}
+                {renderItem('شرکت سازنده', formData.doorSemiBrand)}
+                {renderItem('قیمت درب طبقه', formData.doorSemiPriceFormatted)}
+                {renderItem('جهت درب نیمه اتومات', formData.doorSemiDirection)}
               </>
             )}
           </div>

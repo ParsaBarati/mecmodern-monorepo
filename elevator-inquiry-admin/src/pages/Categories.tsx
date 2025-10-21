@@ -721,6 +721,8 @@ const Categories: React.FC = () => {
                 <option value="accessories">متعلقات</option>
                 <option value="mechanical">مکانیک کاری</option>
                 <option value="installation">نصب و راه‌اندازی</option>
+                <option value="bicycle_cables">سیم بکسل</option>
+                <option value="cabin_doors">درب کابین</option>
               </select>
               <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
                 💡 تعیین کنید این دسته‌بندی در کدام بخش صفحه کاربر نمایش داده شود
@@ -851,6 +853,8 @@ const Categories: React.FC = () => {
               <option value="accessories">متعلقات</option>
               <option value="mechanical">مکانیک کاری</option>
               <option value="installation">نصب و راه‌اندازی</option>
+              <option value="bicycle_cables">سیم بکسل</option>
+              <option value="cabin_doors">درب کابین</option>
             </select>
             <div style={{ fontSize: '0.75rem', color: '#999', marginTop: '5px' }}>
               💡 تعیین کنید این دسته‌بندی در کدام بخش صفحه کاربر نمایش داده شود
