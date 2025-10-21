@@ -1,0 +1,48 @@
+name: Deploy to Production Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to Server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            echo "🚀 Starting deployment..."
+            
+            # Navigate to deployment directory
+            cd /home/swaggerlexaplus
+            
+            # Clone or pull repository
+            if [ -d "mecmodern-monorepo" ]; then
+              echo "📦 Updating existing repository..."
+              cd mecmodern-monorepo
+              git fetch --all
+              git reset --hard origin/main
+              git pull origin main
+            else
+              echo "📦 Cloning repository..."
+              git clone https://github.com/${{ github.repository }}.git mecmodern-monorepo
+              cd mecmodern-monorepo
+            fi
+            
+            # Make deploy script executable and run it
+            chmod +x deploy-setup.sh
+            ./deploy-setup.sh
+            
+            echo "✅ Deployment completed!"
+
