@@ -1,0 +1,212 @@
+﻿[
+    {
+        "id":  1,
+        "name":  "موتور",
+        "description":  "موتورهای آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "برند",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "نوع",
+                            "type":  "select",
+                            "options":  "گیربکس،گیرلس"
+                        },
+                        {
+                            "name":  "کشور",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "نسبت های مجاز",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "توان (کیلووات)",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "سرعت",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "ظرفیت نفر ",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "ظرفیت وزن (کیلوگرم)",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "جریان خروجی",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        },
+                        {
+                            "name":  "موجودی",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "mechanical",
+        "createdAt":  "2025-10-20T11:00:53.000Z",
+        "updatedAt":  "2025-10-20T11:00:53.000Z"
+    },
+    {
+        "id":  6,
+        "name":  "درب کابین",
+        "description":  "درب کابین آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "نام",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "cabin_doors",
+        "createdAt":  "2025-10-21T06:57:43.849Z",
+        "updatedAt":  "2025-10-21T07:07:11.305Z"
+    },
+    {
+        "id":  7,
+        "name":  "روکش استیل درب کابین",
+        "description":  "روکش استیل درب کابین آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "نام",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  null,
+        "createdAt":  "2025-10-21T07:22:21.293Z",
+        "updatedAt":  "2025-10-21T07:22:21.293Z"
+    },
+    {
+        "id":  8,
+        "name":  "روکش استیل درب طبقه",
+        "description":  "روکش استیل درب طبقه آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "نام",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  null,
+        "createdAt":  "2025-10-21T07:22:57.835Z",
+        "updatedAt":  "2025-10-21T07:22:57.835Z"
+    },
+    {
+        "id":  2,
+        "name":  "ریل",
+        "description":  "ریل آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "مدل",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "نوع",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "کشور",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "واحد",
+                            "type":  "select",
+                            "options":  "جفت،تک"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "rails",
+        "createdAt":  "2025-10-20T11:03:20.754Z",
+        "updatedAt":  "2025-10-20T11:56:27.211Z"
+    },
+    {
+        "id":  3,
+        "name":  "درب طبقات",
+        "description":  "درب طبقات آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "ابعاد",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "مدل",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "شرکت",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "doors",
+        "createdAt":  "2025-10-20T11:18:23.698Z",
+        "updatedAt":  "2025-10-20T11:56:31.743Z"
+    },
+    {
+        "id":  4,
+        "name":  "متعلقات نصب",
+        "description":  "متعلقات نصب آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "نام",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "accessories",
+        "createdAt":  "2025-10-20T12:01:11.242Z",
+        "updatedAt":  "2025-10-20T12:01:11.242Z"
+    },
+    {
+        "id":  5,
+        "name":  "سیم بکسل",
+        "description":  "سیم بکسل آسانسور",
+        "isActive":  true,
+        "columns":  [
+                        {
+                            "name":  "نام",
+                            "type":  "string"
+                        },
+                        {
+                            "name":  "قیمت (ریال)",
+                            "type":  "number"
+                        }
+                    ],
+        "displaySection":  "bicycle_cables",
+        "createdAt":  "2025-10-21T06:14:46.358Z",
+        "updatedAt":  "2025-10-21T06:52:01.097Z"
+    }
+]

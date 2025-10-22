@@ -493,7 +493,6 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   ];
 
   const doorAutoLeaves = [
-    '1',
     '2',
     '3'
   ];

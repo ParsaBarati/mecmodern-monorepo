@@ -35,9 +35,8 @@ export class PublicService {
   ) {}
 
   async getCatalog() {
-    // Get motors from both sources: legacy motors table and dynamic category
-    const [legacyMotors, sheaves, ropes, liners, switches, drives] = await Promise.all([
-      this.motorRepository.find({ where: { isActive: true } }),
+    // Get other catalog items (not motors - motors come from dynamic category only)
+    const [sheaves, ropes, liners, switches, drives] = await Promise.all([
       this.sheaveRepository.find({ where: { isActive: true } }),
       this.ropeRepository.find({ where: { isActive: true } }),
       this.linerRepository.find({ where: { isActive: true } }),
@@ -45,19 +44,21 @@ export class PublicService {
       this.driveRepository.find({ where: { isActive: true } }),
     ]);
 
-    // Get motors from dynamic category system
+    // Get motors ONLY from dynamic category system (صفحه ادمین)
     const motorCategory = await this.categoryRepository.findOne({ 
-      where: { name: 'موتورها' } 
+      where: { name: 'موتور' } 
     });
     
-    let dynamicMotors: any[] = [];
+    let motors: any[] = [];
     if (motorCategory) {
       const motorRows = await this.categoryRowRepository.find({
         where: { categoryId: motorCategory.id }
       });
       
+      console.log(`📊 Loading motors from admin category: ${motorRows.length} motors found`);
+      
       // Convert category rows to motor format
-      dynamicMotors = motorRows.map(row => {
+      motors = motorRows.map(row => {
         const data = row.data;
         
         // تبدیل مقدار system از فارسی به انگلیسی
@@ -68,19 +69,22 @@ export class PublicService {
           systemValue = 'gearless';
         }
         
+        // Extract capacity person
+        const capacityPersonValue = parseInt(data['ظرفیت نفر'] || data['ظرفیت نفر '] || data['capacityPerson'] || data['capacity']) || null;
+        
         return {
           id: row.id,
           brand: data['برند'] || data['brand'],
           model: data['مدل'] || data['model'],
           system: systemValue,
           country: data['کشور'] || data['country'],
-          capacityPerson: parseInt(data['ظرفیت نفر'] || data['capacityPerson'] || data['capacity']) || null,
+          capacityPerson: capacityPersonValue,
           ratioAllowed: data['نسبت‌های مجاز'] || data['ratioAllowed'],
           speed: parseFloat(data['سرعت '] || data['سرعت'] || data['speed']) || null,
           speedMin: parseFloat(data['حداقل سرعت'] || data['speedMin'] || data['سرعت '] || data['سرعت']) || 0,
           speedMax: parseFloat(data['حداکثر سرعت'] || data['speedMax'] || data['سرعت '] || data['سرعت']) || 0,
-          ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
-          ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
+          ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin'] || data['ظرفیت وزن'] || data['ظرفیت وزن '] || data['ظرفیت وزن (کیلوگرم)']) || 0,
+          ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax'] || data['ظرفیت وزن'] || data['ظرفیت وزن '] || data['ظرفیت وزن (کیلوگرم)']) || 0,
           totalRiseMin: parseInt(data['حداقل ارتفاع کل'] || data['totalRiseMin']) || 0,
           totalRiseMax: parseInt(data['حداکثر ارتفاع کل'] || data['totalRiseMax']) || 0,
           sheaveDiaMinMm: parseInt(data['حداقل قطر قرقره'] || data['sheaveDiaMinMm']) || 0,
@@ -89,20 +93,21 @@ export class PublicService {
           ropeCountMax: parseInt(data['حداکثر تعداد طناب'] || data['ropeCountMax']) || 0,
           driveCompat: data['سازگاری با درایو'] || data['driveCompat'],
           powerKw: parseFloat(data['توان (کیلووات)'] || data['توان (کیلووات) '] || data['powerKw']) || 0,
-          price: parseInt(data['قیمت'] || data['قیمت '] || data['price']) || 0,
-          currency: data['واحد پول'] || data['واحد پول '] || data['currency'] || 'IRT',
+          price: parseInt(data['قیمت'] || data['قیمت '] || data['قیمت (ریال)']) || 0,
+          currency: data['واحد پول'] || data['واحد پول '] || data['currency'] || 'ریال',
           stock: parseInt(data['موجودی'] || data['موجودی '] || data['stock']) || 0,
           notes: data['یادداشت'] || data['notes'] || '',
           isActive: true,
         };
       });
+      
+      console.log(`✅ Motors loaded from admin category. Total: ${motors.length}`);
+    } else {
+      console.warn('⚠️ Category "موتورها" not found in database!');
     }
 
-    // Combine both sources
-    const allMotors = [...legacyMotors, ...dynamicMotors];
-
     return {
-      motors: allMotors,
+      motors: motors,
       sheaves,
       ropes,
       liners,

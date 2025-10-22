@@ -107,12 +107,46 @@ const TotalCostValue = styled.div`
 `;
 
 const SummaryStep = ({ formData, onSubmit }) => {
+  // Calculate door price based on number of leaves
+  const calculateDoorPrice = () => {
+    if (formData.doorType === 'auto' && formData.doorAutoPrice && formData.doorAutoLeaves) {
+      const leavesCount = parseInt(formData.doorAutoLeaves) || 1;
+      return formData.doorAutoPrice * leavesCount;
+    } else if (formData.doorType === 'semi' && formData.doorSemiPrice) {
+      return formData.doorSemiPrice;
+    }
+    return 0;
+  };
+
+  // Get formatted door price
+  const getFormattedDoorPrice = () => {
+    const totalDoorPrice = calculateDoorPrice();
+    if (totalDoorPrice > 0) {
+      const currency = formData.doorType === 'auto' ? formData.doorAutoCurrency : formData.doorSemiCurrency;
+      return `${totalDoorPrice.toLocaleString('fa-IR')} ${currency || 'ریال'}`;
+    }
+    return null;
+  };
+
   const calculateTotalCost = () => {
     let total = 0;
+    
+    // Add rail cost (per meter price - actual total depends on building height)
+    if (formData.railPrice) {
+      total += formData.railPrice;
+    }
+    
+    // Add door cost (based on number of leaves)
+    total += calculateDoorPrice();
     
     // Add accessories cost
     if (formData.accessories && formData.accessoryType === 'with') {
       total += formData.accessories.reduce((sum, accessory) => sum + accessory.totalPrice, 0);
+    }
+    
+    // Add calculated parts cost if available
+    if (formData.calculatedParts && formData.calculatedParts.totals && formData.calculatedParts.totals.totalPrice) {
+      total += formData.calculatedParts.totals.totalPrice;
     }
     
     return total;
@@ -186,9 +220,10 @@ const SummaryStep = ({ formData, onSubmit }) => {
                 {renderItem('ابعاد درب اتومات', formData.doorAutoSize)}
                 {renderItem('مدل درب اتومات', formData.doorAutoModel)}
                 {renderItem('شرکت سازنده', formData.doorAutoBrand)}
-                {renderItem('قیمت درب طبقه', formData.doorAutoPriceFormatted)}
-                {renderItem('جهت درب اتومات', formData.doorAutoDirection)}
                 {renderItem('تعداد لت درب اتومات', formData.doorAutoLeaves)}
+                {renderItem('قیمت واحد درب طبقه', formData.doorAutoPriceFormatted)}
+                {renderItem('قیمت کل درب طبقه (براساس تعداد لت)', getFormattedDoorPrice())}
+                {renderItem('جهت درب اتومات', formData.doorAutoDirection)}
               </>
             )}
             {/* Door Semi Details */}
@@ -312,13 +347,11 @@ const SummaryStep = ({ formData, onSubmit }) => {
         </PartsSection>
       )}
 
-      {/* Total Cost Section - Only show if there's a cost */}
-      {totalCost > 0 && (
+      {/* Total Cost Section */}
       <TotalCost>
-        <TotalCostTitle>هزینه کل تخمینی</TotalCostTitle>
-        <TotalCostValue>{formatPrice(totalCost)}</TotalCostValue>
+        <TotalCostTitle>جمع کل قیمت‌ها</TotalCostTitle>
+        <TotalCostValue>{totalCost > 0 ? formatPrice(totalCost) : '0 ریال'}</TotalCostValue>
       </TotalCost>
-      )}
 
       {/* Submit Section */}
       <Section>

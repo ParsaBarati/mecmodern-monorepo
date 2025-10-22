@@ -113,8 +113,8 @@ const ValidationDetails = styled.ul`
 const ALL_STEPS = [
   { id: 1, title: 'انتخاب نوع درخواست', component: BasicInfoStep, required: true },
   { id: 2, title: 'درب و ریل', component: DoorRailStepNew, requiredFor: ['door_rail'] },
-  { id: 3, title: 'متعلقات', component: AccessoriesTableStep, requiredFor: ['installation'] },
-  { id: 4, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
+  { id: 3, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
+  { id: 4, title: 'متعلقات', component: AccessoriesTableStep, requiredFor: ['installation'] },
   { id: 5, title: 'نصب و راه‌اندازی', component: InstallationStep, requiredFor: ['installation'] },
   { id: 6, title: 'خلاصه و ارسال', component: SummaryStep, required: true }
 ];

@@ -47,8 +47,7 @@ let PublicService = class PublicService {
         this.categoryRowRepository = categoryRowRepository;
     }
     async getCatalog() {
-        const [legacyMotors, sheaves, ropes, liners, switches, drives] = await Promise.all([
-            this.motorRepository.find({ where: { isActive: true } }),
+        const [sheaves, ropes, liners, switches, drives] = await Promise.all([
             this.sheaveRepository.find({ where: { isActive: true } }),
             this.ropeRepository.find({ where: { isActive: true } }),
             this.linerRepository.find({ where: { isActive: true } }),
@@ -56,14 +55,15 @@ let PublicService = class PublicService {
             this.driveRepository.find({ where: { isActive: true } }),
         ]);
         const motorCategory = await this.categoryRepository.findOne({
-            where: { name: 'موتورها' }
+            where: { name: 'موتور' }
         });
-        let dynamicMotors = [];
+        let motors = [];
         if (motorCategory) {
             const motorRows = await this.categoryRowRepository.find({
                 where: { categoryId: motorCategory.id }
             });
-            dynamicMotors = motorRows.map(row => {
+            console.log(`📊 Loading motors from admin category: ${motorRows.length} motors found`);
+            motors = motorRows.map(row => {
                 const data = row.data;
                 let systemValue = data['سیستم'] || data['نوع'] || data['system'] || '';
                 if (systemValue === 'گیربکس' || systemValue.toLowerCase().includes('gear') && !systemValue.toLowerCase().includes('gearless')) {
@@ -72,19 +72,20 @@ let PublicService = class PublicService {
                 else if (systemValue === 'گیرلس' || systemValue.toLowerCase().includes('gearless')) {
                     systemValue = 'gearless';
                 }
+                const capacityPersonValue = parseInt(data['ظرفیت نفر'] || data['ظرفیت نفر '] || data['capacityPerson'] || data['capacity']) || null;
                 return {
                     id: row.id,
                     brand: data['برند'] || data['brand'],
                     model: data['مدل'] || data['model'],
                     system: systemValue,
                     country: data['کشور'] || data['country'],
-                    capacityPerson: parseInt(data['ظرفیت نفر'] || data['capacityPerson'] || data['capacity']) || null,
+                    capacityPerson: capacityPersonValue,
                     ratioAllowed: data['نسبت‌های مجاز'] || data['ratioAllowed'],
                     speed: parseFloat(data['سرعت '] || data['سرعت'] || data['speed']) || null,
                     speedMin: parseFloat(data['حداقل سرعت'] || data['speedMin'] || data['سرعت '] || data['سرعت']) || 0,
                     speedMax: parseFloat(data['حداکثر سرعت'] || data['speedMax'] || data['سرعت '] || data['سرعت']) || 0,
-                    ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
-                    ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax'] || data['ظرفیت وزن'] || data['ظرفیت وزن ']) || 0,
+                    ratedLoadMin: parseInt(data['حداقل بار نامی'] || data['ratedLoadMin'] || data['ظرفیت وزن'] || data['ظرفیت وزن '] || data['ظرفیت وزن (کیلوگرم)']) || 0,
+                    ratedLoadMax: parseInt(data['حداکثر بار نامی'] || data['ratedLoadMax'] || data['ظرفیت وزن'] || data['ظرفیت وزن '] || data['ظرفیت وزن (کیلوگرم)']) || 0,
                     totalRiseMin: parseInt(data['حداقل ارتفاع کل'] || data['totalRiseMin']) || 0,
                     totalRiseMax: parseInt(data['حداکثر ارتفاع کل'] || data['totalRiseMax']) || 0,
                     sheaveDiaMinMm: parseInt(data['حداقل قطر قرقره'] || data['sheaveDiaMinMm']) || 0,
@@ -93,17 +94,20 @@ let PublicService = class PublicService {
                     ropeCountMax: parseInt(data['حداکثر تعداد طناب'] || data['ropeCountMax']) || 0,
                     driveCompat: data['سازگاری با درایو'] || data['driveCompat'],
                     powerKw: parseFloat(data['توان (کیلووات)'] || data['توان (کیلووات) '] || data['powerKw']) || 0,
-                    price: parseInt(data['قیمت'] || data['قیمت '] || data['price']) || 0,
-                    currency: data['واحد پول'] || data['واحد پول '] || data['currency'] || 'IRT',
+                    price: parseInt(data['قیمت'] || data['قیمت '] || data['قیمت (ریال)']) || 0,
+                    currency: data['واحد پول'] || data['واحد پول '] || data['currency'] || 'ریال',
                     stock: parseInt(data['موجودی'] || data['موجودی '] || data['stock']) || 0,
                     notes: data['یادداشت'] || data['notes'] || '',
                     isActive: true,
                 };
             });
+            console.log(`✅ Motors loaded from admin category. Total: ${motors.length}`);
         }
-        const allMotors = [...legacyMotors, ...dynamicMotors];
+        else {
+            console.warn('⚠️ Category "موتورها" not found in database!');
+        }
         return {
-            motors: allMotors,
+            motors: motors,
             sheaves,
             ropes,
             liners,

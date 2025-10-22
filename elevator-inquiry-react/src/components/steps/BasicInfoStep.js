@@ -301,15 +301,15 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
                 <ProfessionalSelect
                   options={[
                     { value: '', label: 'انتخاب کنید...' },
-                    { value: '4', label: '4 نفر (320 کیلوگرم)' },
-                    { value: '5', label: '5 نفر (400 کیلوگرم)' },
-                    { value: '6', label: '6 نفر (450 کیلوگرم)' },
-                    { value: '8', label: '8 نفر (630 کیلوگرم)' },
-                    { value: '10', label: '10 نفر (800 کیلوگرم)' },
-                    { value: '12', label: '12 نفر (1000 کیلوگرم)' },
-                    { value: '15', label: '15 نفر (1150 کیلوگرم)' },
-                    { value: '16', label: '16 نفر (1275 کیلوگرم)' },
-                    { value: '20', label: '20 نفر (1600 کیلوگرم)' }
+                    { value: '4', label: '4 نفر' },
+                    { value: '5', label: '5 نفر' },
+                    { value: '6', label: '6 نفر' },
+                    { value: '8', label: '8 نفر' },
+                    { value: '10', label: '10 نفر' },
+                    { value: '12', label: '12 نفر' },
+                    { value: '15', label: '15 نفر' },
+                    { value: '16', label: '16 نفر' },
+                    { value: '20', label: '20 نفر' }
                   ]}
                   value={formData.capacity?.toString() || ''}
                   onChange={(value) => updateFormData({ capacity: parseInt(value) || 0 })}
