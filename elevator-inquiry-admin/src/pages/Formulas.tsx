@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
   Box,
   Paper,
@@ -30,7 +30,7 @@ import {
   AccordionDetails,
   Divider,
   FormHelperText,
-} from '@mui/material';
+} from "@mui/material";
 import {
   Add as AddIcon,
   Edit as EditIcon,
@@ -38,8 +38,8 @@ import {
   Functions as FunctionsIcon,
   ExpandMore as ExpandMoreIcon,
   DeleteForever as DeleteForeverIcon,
-} from '@mui/icons-material';
-import api from '../services/api';
+} from "@mui/icons-material";
+import api from "../services/api";
 
 interface Formula {
   id?: number;
@@ -48,12 +48,15 @@ interface Formula {
   description: string;
   targetSection: string;
   targetField: string;
-  variableMappings: Record<string, {
-    source: 'userInput' | 'category' | 'calculated';
-    sourceId?: number;
-    sourceField?: string;
-    description?: string;
-  }>;
+  variableMappings: Record<
+    string,
+    {
+      source: "userInput" | "category" | "calculated";
+      sourceId?: number;
+      sourceField?: string;
+      description?: string;
+    }
+  >;
   calculationType: string;
   isActive: boolean;
   priority: number;
@@ -87,8 +90,8 @@ export default function Formulas() {
   const [formulas, setFormulas] = useState<Formula[]>([]);
   const [lookupTables, setLookupTables] = useState<LookupTable[]>([]);
   const [, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   // Metadata
   const [userInputs, setUserInputs] = useState<Variable[]>([]);
@@ -101,13 +104,13 @@ export default function Formulas() {
   const [formulaDialogOpen, setFormulaDialogOpen] = useState(false);
   const [editingFormula, setEditingFormula] = useState<Formula | null>(null);
   const [formulaForm, setFormulaForm] = useState<Formula>({
-    name: '',
-    formula: '',
-    description: '',
-    targetSection: 'accessories',
-    targetField: '',
+    name: "",
+    formula: "",
+    description: "",
+    targetSection: "accessories",
+    targetField: "",
     variableMappings: {},
-    calculationType: 'arithmetic',
+    calculationType: "arithmetic",
     isActive: true,
     priority: 0,
   });
@@ -116,13 +119,15 @@ export default function Formulas() {
   const [lookupDialogOpen, setLookupDialogOpen] = useState(false);
   const [editingLookup, setEditingLookup] = useState<LookupTable | null>(null);
   const [lookupForm, setLookupForm] = useState<LookupTable>({
-    name: '',
-    description: '',
+    name: "",
+    description: "",
     data: {},
-    sourceSheet: '',
-    sourceRange: '',
+    sourceSheet: "",
+    sourceRange: "",
     isActive: true,
   });
+
+  const focusedElementRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     loadMetadata();
@@ -130,37 +135,51 @@ export default function Formulas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
+  useEffect(() => {
+    if (focusedElementRef.current && formulaDialogOpen) {
+      // Use requestAnimationFrame to ensure focus happens after render
+      requestAnimationFrame(() => {
+        if (focusedElementRef.current) {
+          focusedElementRef.current.focus();
+          focusedElementRef.current = null;
+        }
+      });
+    }
+  }, [formulaDialogOpen, formulaForm.variableMappings]);
+
   const loadMetadata = async () => {
     try {
-      const [varsResponse, sectionsResponse, typesResponse] = await Promise.all([
-        api.get('/api/admin/formulas/metadata/variables'),
-        api.get('/api/admin/formulas/metadata/sections'),
-        api.get('/api/admin/formulas/metadata/calculation-types'),
-      ]);
-      
+      const [varsResponse, sectionsResponse, typesResponse] = await Promise.all(
+        [
+          api.get("/api/admin/formulas/metadata/variables"),
+          api.get("/api/admin/formulas/metadata/sections"),
+          api.get("/api/admin/formulas/metadata/calculation-types"),
+        ]
+      );
+
       setUserInputs(varsResponse.data.userInputs || []);
       setCategories(varsResponse.data.categories || []);
       setCalculatedFields(varsResponse.data.calculatedFields || []);
       setTargetSections(sectionsResponse.data || []);
       setCalculationTypes(typesResponse.data || []);
     } catch (err: any) {
-      console.error('Error loading metadata:', err);
+      console.error("Error loading metadata:", err);
     }
   };
 
   const loadData = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       if (tab === 0) {
-        const response = await api.get('/api/admin/formulas');
+        const response = await api.get("/api/admin/formulas");
         setFormulas(response.data);
       } else {
-        const response = await api.get('/api/admin/formulas/lookup-tables/all');
+        const response = await api.get("/api/admin/formulas/lookup-tables/all");
         setLookupTables(response.data);
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در بارگذاری اطلاعات');
+      setError(err.response?.data?.message || "خطا در بارگذاری اطلاعات");
     } finally {
       setLoading(false);
     }
@@ -175,13 +194,13 @@ export default function Formulas() {
     } else {
       setEditingFormula(null);
       setFormulaForm({
-        name: '',
-        formula: '',
-        description: '',
-        targetSection: 'accessories',
-        targetField: '',
+        name: "",
+        formula: "",
+        description: "",
+        targetSection: "accessories",
+        targetField: "",
         variableMappings: {},
-        calculationType: 'arithmetic',
+        calculationType: "arithmetic",
         isActive: true,
         priority: 0,
       });
@@ -195,50 +214,54 @@ export default function Formulas() {
   };
 
   const handleSaveFormula = async () => {
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     try {
       if (editingFormula) {
         await api.put(`/api/admin/formulas/${editingFormula.id}`, formulaForm);
-        setSuccess('فرمول با موفقیت به‌روزرسانی شد');
+        setSuccess("فرمول با موفقیت به‌روزرسانی شد");
       } else {
-        await api.post('/api/admin/formulas', formulaForm);
-        setSuccess('فرمول با موفقیت ایجاد شد');
+        await api.post("/api/admin/formulas", formulaForm);
+        setSuccess("فرمول با موفقیت ایجاد شد");
       }
       handleCloseFormulaDialog();
       loadData();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در ذخیره فرمول');
+      setError(err.response?.data?.message || "خطا در ذخیره فرمول");
     }
   };
 
   const handleDeleteFormula = async (id: number) => {
-    if (!window.confirm('آیا از حذف این فرمول اطمینان دارید؟')) {
+    if (!window.confirm("آیا از حذف این فرمول اطمینان دارید؟")) {
       return;
     }
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     try {
       await api.delete(`/api/admin/formulas/${id}`);
-      setSuccess('فرمول با موفقیت حذف شد');
+      setSuccess("فرمول با موفقیت حذف شد");
       loadData();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در حذف فرمول');
+      setError(err.response?.data?.message || "خطا در حذف فرمول");
     }
   };
 
   const handleDeleteAllFormulas = async () => {
-    if (!window.confirm('آیا از حذف همه فرمول‌ها اطمینان دارید؟ این عملیات قابل بازگشت نیست!')) {
+    if (
+      !window.confirm(
+        "آیا از حذف همه فرمول‌ها اطمینان دارید؟ این عملیات قابل بازگشت نیست!"
+      )
+    ) {
       return;
     }
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     try {
-      const response = await api.delete('/api/admin/formulas');
+      const response = await api.delete("/api/admin/formulas");
       setSuccess(`${response.data.count} فرمول با موفقیت حذف شد`);
       loadData();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در حذف فرمول‌ها');
+      setError(err.response?.data?.message || "خطا در حذف فرمول‌ها");
     }
   };
 
@@ -251,11 +274,11 @@ export default function Formulas() {
     } else {
       setEditingLookup(null);
       setLookupForm({
-        name: '',
-        description: '',
+        name: "",
+        description: "",
         data: {},
-        sourceSheet: '',
-        sourceRange: '',
+        sourceSheet: "",
+        sourceRange: "",
         isActive: true,
       });
     }
@@ -268,53 +291,68 @@ export default function Formulas() {
   };
 
   const handleSaveLookup = async () => {
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     try {
       if (editingLookup) {
-        await api.put(`/api/admin/formulas/lookup-tables/${editingLookup.id}`, lookupForm);
-        setSuccess('جدول جستجو با موفقیت به‌روزرسانی شد');
+        await api.put(
+          `/api/admin/formulas/lookup-tables/${editingLookup.id}`,
+          lookupForm
+        );
+        setSuccess("جدول جستجو با موفقیت به‌روزرسانی شد");
       } else {
-        await api.post('/api/admin/formulas/lookup-tables', lookupForm);
-        setSuccess('جدول جستجو با موفقیت ایجاد شد');
+        await api.post("/api/admin/formulas/lookup-tables", lookupForm);
+        setSuccess("جدول جستجو با موفقیت ایجاد شد");
       }
       handleCloseLookupDialog();
       loadData();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در ذخیره جدول جستجو');
+      setError(err.response?.data?.message || "خطا در ذخیره جدول جستجو");
     }
   };
 
   const handleDeleteLookup = async (id: number) => {
-    if (!window.confirm('آیا از حذف این جدول جستجو اطمینان دارید؟')) {
+    if (!window.confirm("آیا از حذف این جدول جستجو اطمینان دارید؟")) {
       return;
     }
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     try {
       await api.delete(`/api/admin/formulas/lookup-tables/${id}`);
-      setSuccess('جدول جستجو با موفقیت حذف شد');
+      setSuccess("جدول جستجو با موفقیت حذف شد");
       loadData();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'خطا در حذف جدول جستجو');
+      setError(err.response?.data?.message || "خطا در حذف جدول جستجو");
     }
   };
 
   const addVariableMapping = () => {
-    const varName = `variable${Object.keys(formulaForm.variableMappings).length + 1}`;
+    const varName = `variable${
+      Object.keys(formulaForm.variableMappings).length + 1
+    }`;
     setFormulaForm({
       ...formulaForm,
       variableMappings: {
         ...formulaForm.variableMappings,
         [varName]: {
-          source: 'userInput',
-          description: '',
+          source: "userInput",
+          description: "",
         },
       },
     });
   };
 
-  const updateVariableMapping = (oldName: string, newName: string, newMapping: any) => {
+  const updateVariableMapping = (
+    oldName: string,
+    newName: string,
+    newMapping: any,
+    element?: HTMLInputElement | HTMLTextAreaElement // Accept both input and textarea
+  ) => {
+    // Store the input element if provided
+    if (element) {
+      focusedElementRef.current = element;
+    }
+
     const newMappings = { ...formulaForm.variableMappings };
     if (oldName !== newName) {
       delete newMappings[oldName];
@@ -331,8 +369,15 @@ export default function Formulas() {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 3,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <FunctionsIcon sx={{ fontSize: 40 }} />
           <Typography variant="h4">مدیریت فرمول‌ها</Typography>
         </Box>
@@ -348,8 +393,16 @@ export default function Formulas() {
         )}
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+      {success && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          {success}
+        </Alert>
+      )}
 
       <Paper sx={{ mb: 3 }}>
         <Tabs value={tab} onChange={(_e: any, v: number) => setTab(v)}>
@@ -361,7 +414,7 @@ export default function Formulas() {
 
       {tab === 0 && (
         <Paper sx={{ p: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
             <Typography variant="h6">فرمول‌ها ({formulas.length})</Typography>
             <Button
               variant="contained"
@@ -389,19 +442,31 @@ export default function Formulas() {
                   <TableRow key={formula.id}>
                     <TableCell>{formula.name}</TableCell>
                     <TableCell>
-                      <Chip 
-                        label={targetSections.find(s => s.value === formula.targetSection)?.label || formula.targetSection} 
-                        size="small" 
+                      <Chip
+                        label={
+                          targetSections.find(
+                            (s) => s.value === formula.targetSection
+                          )?.label || formula.targetSection
+                        }
+                        size="small"
                       />
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      <code style={{ fontSize: '0.85em' }}>{formula.formula}</code>
+                    <TableCell
+                      sx={{
+                        maxWidth: 300,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      <code style={{ fontSize: "0.85em" }}>
+                        {formula.formula}
+                      </code>
                     </TableCell>
                     <TableCell>{formula.calculationType}</TableCell>
                     <TableCell>
                       <Chip
-                        label={formula.isActive ? 'فعال' : 'غیرفعال'}
-                        color={formula.isActive ? 'success' : 'default'}
+                        label={formula.isActive ? "فعال" : "غیرفعال"}
+                        color={formula.isActive ? "success" : "default"}
                         size="small"
                       />
                     </TableCell>
@@ -431,8 +496,10 @@ export default function Formulas() {
 
       {tab === 1 && (
         <Paper sx={{ p: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-            <Typography variant="h6">جداول جستجو ({lookupTables.length})</Typography>
+          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
+            <Typography variant="h6">
+              جداول جستجو ({lookupTables.length})
+            </Typography>
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -459,12 +526,14 @@ export default function Formulas() {
                     <TableCell>{table.name}</TableCell>
                     <TableCell>{table.description}</TableCell>
                     <TableCell>
-                      {typeof table.data === 'object' ? Object.keys(table.data).length : 0}
+                      {typeof table.data === "object"
+                        ? Object.keys(table.data).length
+                        : 0}
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={table.isActive ? 'فعال' : 'غیرفعال'}
-                        color={table.isActive ? 'success' : 'default'}
+                        label={table.isActive ? "فعال" : "غیرفعال"}
+                        color={table.isActive ? "success" : "default"}
                         size="small"
                       />
                     </TableCell>
@@ -494,23 +563,38 @@ export default function Formulas() {
 
       {tab === 2 && (
         <Paper sx={{ p: 3 }}>
-          <Typography variant="h5" gutterBottom>راهنمای استفاده از سیستم فرمول‌ها</Typography>
-          
+          <Typography variant="h5" gutterBottom>
+            راهنمای استفاده از سیستم فرمول‌ها
+          </Typography>
+
           <Accordion defaultExpanded>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
               <Typography variant="h6">متغیرهای قابل استفاده</Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography variant="subtitle1" gutterBottom><strong>ورودی‌های کاربر:</strong></Typography>
+              <Typography variant="subtitle1" gutterBottom>
+                <strong>ورودی‌های کاربر:</strong>
+              </Typography>
               {userInputs.map((input) => (
-                <Chip key={input.name} label={`${input.label} (${input.name})`} sx={{ m: 0.5 }} />
+                <Chip
+                  key={input.name}
+                  label={`${input.label} (${input.name})`}
+                  sx={{ m: 0.5 }}
+                />
               ))}
-              
+
               <Divider sx={{ my: 2 }} />
-              
-              <Typography variant="subtitle1" gutterBottom><strong>فیلدهای محاسبه شده:</strong></Typography>
+
+              <Typography variant="subtitle1" gutterBottom>
+                <strong>فیلدهای محاسبه شده:</strong>
+              </Typography>
               {calculatedFields.map((field) => (
-                <Chip key={field.name} label={`${field.label} (${field.name})`} sx={{ m: 0.5 }} color="secondary" />
+                <Chip
+                  key={field.name}
+                  label={`${field.label} (${field.name})`}
+                  sx={{ m: 0.5 }}
+                  color="secondary"
+                />
               ))}
             </AccordionDetails>
           </Accordion>
@@ -522,9 +606,15 @@ export default function Formulas() {
             <AccordionDetails>
               {calculationTypes.map((type) => (
                 <Box key={type.value} sx={{ mb: 2 }}>
-                  <Typography variant="subtitle1"><strong>{type.label}</strong></Typography>
+                  <Typography variant="subtitle1">
+                    <strong>{type.label}</strong>
+                  </Typography>
                   {type.examples.map((ex: string, idx: number) => (
-                    <Typography key={idx} variant="body2" sx={{ fontFamily: 'monospace', ml: 2 }}>
+                    <Typography
+                      key={idx}
+                      variant="body2"
+                      sx={{ fontFamily: "monospace", ml: 2 }}
+                    >
                       • {ex}
                     </Typography>
                   ))}
@@ -551,24 +641,38 @@ export default function Formulas() {
       )}
 
       {/* Formula Edit Dialog */}
-      <Dialog open={formulaDialogOpen} onClose={handleCloseFormulaDialog} maxWidth="lg" fullWidth>
-        <DialogTitle>{editingFormula ? 'ویرایش فرمول' : 'افزودن فرمول جدید'}</DialogTitle>
+      <Dialog
+        open={formulaDialogOpen}
+        onClose={handleCloseFormulaDialog}
+        maxWidth="lg"
+        fullWidth
+      >
+        <DialogTitle>
+          {editingFormula ? "ویرایش فرمول" : "افزودن فرمول جدید"}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 1 }}>
             <TextField
               fullWidth
               label="نام فرمول"
               value={formulaForm.name}
-              onChange={(e) => setFormulaForm({ ...formulaForm, name: e.target.value })}
+              onChange={(e) =>
+                setFormulaForm({ ...formulaForm, name: e.target.value })
+              }
               required
             />
-            
-            <Box sx={{ display: 'flex', gap: 2 }}>
+
+            <Box sx={{ display: "flex", gap: 2 }}>
               <FormControl fullWidth>
                 <InputLabel>بخش هدف</InputLabel>
                 <Select
                   value={formulaForm.targetSection}
-                  onChange={(e) => setFormulaForm({ ...formulaForm, targetSection: e.target.value })}
+                  onChange={(e) =>
+                    setFormulaForm({
+                      ...formulaForm,
+                      targetSection: e.target.value,
+                    })
+                  }
                   label="بخش هدف"
                 >
                   {targetSections.map((section) => (
@@ -577,13 +681,20 @@ export default function Formulas() {
                     </MenuItem>
                   ))}
                 </Select>
-                <FormHelperText>بخشی که نتیجه فرمول در آن نمایش داده می‌شود</FormHelperText>
+                <FormHelperText>
+                  بخشی که نتیجه فرمول در آن نمایش داده می‌شود
+                </FormHelperText>
               </FormControl>
               <TextField
                 fullWidth
                 label="نام فیلد هدف"
                 value={formulaForm.targetField}
-                onChange={(e) => setFormulaForm({ ...formulaForm, targetField: e.target.value })}
+                onChange={(e) =>
+                  setFormulaForm({
+                    ...formulaForm,
+                    targetField: e.target.value,
+                  })
+                }
                 helperText="نام فیلدی که نتیجه در آن ذخیره می‌شود"
               />
             </Box>
@@ -592,7 +703,12 @@ export default function Formulas() {
               <InputLabel>نوع محاسبه</InputLabel>
               <Select
                 value={formulaForm.calculationType}
-                onChange={(e) => setFormulaForm({ ...formulaForm, calculationType: e.target.value })}
+                onChange={(e) =>
+                  setFormulaForm({
+                    ...formulaForm,
+                    calculationType: e.target.value,
+                  })
+                }
                 label="نوع محاسبه"
               >
                 {calculationTypes.map((type) => (
@@ -607,7 +723,9 @@ export default function Formulas() {
               fullWidth
               label="فرمول"
               value={formulaForm.formula}
-              onChange={(e) => setFormulaForm({ ...formulaForm, formula: e.target.value })}
+              onChange={(e) =>
+                setFormulaForm({ ...formulaForm, formula: e.target.value })
+              }
               multiline
               rows={4}
               placeholder="مثال: (floors - 1) * floorHeight + 6"
@@ -619,7 +737,9 @@ export default function Formulas() {
               fullWidth
               label="توضیحات"
               value={formulaForm.description}
-              onChange={(e) => setFormulaForm({ ...formulaForm, description: e.target.value })}
+              onChange={(e) =>
+                setFormulaForm({ ...formulaForm, description: e.target.value })
+              }
               multiline
               rows={2}
             />
@@ -627,10 +747,17 @@ export default function Formulas() {
             <Divider />
 
             <Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  mb: 2,
+                }}
+              >
                 <Typography variant="h6">متغیرهای استفاده شده</Typography>
-                <Button 
-                  size="small" 
+                <Button
+                  size="small"
                   startIcon={<AddIcon />}
                   onClick={addVariableMapping}
                 >
@@ -638,74 +765,104 @@ export default function Formulas() {
                 </Button>
               </Box>
 
-              {Object.entries(formulaForm.variableMappings).map(([varName, mapping]) => (
-                <Paper key={varName} sx={{ p: 2, mb: 2, bgcolor: '#f5f5f5' }}>
-                  <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <TextField
-                      size="small"
-                      label="نام متغیر"
-                      value={varName}
-                      onChange={(e) => {
-                        const newName = e.target.value;
-                        updateVariableMapping(varName, newName, mapping);
+              {Object.entries(formulaForm.variableMappings).map(
+                ([varName, mapping], index) => (
+                  <Paper key={`variable-${index}`} sx={{ p: 2, mb: 2, bgcolor: "#f5f5f5" }}>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        gap: 2,
+                        alignItems: "center",
+                        flexWrap: "wrap",
                       }}
-                      sx={{ flex: '1 1 200px' }}
-                    />
-                    <FormControl size="small" sx={{ flex: '1 1 200px' }}>
-                      <InputLabel>منبع</InputLabel>
-                      <Select
-                        value={mapping.source}
-                        onChange={(e) => updateVariableMapping(varName, varName, { ...mapping, source: e.target.value as any })}
-                        label="منبع"
-                      >
-                        <MenuItem value="userInput">ورودی کاربر</MenuItem>
-                        <MenuItem value="category">دسته‌بندی</MenuItem>
-                        <MenuItem value="calculated">محاسبه شده</MenuItem>
-                      </Select>
-                    </FormControl>
-                    {mapping.source === 'category' && (
-                      <>
-                        <FormControl size="small" sx={{ flex: '1 1 150px' }}>
-                          <InputLabel>دسته‌بندی</InputLabel>
-                          <Select
-                            value={mapping.sourceId || ''}
-                            onChange={(e) => updateVariableMapping(varName, varName, { ...mapping, sourceId: Number(e.target.value) })}
-                            label="دسته‌بندی"
-                          >
-                            {categories.map((cat) => (
-                              <MenuItem key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                        <TextField
-                          size="small"
-                          label="فیلد"
-                          value={mapping.sourceField || ''}
-                          onChange={(e) => updateVariableMapping(varName, varName, { ...mapping, sourceField: e.target.value })}
-                          sx={{ flex: '1 1 150px' }}
-                        />
-                      </>
-                    )}
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => deleteVariableMapping(varName)}
                     >
-                      <DeleteIcon />
-                    </IconButton>
-                  </Box>
-                </Paper>
-              ))}
+                      <TextField
+                        size="small"
+                        label="نام متغیر"
+                        value={varName}
+                        onChange={(e) => {
+                          const newName = e.target.value;
+                          // Pass the input element to preserve focus with proper type casting
+                          updateVariableMapping(varName, newName, mapping, e.target as HTMLInputElement | HTMLTextAreaElement);
+                        }}
+                        sx={{ flex: "1 1 200px" }}
+                      />
+                      <FormControl size="small" sx={{ flex: "1 1 200px" }}>
+                        <InputLabel>منبع</InputLabel>
+                        <Select
+                          value={mapping.source}
+                          onChange={(e) =>
+                            updateVariableMapping(varName, varName, {
+                              ...mapping,
+                              source: e.target.value as any,
+                            })
+                          }
+                          label="منبع"
+                        >
+                          <MenuItem value="userInput">ورودی کاربر</MenuItem>
+                          <MenuItem value="category">دسته‌بندی</MenuItem>
+                          <MenuItem value="calculated">محاسبه شده</MenuItem>
+                        </Select>
+                      </FormControl>
+                      {mapping.source === "category" && (
+                        <>
+                          <FormControl size="small" sx={{ flex: "1 1 150px" }}>
+                            <InputLabel>دسته‌بندی</InputLabel>
+                            <Select
+                              value={mapping.sourceId || ""}
+                              onChange={(e) =>
+                                updateVariableMapping(varName, varName, {
+                                  ...mapping,
+                                  sourceId: Number(e.target.value),
+                                })
+                              }
+                              label="دسته‌بندی"
+                            >
+                              {categories.map((cat) => (
+                                <MenuItem key={cat.id} value={cat.id}>
+                                  {cat.name}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </FormControl>
+                          <TextField
+                            size="small"
+                            label="فیلد"
+                            value={mapping.sourceField || ""}
+                            onChange={(e) =>
+                              updateVariableMapping(varName, varName, {
+                                ...mapping,
+                                sourceField: e.target.value,
+                              })
+                            }
+                            sx={{ flex: "1 1 150px" }}
+                          />
+                        </>
+                      )}
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => deleteVariableMapping(varName)}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </Box>
+                  </Paper>
+                )
+              )}
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ display: "flex", gap: 2 }}>
               <TextField
                 type="number"
                 label="اولویت"
                 value={formulaForm.priority}
-                onChange={(e) => setFormulaForm({ ...formulaForm, priority: parseInt(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setFormulaForm({
+                    ...formulaForm,
+                    priority: parseInt(e.target.value) || 0,
+                  })
+                }
                 sx={{ width: 150 }}
               />
             </Box>
@@ -713,22 +870,35 @@ export default function Formulas() {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseFormulaDialog}>انصراف</Button>
-          <Button onClick={handleSaveFormula} variant="contained" disabled={!formulaForm.name || !formulaForm.formula}>
+          <Button
+            onClick={handleSaveFormula}
+            variant="contained"
+            disabled={!formulaForm.name || !formulaForm.formula}
+          >
             ذخیره
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Lookup Table Edit Dialog */}
-      <Dialog open={lookupDialogOpen} onClose={handleCloseLookupDialog} maxWidth="md" fullWidth>
-        <DialogTitle>{editingLookup ? 'ویرایش جدول جستجو' : 'افزودن جدول جستجو جدید'}</DialogTitle>
+      <Dialog
+        open={lookupDialogOpen}
+        onClose={handleCloseLookupDialog}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>
+          {editingLookup ? "ویرایش جدول جستجو" : "افزودن جدول جستجو جدید"}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               fullWidth
               label="نام جدول"
               value={lookupForm.name}
-              onChange={(e) => setLookupForm({ ...lookupForm, name: e.target.value })}
+              onChange={(e) =>
+                setLookupForm({ ...lookupForm, name: e.target.value })
+              }
               required
               helperText="نام یکتای جدول برای استفاده در فرمول‌ها"
             />
@@ -736,7 +906,9 @@ export default function Formulas() {
               fullWidth
               label="توضیحات"
               value={lookupForm.description}
-              onChange={(e) => setLookupForm({ ...lookupForm, description: e.target.value })}
+              onChange={(e) =>
+                setLookupForm({ ...lookupForm, description: e.target.value })
+              }
               multiline
               rows={2}
             />
@@ -746,7 +918,10 @@ export default function Formulas() {
               value={JSON.stringify(lookupForm.data, null, 2)}
               onChange={(e) => {
                 try {
-                  setLookupForm({ ...lookupForm, data: JSON.parse(e.target.value) });
+                  setLookupForm({
+                    ...lookupForm,
+                    data: JSON.parse(e.target.value),
+                  });
                 } catch (err) {
                   // Invalid JSON, don't update
                 }
@@ -760,7 +935,11 @@ export default function Formulas() {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseLookupDialog}>انصراف</Button>
-          <Button onClick={handleSaveLookup} variant="contained" disabled={!lookupForm.name}>
+          <Button
+            onClick={handleSaveLookup}
+            variant="contained"
+            disabled={!lookupForm.name}
+          >
             ذخیره
           </Button>
         </DialogActions>

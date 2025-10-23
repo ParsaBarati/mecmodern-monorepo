@@ -136,6 +136,9 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
   const [accessoriesData, setAccessoriesData] = useState([]);
   const [bicycleCablesData, setBicycleCablesData] = useState([]);
   const [cabinDoorsData, setCabinDoorsData] = useState([]);
+  const [idlerPulleysData, setIdlerPulleysData] = useState([]);
+  const [cabinSteelCoverData, setCabinSteelCoverData] = useState([]);
+  const [floorSteelCoverData, setFloorSteelCoverData] = useState([]);
 
   // State for dropdown selections
   const [selectedCabinDoor, setSelectedCabinDoor] = useState(
@@ -158,6 +161,38 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
   );
   const [selectedWallFisher, setSelectedWallFisher] = useState(
     formData.selectedWallFisher || ""
+  );
+  const [selectedIdlerPulley, setSelectedIdlerPulley] = useState(
+    formData.selectedIdlerPulley || ""
+  );
+
+  // New state for dropdown selections
+  const [selectedSystemNumber4, setSelectedSystemNumber4] = useState(
+    formData.selectedSystemNumber4 || "سیم شماره 4 (درجه 1)"
+  );
+  const [selectedSystemNumber75, setSelectedSystemNumber75] = useState(
+    formData.selectedSystemNumber75 || "سیم 75 (درجه 1)"
+  );
+  const [selectedTelescopicNumber6, setSelectedTelescopicNumber6] = useState(
+    formData.selectedTelescopicNumber6 || "سیم تلفنی (6 زوج) تمام مسی"
+  );
+  const [selectedDecorator, setSelectedDecorator] = useState(
+    formData.selectedDecorator || "دیکتاتور سپاهان"
+  );
+  const [selectedOilFilter, setSelectedOilFilter] = useState(
+    formData.selectedOilFilter || "قفل درب لولایی ایستا"
+  );
+  const [selectedOilCable, setSelectedOilCable] = useState(
+    formData.selectedOilCable || "تراول کابل اصلی نرگیز ترکیه 24 رشته"
+  );
+  const [selectedGovernor, setSelectedGovernor] = useState(
+    formData.selectedGovernor || "گاورنر 30 سانت سرعت 1 متر آرمیتاژ"
+  );
+  const [selectedBuffer, setSelectedBuffer] = useState(
+    formData.selectedBuffer || "بافر ایستا1300-  6 نفره"
+  );
+  const [selectedLimitSwitch, setSelectedLimitSwitch] = useState(
+    formData.selectedLimitSwitch || "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب"
   );
 
   // Fetch accessories from category API (by displaySection = accessories)
@@ -260,6 +295,91 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     fetchCabinDoors();
   }, []);
 
+  // Fetch idler pulleys from category API (by name = هرزگرد)
+  useEffect(() => {
+    const fetchIdlerPulleys = async () => {
+      try {
+        // First, get the category that has name = 'هرزگرد'
+        const categoryResponse = await axios.get(
+          `${API_BASE_URL}/api/categories/name/هرزگرد`
+        );
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn("No category found with name = هرزگرد");
+          return;
+        }
+
+        console.log("Found idler pulleys category:", categoryResponse.data);
+
+        // Then fetch rows from that category
+        const response = await axios.get(
+          `${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`
+        );
+        if (response.data) {
+          console.log("Loaded idler pulleys:", response.data);
+          setIdlerPulleysData(response.data);
+        }
+      } catch (error) {
+        console.error("Error fetching idler pulleys:", error);
+      }
+    };
+
+    fetchIdlerPulleys();
+  }, []);
+
+  // Fetch cabin steel cover from category API (by name = روکش استیل درب کابین)
+  useEffect(() => {
+    const fetchCabinSteelCover = async () => {
+      try {
+        const categoryResponse = await axios.get(
+          `${API_BASE_URL}/api/categories/name/روکش استیل درب کابین`
+        );
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn("No category found with name = روکش استیل درب کابین");
+          return;
+        }
+
+        const response = await axios.get(
+          `${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`
+        );
+        if (response.data) {
+          console.log("Loaded cabin steel cover:", response.data);
+          setCabinSteelCoverData(response.data);
+        }
+      } catch (error) {
+        console.error("Error fetching cabin steel cover:", error);
+      }
+    };
+
+    fetchCabinSteelCover();
+  }, []);
+
+  // Fetch floor steel cover from category API (by name = روکش استیل درب طبقه)
+  useEffect(() => {
+    const fetchFloorSteelCover = async () => {
+      try {
+        const categoryResponse = await axios.get(
+          `${API_BASE_URL}/api/categories/name/روکش استیل درب طبقه`
+        );
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn("No category found with name = روکش استیل درب طبقه");
+          return;
+        }
+
+        const response = await axios.get(
+          `${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`
+        );
+        if (response.data) {
+          console.log("Loaded floor steel cover:", response.data);
+          setFloorSteelCoverData(response.data);
+        }
+      } catch (error) {
+        console.error("Error fetching floor steel cover:", error);
+      }
+    };
+
+    fetchFloorSteelCover();
+  }, []);
+
   // Helper function to get options by keyword match (since no category field exists)
   const getOptionsByKeyword = useCallback(
     (keyword) => {
@@ -295,6 +415,72 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     },
     [accessoriesData]
   );
+
+  // Helper function to get options from idler pulleys data
+  const getIdlerPulleyOptions = useCallback(() => {
+    if (idlerPulleysData.length === 0) return [];
+
+    return idlerPulleysData
+      .map((row) => {
+        const name = row.data["نام"] || row.data["name"] || "";
+        const priceValue =
+          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
+        const parsedPrice =
+          typeof priceValue === "string"
+            ? parseFloat(priceValue) || 0
+            : priceValue;
+
+        return {
+          value: name,
+          price: parsedPrice,
+        };
+      })
+      .filter((item) => item.value);
+  }, [idlerPulleysData]);
+
+  // Helper function to get options from cabin steel cover data
+  const getCabinSteelCoverOptions = useCallback(() => {
+    if (cabinSteelCoverData.length === 0) return [];
+
+    return cabinSteelCoverData
+      .map((row) => {
+        const name = row.data["نام"] || row.data["name"] || "";
+        const priceValue =
+          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
+        const parsedPrice =
+          typeof priceValue === "string"
+            ? parseFloat(priceValue) || 0
+            : priceValue;
+
+        return {
+          value: name,
+          price: parsedPrice,
+        };
+      })
+      .filter((item) => item.value);
+  }, [cabinSteelCoverData]);
+
+  // Helper function to get options from floor steel cover data
+  const getFloorSteelCoverOptions = useCallback(() => {
+    if (floorSteelCoverData.length === 0) return [];
+
+    return floorSteelCoverData
+      .map((row) => {
+        const name = row.data["نام"] || row.data["name"] || "";
+        const priceValue =
+          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
+        const parsedPrice =
+          typeof priceValue === "string"
+            ? parseFloat(priceValue) || 0
+            : priceValue;
+
+        return {
+          value: name,
+          price: parsedPrice,
+        };
+      })
+      .filter((item) => item.value);
+  }, [floorSteelCoverData]);
 
   // Dropdown options with placeholders - dynamically loaded from API
   // با fallback به گزینه‌های پیش‌فرض اگر از API نیامد
@@ -442,6 +628,169 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       options: defaultOptions,
     };
   }, [getOptionsByKeyword]);
+
+  const idlerPulleyOptions = useMemo(() => {
+    const apiOptions = getIdlerPulleyOptions();
+    const defaultOptions =
+      apiOptions.length > 0
+        ? apiOptions
+        : [
+            { value: "هرزگرد T5", price: 50000 },
+            { value: "هرزگرد T9", price: 75000 },
+            { value: "هرزگرد T16", price: 90000 },
+          ];
+    return {
+      placeholder: "نوع هرزگرد را انتخاب کنید",
+      options: defaultOptions,
+    };
+  }, [getIdlerPulleyOptions]);
+
+  const cabinSteelCoverOptions = useMemo(() => {
+    const apiOptions = getCabinSteelCoverOptions();
+    const defaultOptions =
+      apiOptions.length > 0
+        ? apiOptions
+        : [
+            { value: "روکش استیل درب کابین ساده", price: 1200000 },
+            { value: "روکش استیل درب کابین هش", price: 1500000 },
+            { value: "روکش استیل درب کابین آینه‌ای", price: 1800000 },
+          ];
+    return {
+      placeholder: "نوع روکش استیل درب کابین را انتخاب کنید",
+      options: defaultOptions,
+    };
+  }, [getCabinSteelCoverOptions]);
+
+  const floorSteelCoverOptions = useMemo(() => {
+    const apiOptions = getFloorSteelCoverOptions();
+    const defaultOptions =
+      apiOptions.length > 0
+        ? apiOptions
+        : [
+            { value: "روکش استیل درب طبقه ساده", price: 1000000 },
+            { value: "روکش استیل درب طبقه هش", price: 1300000 },
+            { value: "روکش استیل درب طبقه آینه‌ای", price: 1600000 },
+          ];
+    return {
+      placeholder: "نوع روکش استیل درب طبقه را انتخاب کنید",
+      options: defaultOptions,
+    };
+  }, [getFloorSteelCoverOptions]);
+
+  const systemNumber4Options = useMemo(
+    () => ({
+      placeholder: "نوع سیم شماره 4 را انتخاب کنید",
+      options: [
+        { value: "سیم شماره 4 (درجه 1)", price: 500000 },
+        { value: "سیم شماره 4 (درجه 2)", price: 150000 },
+      ],
+    }),
+    []
+  );
+
+  const systemNumber75Options = useMemo(
+    () => ({
+      placeholder: "نوع سیم 75 را انتخاب کنید",
+      options: [
+        { value: "سیم 75 (درجه 1)", price: 11000000 },
+        { value: "سیم 75 (درجه 2)", price: 2900000 },
+      ],
+    }),
+    []
+  );
+
+  const telescopicNumber6Options = useMemo(
+    () => ({
+      placeholder: "نوع سیم تلفنی را انتخاب کنید",
+      options: [
+        { value: "سیم تلفنی (6 زوج) تمام مسی", price: 450000 },
+        { value: "سیم تلفنی (6 زوج) cci", price: 150000 },
+      ],
+    }),
+    []
+  );
+
+  const decoratorOptions = useMemo(
+    () => ({
+      placeholder: "نوع دیکتاتور را انتخاب کنید",
+      options: [
+        { value: "دیکتاتور سپاهان", price: 6500000 },
+        { value: "دیکتاتور جان‌لیفت", price: 13000000 },
+      ],
+    }),
+    []
+  );
+
+  const oilFilterOptions = useMemo(
+    () => ({
+      placeholder: "نوع قفل درب لولایی را انتخاب کنید",
+      options: [
+        { value: "قفل درب لولایی ایستا", price: 7100000 },
+        { value: "قفل درب لولایی تاپ لیفت", price: 5500000 },
+        { value: "قفل درب لولایی سپاهان", price: 6000000 },
+      ],
+    }),
+    []
+  );
+
+  const oilCableOptions = useMemo(
+    () => ({
+      placeholder: "نوع تراول کابل اصلی را انتخاب کنید",
+      options: [
+        { value: "تراول کابل اصلی زرکابل یا سیمکو ایران", price: 3300000 },
+        { value: "تراول کابل اصلی دت‌وایلر اورجینال چک", price: 5900000 },
+        { value: "تراول کابل اصلی نرگیز ترکیه 24 رشته", price: 3740000 },
+        {
+          value: "تراول کابل اصلی نرگیز ترکیه 28 رشته سیم بکسل‌دار و شیلددار",
+          price: 4950000,
+        },
+      ],
+    }),
+    []
+  );
+
+  const governorOptions = useMemo(
+    () => ({
+      placeholder: "نوع گاورنر را انتخاب کنید",
+      options: [
+        { value: "گاورنر بیهق تک جهته", price: 38000000 },
+        {
+          value: "گاورنر آسان شایان دو جهته 20 سانت سرعت 1 متر",
+          price: 53000000,
+        },
+        {
+          value: "گاورنر آسان شایان دو جهته 20 سانت سرعت 1.6 متر",
+          price: 54000000,
+        },
+        { value: "گاورنر 30 سانت سرعت 1 متر آرمیتاژ", price: 36000000 },
+      ],
+    }),
+    []
+  );
+
+  const bufferOptions = useMemo(
+    () => ({
+      placeholder: "نوع بافر را انتخاب کنید",
+      options: [
+        { value: "بافر ایستا1300-  6 نفره", price: 5700000 },
+        { value: "بافر ایستا1500-  8 نفره", price: 6000000 },
+        { value: "بافر ایستا2000-  10 نفره", price: 9500000 },
+        { value: "بافر ایستا2400-  13الی18 نفره", price: 25000000 },
+        { value: "بافر ایستا3000-  40 نفره", price: 22500000 },
+        { value: "بافر ایستا2000- غیرخطی 1.6", price: 42000000 },
+        { value: "بافر هیدرولیکی هیدروفرکو", price: 62000000 },
+      ],
+    }),
+    []
+  );
+
+  const limitSwitchOptions = useMemo(() => ({
+    placeholder: "نوع لیمیت سوئیچ را انتخاب کنید",
+    options: [
+      { value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب", price: 7200000 },
+      { value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 2 یاشار", price: 4000000 },
+    ],
+  }), []);
 
   // Helper function to get price from API or fallback to default
   const getAccessoryPrice = useCallback(
@@ -696,7 +1045,6 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       // فلکه هرزگرد کابین: bracketWeight * 2
       quantities.locmeCabin = quantities.bracketWeight * 2;
 
-      // فلکه هرزگرد وزنه: محاسبه شرطی
       // if(and(contains(wallFisherName, 'T16'), contains(cabinWheelName, 'T9')), 2*(wallFisherQuantity + ((railQuantity-2)*8)), wallFisherQuantity + ((railQuantity-2)*8))
       quantities.locmeWeight =
         quantities.wallFisher + (quantities.railCold - 2) * 8;
@@ -805,11 +1153,11 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         (opt) => opt.value === selectedBracketWeight
       )?.price || basePrices.bracketWeightT5;
     const cabinSteelCoverPrice =
-      steelCoverOptions.options.find(
+      cabinSteelCoverOptions.options.find(
         (opt) => opt.value === selectedCabinSteelCover
       )?.price || basePrices.cabinSteelCover;
     const floorSteelCoverPrice =
-      steelCoverOptions.options.find(
+      floorSteelCoverOptions.options.find(
         (opt) => opt.value === selectedFloorSteelCover
       )?.price || basePrices.floorSteelCover;
     const bicycleGuidePrice =
@@ -819,6 +1167,43 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     const wallFisherPrice =
       wallFisherOptions.options.find((opt) => opt.value === selectedWallFisher)
         ?.price || basePrices.wallFisher;
+    const idlerPulleyPrice =
+      idlerPulleyOptions.options.find(
+        (opt) => opt.value === selectedIdlerPulley
+      )?.price || basePrices.locmeT9;
+
+    const systemNumber4Price =
+      systemNumber4Options.options.find(
+        (opt) => opt.value === selectedSystemNumber4
+      )?.price || basePrices.systemNumber4;
+    const systemNumber75Price =
+      systemNumber75Options.options.find(
+        (opt) => opt.value === selectedSystemNumber75
+      )?.price || basePrices.systemNumber75;
+    const telescopicNumber6Price =
+      telescopicNumber6Options.options.find(
+        (opt) => opt.value === selectedTelescopicNumber6
+      )?.price || basePrices.telescopicNumber6;
+    const decoratorPrice =
+      decoratorOptions.options.find((opt) => opt.value === selectedDecorator)
+        ?.price || basePrices.decorator;
+    const oilFilterPrice =
+      oilFilterOptions.options.find((opt) => opt.value === selectedOilFilter)
+        ?.price || basePrices.oilFilter;
+    const oilCablePrice =
+      oilCableOptions.options.find((opt) => opt.value === selectedOilCable)
+        ?.price || basePrices.oilCable;
+    const governorPrice =
+      governorOptions.options.find((opt) => opt.value === selectedGovernor)
+        ?.price || basePrices.governor;
+
+    const bufferPrice =
+      bufferOptions.options.find((opt) => opt.value === selectedBuffer)
+        ?.price || 5700000; // Default price
+
+    const limitSwitchPrice =
+      limitSwitchOptions.options.find((opt) => opt.value === selectedLimitSwitch)
+        ?.price || basePrices.limitSwitch;
 
     const newAccessories = [
       // براکت‌ها (با dropdown)
@@ -850,19 +1235,15 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       // فیشر و لقمه
       {
         id: "locmeCabin",
-        name: "فلکه هرزگرد کابین",
+        name: selectedIdlerPulley || "هرزگرد",
         unit: "عدد",
-        basePrice: basePrices.locmeT9,
+        basePrice: idlerPulleyPrice,
         quantity: quantities.locmeCabin,
-        totalPrice: quantities.locmeCabin * basePrices.locmeT9,
-      },
-      {
-        id: "locmeWeight",
-        name: "فلکه هرزگرد وزنه",
-        unit: "عدد",
-        basePrice: basePrices.locmeT5,
-        quantity: quantities.locmeWeight,
-        totalPrice: quantities.locmeWeight * basePrices.locmeT5,
+        totalPrice: quantities.locmeCabin * idlerPulleyPrice,
+        isDropdown: true,
+        dropdownOptions: idlerPulleyOptions.options,
+        placeholder: idlerPulleyOptions.placeholder,
+        selectedValue: selectedIdlerPulley,
       },
 
       // قلاب و فنر
@@ -884,14 +1265,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
 
       // درب‌ها
-      {
-        id: "floorDoor",
-        name: "درب طبقات",
-        unit: "عدد",
-        basePrice: basePrices.floorDoor,
-        quantity: quantities.floorDoor,
-        totalPrice: quantities.floorDoor * basePrices.floorDoor,
-      },
+
       {
         id: "cabinDoor",
         name: selectedCabinDoor || "درب کابین",
@@ -914,8 +1288,8 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         quantity: quantities.cabinSteelCover,
         totalPrice: quantities.cabinSteelCover * cabinSteelCoverPrice,
         isDropdown: true,
-        dropdownOptions: steelCoverOptions.options,
-        placeholder: steelCoverOptions.placeholder,
+        dropdownOptions: cabinSteelCoverOptions.options,
+        placeholder: cabinSteelCoverOptions.placeholder,
         selectedValue: selectedCabinSteelCover,
       },
       {
@@ -926,8 +1300,8 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         quantity: quantities.floorSteelCover,
         totalPrice: quantities.floorSteelCover * floorSteelCoverPrice,
         isDropdown: true,
-        dropdownOptions: steelCoverOptions.options,
-        placeholder: steelCoverOptions.placeholder,
+        dropdownOptions: floorSteelCoverOptions.options,
+        placeholder: floorSteelCoverOptions.placeholder,
         selectedValue: selectedFloorSteelCover,
       },
       // پیچ و مهره
@@ -975,7 +1349,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "wallFisherItem",
-        name: selectedWallFisher || "فلکه هرزگرد جنبی",
+        name: selectedWallFisher || "فیشر دیوار",
         unit: "عدد",
         basePrice: wallFisherPrice,
         quantity: quantities.wallFisher,
@@ -998,6 +1372,18 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         dropdownOptions: bicycleGuideOptions.options,
         placeholder: bicycleGuideOptions.placeholder,
         selectedValue: selectedBicycleGuide,
+      },
+      {
+        id: "buffer",
+        name: selectedBuffer || "بافر",
+        unit: "عدد",
+        basePrice: bufferPrice,
+        quantity: 1, // Default quantity
+        totalPrice: 1 * bufferPrice,
+        isDropdown: true,
+        dropdownOptions: bufferOptions.options,
+        placeholder: bufferOptions.placeholder,
+        selectedValue: selectedBuffer,
       },
       {
         id: "gribi8",
@@ -1025,11 +1411,15 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "governor",
-        name: "گاورنر 30 سانت سرعت 1 متر آرمیتاژ",
+        name: selectedGovernor || "گاورنر",
         unit: "عدد",
-        basePrice: basePrices.governor,
+        basePrice: governorPrice,
         quantity: quantities.governor,
-        totalPrice: quantities.governor * basePrices.governor,
+        totalPrice: quantities.governor * governorPrice,
+        isDropdown: true,
+        dropdownOptions: governorOptions.options,
+        placeholder: governorOptions.placeholder,
+        selectedValue: selectedGovernor,
       },
       {
         id: "counterweight",
@@ -1041,11 +1431,15 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "oilCable",
-        name: "تراول کابل اصلی نرگیز ترکیه 24 رشته",
+        name: selectedOilCable || "تراول کابل اصلی",
         unit: "عدد",
-        basePrice: basePrices.oilCable,
+        basePrice: oilCablePrice,
         quantity: quantities.oilCable,
-        totalPrice: quantities.oilCable * basePrices.oilCable,
+        totalPrice: quantities.oilCable * oilCablePrice,
+        isDropdown: true,
+        dropdownOptions: oilCableOptions.options,
+        placeholder: oilCableOptions.placeholder,
+        selectedValue: selectedOilCable,
       },
       {
         id: "oilPump",
@@ -1059,17 +1453,37 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         id: "oilFilter",
         name: "قفل درب لولایی ایستا",
         unit: "عدد",
-        basePrice: basePrices.oilFilter,
+        basePrice: oilFilterPrice,
         quantity: quantities.oilFilter,
-        totalPrice: quantities.oilFilter * basePrices.oilFilter,
+        totalPrice: quantities.oilFilter * oilFilterPrice,
+        isDropdown: true,
+        dropdownOptions: oilFilterOptions.options,
+        placeholder: oilFilterOptions.placeholder,
+        selectedValue: selectedOilFilter,
       },
       {
         id: "decorator",
         name: "دیکتاتور سپاهان",
         unit: "عدد",
-        basePrice: basePrices.decorator,
+        basePrice: decoratorPrice,
         quantity: quantities.decorator,
-        totalPrice: quantities.decorator * basePrices.decorator,
+        totalPrice: quantities.decorator * decoratorPrice,
+        isDropdown: true,
+        dropdownOptions: decoratorOptions.options,
+        placeholder: decoratorOptions.placeholder,
+        selectedValue: selectedDecorator,
+      },
+      {
+        id: "limitSwitch",
+        name: selectedLimitSwitch || "لیمیت سوئیچ",
+        unit: "عدد",
+        basePrice: limitSwitchPrice,
+        quantity: quantities.limitSwitch,
+        totalPrice: quantities.limitSwitch * limitSwitchPrice,
+        isDropdown: true,
+        dropdownOptions: limitSwitchOptions.options,
+        placeholder: limitSwitchOptions.placeholder,
+        selectedValue: selectedLimitSwitch,
       },
       {
         id: "roghDan",
@@ -1081,19 +1495,27 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "systemNumber4",
-        name: "سیم شماره 4 (درجه 1)",
+        name: selectedSystemNumber4 || "سیم شماره 4",
         unit: "عدد",
-        basePrice: basePrices.systemNumber4,
+        basePrice: systemNumber4Price,
         quantity: quantities.systemNumber4,
-        totalPrice: quantities.systemNumber4 * basePrices.systemNumber4,
+        totalPrice: quantities.systemNumber4 * systemNumber4Price,
+        isDropdown: true,
+        dropdownOptions: systemNumber4Options.options,
+        placeholder: systemNumber4Options.placeholder,
+        selectedValue: selectedSystemNumber4,
       },
       {
         id: "systemNumber75",
-        name: "سیم 75 (درجه 1)",
+        name: selectedSystemNumber75 || "سیم 75",
         unit: "عدد",
-        basePrice: basePrices.systemNumber75,
+        basePrice: systemNumber75Price,
         quantity: quantities.systemNumber75,
-        totalPrice: quantities.systemNumber75 * basePrices.systemNumber75,
+        totalPrice: quantities.systemNumber75 * systemNumber75Price,
+        isDropdown: true,
+        dropdownOptions: systemNumber75Options.options,
+        placeholder: systemNumber75Options.placeholder,
+        selectedValue: selectedSystemNumber75,
       },
       {
         id: "coupling",
@@ -1105,11 +1527,15 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "telescopicNumber6",
-        name: "سیم تلفنی (6 زوج) تمام مسی",
+        name: selectedTelescopicNumber6 || "سیم تلفنی",
         unit: "عدد",
-        basePrice: basePrices.telescopicNumber6,
+        basePrice: telescopicNumber6Price,
         quantity: quantities.telescopicNumber6,
-        totalPrice: quantities.telescopicNumber6 * basePrices.telescopicNumber6,
+        totalPrice: quantities.telescopicNumber6 * telescopicNumber6Price,
+        isDropdown: true,
+        dropdownOptions: telescopicNumber6Options.options,
+        placeholder: telescopicNumber6Options.placeholder,
+        selectedValue: selectedTelescopicNumber6,
       },
       {
         id: "telescopicNumber13",
@@ -1200,6 +1626,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         quantity: quantities.componentBracket,
         totalPrice: quantities.componentBracket * basePrices.componentBracket,
       },
+      
     ];
 
     setAccessories(newAccessories);
@@ -1222,12 +1649,31 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     selectedFloorSteelCover,
     selectedBicycleGuide,
     selectedWallFisher,
+    selectedIdlerPulley,
+    idlerPulleyOptions,
     cabinDoorOptions,
     bracketCabinOptions,
     bracketWeightOptions,
-    steelCoverOptions,
+    cabinSteelCoverOptions,
+    floorSteelCoverOptions,
     bicycleGuideOptions,
     wallFisherOptions,
+    selectedSystemNumber4,
+    selectedSystemNumber75,
+    selectedTelescopicNumber6,
+    selectedDecorator,
+    selectedOilFilter,
+    selectedOilCable,
+    selectedGovernor,
+    governorOptions,
+    systemNumber4Options,
+    systemNumber75Options,
+    telescopicNumber6Options,
+    decoratorOptions,
+    oilFilterOptions,
+    oilCableOptions,
+    selectedBuffer,
+    selectedLimitSwitch,
   ]);
 
   const handleQuantityChange = (id, quantity) => {
@@ -1280,6 +1726,46 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       case "wallFisherItem":
         setSelectedWallFisher(value);
         updateFormData({ selectedWallFisher: value });
+        break;
+      case "locmeCabin":
+        setSelectedIdlerPulley(value);
+        updateFormData({ selectedIdlerPulley: value });
+        break;
+      case "systemNumber4":
+        setSelectedSystemNumber4(value);
+        updateFormData({ selectedSystemNumber4: value });
+        break;
+      case "systemNumber75":
+        setSelectedSystemNumber75(value);
+        updateFormData({ selectedSystemNumber75: value });
+        break;
+      case "telescopicNumber6":
+        setSelectedTelescopicNumber6(value);
+        updateFormData({ selectedTelescopicNumber6: value });
+        break;
+      case "decorator":
+        setSelectedDecorator(value);
+        updateFormData({ selectedDecorator: value });
+        break;
+      case "oilFilter":
+        setSelectedOilFilter(value);
+        updateFormData({ selectedOilFilter: value });
+        break;
+      case "oilCable":
+        setSelectedOilCable(value);
+        updateFormData({ selectedOilCable: value });
+        break;
+      case "governor":
+        setSelectedGovernor(value);
+        updateFormData({ selectedGovernor: value });
+        break;
+      case "buffer":
+        setSelectedBuffer(value);
+        updateFormData({ selectedBuffer: value });
+        break;
+      case "limitSwitch":
+        setSelectedLimitSwitch(value);
+        updateFormData({ selectedLimitSwitch: value });
         break;
       default:
         break;
