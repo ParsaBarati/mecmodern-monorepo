@@ -14,6 +14,10 @@ export declare class AdminController {
             pendingInquiries: number;
             totalUsers: number;
             recentInquiries: Inquiry[];
+            monthlyInquiries: {
+                name: string;
+                inquiries: number;
+            }[];
         };
     }>;
     getAllInquiries(): Promise<{

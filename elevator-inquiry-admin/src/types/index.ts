@@ -71,6 +71,10 @@ export interface DashboardStats {
   totalUsers: number;
   totalMotors: number;
   recentInquiries: Inquiry[];
+  monthlyInquiries: Array<{
+    name: string;
+    inquiries: number;
+  }>;
 }
 
 export interface LoginRequest {

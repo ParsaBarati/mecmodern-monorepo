@@ -79,6 +79,7 @@ let AdminService = class AdminService {
             take: 5,
             relations: ['user'],
         });
+        const monthlyInquiries = await this.getMonthlyInquiries();
         return {
             success: true,
             data: {
@@ -86,8 +87,52 @@ let AdminService = class AdminService {
                 pendingInquiries,
                 totalUsers,
                 recentInquiries,
+                monthlyInquiries,
             },
         };
+    }
+    async getMonthlyInquiries() {
+        const dailyData = [];
+        const today = new Date();
+        console.log('🗓️  Current server date:', {
+            gregorian: today.toISOString().split('T')[0],
+            persian: today.toLocaleDateString('fa-IR'),
+        });
+        for (let i = 6; i >= 0; i--) {
+            const targetDate = new Date();
+            targetDate.setDate(targetDate.getDate() - i);
+            targetDate.setHours(0, 0, 0, 0);
+            const endOfDay = new Date(targetDate);
+            endOfDay.setHours(23, 59, 59, 999);
+            const count = await this.inquiryRepository
+                .createQueryBuilder('inquiry')
+                .where('inquiry.createdAt >= :start', { start: targetDate })
+                .andWhere('inquiry.createdAt <= :end', { end: endOfDay })
+                .getCount();
+            const fullDayName = targetDate.toLocaleDateString('fa-IR', { weekday: 'long' });
+            const dayNumber = targetDate.toLocaleDateString('fa-IR', { day: 'numeric', month: 'numeric' });
+            const dayNameMap = {
+                'شنبه': 'شنبه',
+                'یکشنبه': 'یک‌شنبه',
+                'دوشنبه': 'دوشنبه',
+                'سه‌شنبه': 'سه‌شنبه',
+                'چهارشنبه': 'چهارشنبه',
+                'پنجشنبه': 'پنج‌شنبه',
+                'جمعه': 'جمعه',
+            };
+            const label = dayNameMap[fullDayName] || fullDayName;
+            console.log(`📅 Day ${i} days ago:`, {
+                gregorianDate: targetDate.toISOString().split('T')[0],
+                persianDay: label,
+                count: count,
+            });
+            dailyData.push({
+                name: label,
+                inquiries: count,
+            });
+        }
+        console.log('📊 Final daily data:', dailyData);
+        return dailyData;
     }
 };
 exports.AdminService = AdminService;

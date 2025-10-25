@@ -22,6 +22,14 @@ export declare class AdminService {
             pendingInquiries: number;
             totalUsers: number;
             recentInquiries: Inquiry[];
+            monthlyInquiries: {
+                name: string;
+                inquiries: number;
+            }[];
         };
     }>;
+    getMonthlyInquiries(): Promise<Array<{
+        name: string;
+        inquiries: number;
+    }>>;
 }

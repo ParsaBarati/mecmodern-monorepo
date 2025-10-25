@@ -84,6 +84,9 @@ export class AdminService {
       relations: ['user'], // Include user data
     });
 
+    // Get monthly inquiries (last 6 months)
+    const monthlyInquiries = await this.getMonthlyInquiries();
+
     return {
       success: true,
       data: {
@@ -91,7 +94,69 @@ export class AdminService {
         pendingInquiries,
         totalUsers,
         recentInquiries,
+        monthlyInquiries,
       },
     };
+  }
+
+  async getMonthlyInquiries(): Promise<Array<{ name: string; inquiries: number }>> {
+    const dailyData: Array<{ name: string; inquiries: number }> = [];
+    
+    // Log current server date
+    const today = new Date();
+    console.log('🗓️  Current server date:', {
+      gregorian: today.toISOString().split('T')[0],
+      persian: today.toLocaleDateString('fa-IR'),
+    });
+
+    // Get last 7 days data
+    for (let i = 6; i >= 0; i--) {
+      // Calculate date for each day going backwards
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() - i);
+      targetDate.setHours(0, 0, 0, 0);
+      
+      // Calculate end of day
+      const endOfDay = new Date(targetDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      // Count inquiries on this day
+      const count = await this.inquiryRepository
+        .createQueryBuilder('inquiry')
+        .where('inquiry.createdAt >= :start', { start: targetDate })
+        .andWhere('inquiry.createdAt <= :end', { end: endOfDay })
+        .getCount();
+
+      // Get Persian day name
+      const fullDayName = targetDate.toLocaleDateString('fa-IR', { weekday: 'long' });
+      const dayNumber = targetDate.toLocaleDateString('fa-IR', { day: 'numeric', month: 'numeric' });
+      
+      // Shorten day names for better display
+      const dayNameMap: Record<string, string> = {
+        'شنبه': 'شنبه',
+        'یکشنبه': 'یک‌شنبه',
+        'دوشنبه': 'دوشنبه',
+        'سه‌شنبه': 'سه‌شنبه',
+        'چهارشنبه': 'چهارشنبه',
+        'پنجشنبه': 'پنج‌شنبه',
+        'جمعه': 'جمعه',
+      };
+      
+      const label = dayNameMap[fullDayName] || fullDayName;
+
+      console.log(`📅 Day ${i} days ago:`, {
+        gregorianDate: targetDate.toISOString().split('T')[0],
+        persianDay: label,
+        count: count,
+      });
+
+      dailyData.push({
+        name: label,
+        inquiries: count,
+      });
+    }
+
+    console.log('📊 Final daily data:', dailyData);
+    return dailyData;
   }
 }

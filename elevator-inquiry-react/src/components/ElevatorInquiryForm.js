@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import axios from 'axios';
 import StepIndicator from './StepIndicator';
-import RegisterStep from './steps/RegisterStep';
 import BasicInfoStep from './steps/BasicInfoStep';
 import DoorRailStepNew from './steps/DoorRailStepNew';
 import AccessoriesTableStep from './steps/AccessoriesTableStep';
@@ -116,7 +115,6 @@ const ValidationDetails = styled.ul`
 `;
 
 const ALL_STEPS = [
-  { id: 0, title: 'ثبت نام', component: RegisterStep, required: true },
   { id: 1, title: 'انتخاب نوع درخواست', component: BasicInfoStep, required: true },
   { id: 2, title: 'درب و ریل', component: DoorRailStepNew, requiredFor: ['door_rail'] },
   { id: 3, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
@@ -128,19 +126,19 @@ const ALL_STEPS = [
 // تابع برای تعیین مراحل فعال بر اساس انتخاب‌های کاربر
 const getActiveSteps = (invoiceTypes) => {
   if (!invoiceTypes || invoiceTypes.length === 0) {
-    return [ALL_STEPS[0], ALL_STEPS[1], ALL_STEPS[6]]; // ثبت نام، انتخاب نوع درخواست و خلاصه
+    return [ALL_STEPS[0], ALL_STEPS[5]]; // انتخاب نوع درخواست و خلاصه
   }
   
-  const activeSteps = [ALL_STEPS[0], ALL_STEPS[1]]; // همیشه ثبت نام و انتخاب نوع درخواست
+  const activeSteps = [ALL_STEPS[0]]; // همیشه انتخاب نوع درخواست
   
   // بررسی مراحل مورد نیاز
-  ALL_STEPS.slice(2, -1).forEach(step => {
+  ALL_STEPS.slice(1, -1).forEach(step => {
     if (step.requiredFor && step.requiredFor.some(type => invoiceTypes.includes(type))) {
       activeSteps.push(step);
     }
   });
   
-  activeSteps.push(ALL_STEPS[6]); // خلاصه در آخر
+  activeSteps.push(ALL_STEPS[5]); // خلاصه در آخر
   
   return activeSteps;
 };
@@ -211,37 +209,43 @@ const ElevatorInquiryForm = () => {
   
   const { catalog, loading, error } = useElevatorData();
 
-  // Check if user is already logged in (skip RegisterStep)
+  // Check if user is logged in, if not redirect to home
   useEffect(() => {
     const token = localStorage.getItem('userToken');
     const userData = localStorage.getItem('userData');
     
-    if (token && userData) {
-      try {
-        const user = JSON.parse(userData);
-        console.log('✅ User already logged in:', user);
-        
-        // Set user data in formData
-        setFormData(prev => ({
-          ...prev,
-          fullName: user.fullName || '',
-          mobileNumber: user.mobile || '',
-        }));
-        
-        // Set token
-        setUserToken(token);
-        setOtpVerified(true);
-        
-        // Skip RegisterStep - go to BasicInfoStep
-        setCurrentStep(2);
-      } catch (error) {
-        console.error('Error parsing user data:', error);
-        // Clear invalid data
-        localStorage.removeItem('userToken');
-        localStorage.removeItem('userData');
-      }
+    if (!token || !userData) {
+      // User not logged in, redirect to home (which shows register)
+      console.log('⚠️ User not logged in, redirecting to home...');
+      navigate('/');
+      return;
     }
-  }, []); // Run only once on mount
+    
+    try {
+      const user = JSON.parse(userData);
+      console.log('✅ User already logged in:', user);
+      
+      // Set user data in formData
+      setFormData(prev => ({
+        ...prev,
+        fullName: user.fullName || '',
+        mobileNumber: user.mobile || '',
+      }));
+      
+      // Set token
+      setUserToken(token);
+      setOtpVerified(true);
+      
+      // Start from BasicInfoStep (no register step needed)
+      setCurrentStep(1);
+    } catch (error) {
+      console.error('Error parsing user data:', error);
+      // Clear invalid data and redirect
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      navigate('/');
+    }
+  }, [navigate]); // Run only once on mount
 
   const updateFormData = (updates) => {
     setFormData(prev => {
@@ -385,8 +389,8 @@ const ElevatorInquiryForm = () => {
 
       if (response.data.success) {
         alert('استعلام شما با موفقیت ثبت شد!');
-        // Redirect to inquiries page
-        navigate('/inquiries');
+        // Redirect to home page (inquiries page)
+        navigate('/');
       }
     } catch (error) {
       console.error('Error submitting inquiry:', error);
@@ -448,15 +452,6 @@ const ElevatorInquiryForm = () => {
           onNext={nextStep}
           onPrev={prevStep}
           onSubmit={handleSubmit}
-          onRegisterComplete={(userData) => {
-            // Save user data to formData
-            updateFormData({
-              fullName: userData.fullName,
-              mobileNumber: userData.mobile,
-            });
-            // Move to next step
-            nextStep();
-          }}
           isFirstStep={currentStep === 1}
           isLastStep={currentStep === activeSteps.length}
         />

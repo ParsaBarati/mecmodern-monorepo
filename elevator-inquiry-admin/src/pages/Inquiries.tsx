@@ -199,13 +199,18 @@ const Inquiries: React.FC = () => {
   }, [statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchInquiries = async () => {
+    console.log('🔍 Fetching inquiries...', { statusFilter });
     try {
       const response = await inquiriesAPI.getAll(1, 100, statusFilter || undefined);
+      console.log('📥 Response:', response);
       if (response.success && response.data) {
+        console.log('✅ Inquiries:', response.data.inquiries);
         setInquiries(response.data.inquiries);
+      } else {
+        console.warn('⚠️ No data in response:', response);
       }
     } catch (error) {
-      console.error('Error fetching inquiries:', error);
+      console.error('❌ Error fetching inquiries:', error);
     } finally {
       setLoading(false);
     }
@@ -246,6 +251,36 @@ const Inquiries: React.FC = () => {
     }
   };
 
+  // Helper function to format invoice types (handles both array and string)
+  const formatInvoiceTypes = (inquiry: Inquiry): string => {
+    const types = inquiry.formData?.invoiceTypes || inquiry.invoiceTypes;
+    
+    if (!types) return 'نامشخص';
+    
+    // If it's an array, join it
+    if (Array.isArray(types)) {
+      return types.map(type => {
+        if (type === 'door_rail') return 'درب و ریل';
+        if (type === 'mechanical') return 'مکانیک کاری';
+        if (type === 'installation') return 'نصب و راه‌اندازی';
+        return type;
+      }).join(' + ');
+    }
+    
+    // If it's a string (comma-separated), split and join
+    if (typeof types === 'string') {
+      return types.split(',').map(type => {
+        type = type.trim();
+        if (type === 'door_rail') return 'درب و ریل';
+        if (type === 'mechanical') return 'مکانیک کاری';
+        if (type === 'installation') return 'نصب و راه‌اندازی';
+        return type;
+      }).join(' + ');
+    }
+    
+    return 'نامشخص';
+  };
+
   if (loading) {
     return <div>در حال بارگذاری...</div>;
   }
@@ -263,8 +298,18 @@ const Inquiries: React.FC = () => {
             <option value="rejected">رد شده</option>
             <option value="completed">تکمیل شده</option>
           </Select>
+          <span style={{ marginRight: '1rem', color: '#6c757d' }}>
+            تعداد: {inquiries.length} استعلام
+          </span>
         </Filters>
       </Header>
+
+      {inquiries.length === 0 && !loading && (
+        <div style={{ textAlign: 'center', padding: '3rem', color: '#6c757d' }}>
+          <h3>هیچ استعلامی یافت نشد</h3>
+          <p>Console را چک کنید (F12) برای بررسی خطاها</p>
+        </div>
+      )}
 
       <Table>
         <TableHeader>
@@ -290,7 +335,7 @@ const Inquiries: React.FC = () => {
                 {inquiry.user?.mobile || inquiry.contactPhone || '-'}
               </TableCell>
               <TableCell>
-                {inquiry.formData?.invoiceTypes?.join(' + ') || inquiry.invoiceTypes?.join(' + ') || 'نامشخص'}
+                {formatInvoiceTypes(inquiry)}
               </TableCell>
               <TableCell>
                 {inquiry.totalPrice ? new Intl.NumberFormat('fa-IR').format(inquiry.totalPrice) + ' ریال' : '-'}
@@ -342,9 +387,7 @@ const Inquiries: React.FC = () => {
               <FormGroup>
                 <Label>نوع درخواست</Label>
                 <div>
-                  {selectedInquiry.formData?.invoiceTypes?.join(' + ') || 
-                   selectedInquiry.invoiceTypes?.join(' + ') || 
-                   'نامشخص'}
+                  {formatInvoiceTypes(selectedInquiry)}
                 </div>
               </FormGroup>
 

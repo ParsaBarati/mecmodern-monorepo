@@ -35,6 +35,39 @@ const Header = styled.header`
   z-index: 1;
 `;
 
+const LogoutButton = styled.button`
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 248, 255, 0.95) 100%);
+  color: #667eea;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  z-index: 10;
+  backdrop-filter: blur(10px);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(240, 248, 255, 1) 100%);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #764ba2;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+`;
+
 const Title = styled.h1`
   font-size: 3rem;
   margin-bottom: 1rem;
@@ -70,6 +103,7 @@ const MainContent = styled.main`
 
 function App() {
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     // Simulate loading
@@ -79,6 +113,41 @@ function App() {
 
     return () => clearTimeout(timer);
   }, []);
+
+  // Check if user is logged in
+  useEffect(() => {
+    const checkLoginStatus = () => {
+      const token = localStorage.getItem('userToken');
+      const userData = localStorage.getItem('userData');
+      setIsLoggedIn(!!token && !!userData);
+    };
+
+    // Check initially
+    checkLoginStatus();
+
+    // Check on storage change (for cross-tab sync)
+    window.addEventListener('storage', checkLoginStatus);
+
+    return () => {
+      window.removeEventListener('storage', checkLoginStatus);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    if (window.confirm('آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟')) {
+      // Clear localStorage
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      
+      // Update state
+      setIsLoggedIn(false);
+      
+      console.log('✅ User logged out successfully');
+      
+      // Redirect to home
+      window.location.href = '/';
+    }
+  };
 
   if (isLoading) {
     return (
@@ -103,13 +172,19 @@ function App() {
       <AppContainer>
         <GlobalStyle />
         <Header>
+          {isLoggedIn && (
+            <LogoutButton onClick={handleLogout}>
+              <span>🚪</span>
+              خروج از حساب
+            </LogoutButton>
+          )}
           <Title>استعلام قیمت آسانسور</Title>
           <Subtitle>سیستم محاسبه و استعلام قیمت آسانسور - مهندس موحدیان</Subtitle>
         </Header>
         <MainContent>
           <Routes>
-            <Route path="/" element={<ElevatorInquiryForm />} />
-            <Route path="/inquiries" element={<InquiriesPage />} />
+            <Route path="/" element={<InquiriesPage />} />
+            <Route path="/inquiry/new" element={<ElevatorInquiryForm />} />
           </Routes>
         </MainContent>
       </AppContainer>

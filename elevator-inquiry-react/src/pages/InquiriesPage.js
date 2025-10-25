@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { ProfessionalCard, ProfessionalButton, Icon } from '../components/ui';
+import RegisterStep from '../components/steps/RegisterStep';
 
 const PageContainer = styled.div`
   max-width: 1200px;
@@ -157,10 +158,14 @@ const getStatusColor = (status) => {
       return '#fbbf24';
     case 'in_progress':
       return '#3b82f6';
-    case 'completed':
+    case 'approved':
       return '#10b981';
-    case 'cancelled':
+    case 'rejected':
       return '#ef4444';
+    case 'completed':
+      return '#8b5cf6';
+    case 'cancelled':
+      return '#6c757d';
     default:
       return '#6c757d';
   }
@@ -172,10 +177,14 @@ const getStatusBg = (status) => {
       return '#fef3c7';
     case 'in_progress':
       return '#dbeafe';
-    case 'completed':
+    case 'approved':
       return '#d1fae5';
-    case 'cancelled':
+    case 'rejected':
       return '#fee2e2';
+    case 'completed':
+      return '#ede9fe';
+    case 'cancelled':
+      return '#f3f4f6';
     default:
       return '#f3f4f6';
   }
@@ -187,11 +196,16 @@ const getStatusText = (status) => {
       return 'در انتظار بررسی';
     case 'in_progress':
       return 'در حال بررسی';
+    case 'approved':
+      return 'تأیید شده';
+    case 'rejected':
+      return 'رد شده';
     case 'completed':
       return 'تکمیل شده';
     case 'cancelled':
       return 'لغو شده';
     default:
+      console.warn('⚠️ Unknown status:', status);
       return 'نامشخص';
   }
 };
@@ -201,12 +215,27 @@ const InquiriesPage = () => {
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('actions'); // 'actions' or 'list'
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  // Check if user is logged in
+  useEffect(() => {
+    const token = localStorage.getItem('userToken');
+    const userData = localStorage.getItem('userData');
+    setIsLoggedIn(!!token && !!userData);
+  }, []);
 
   // Load user data
   const userData = JSON.parse(localStorage.getItem('userData') || '{}');
 
   const handleNewInquiry = () => {
-    navigate('/');
+    navigate('/inquiry/new');
+  };
+
+  const handleRegisterComplete = (user) => {
+    console.log('✅ Registration complete, user logged in:', user);
+    setIsLoggedIn(true);
+    // Reload to update App.js isLoggedIn state
+    window.location.reload();
   };
 
   // Fetch inquiries
@@ -231,6 +260,12 @@ const InquiriesPage = () => {
 
       if (response.ok) {
         const data = await response.json();
+        console.log('📥 User Inquiries Response:', data);
+        console.log('📊 Inquiries Array:', data.inquiries);
+        if (data.inquiries && data.inquiries.length > 0) {
+          console.log('🔍 First Inquiry:', data.inquiries[0]);
+          console.log('🔍 First Inquiry Status:', data.inquiries[0].status);
+        }
         setInquiries(data.inquiries || []);
       }
     } catch (error) {
@@ -250,6 +285,15 @@ const InquiriesPage = () => {
       minute: '2-digit',
     }).format(date);
   };
+
+  // If not logged in, show RegisterStep
+  if (!isLoggedIn) {
+    return (
+      <PageContainer>
+        <RegisterStep onRegisterComplete={handleRegisterComplete} />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer>
@@ -328,12 +372,17 @@ const InquiriesPage = () => {
                       <InquiryId>
                         شماره استعلام: {inquiry.inquiryNumber || inquiry.id}
                       </InquiryId>
-                      <StatusBadge status={inquiry.status}>
-                        {getStatusText(inquiry.status)}
-                      </StatusBadge>
                     </InquiryHeader>
 
                     <InquiryDetails>
+                      <DetailItem>
+                        <DetailLabel>وضعیت</DetailLabel>
+                        <DetailValue>
+                          <StatusBadge status={inquiry.status}>
+                            {getStatusText(inquiry.status)}
+                          </StatusBadge>
+                        </DetailValue>
+                      </DetailItem>
                       <DetailItem>
                         <DetailLabel>تاریخ ثبت</DetailLabel>
                         <DetailValue>{formatDate(inquiry.createdAt)}</DetailValue>
@@ -341,7 +390,31 @@ const InquiriesPage = () => {
                       <DetailItem>
                         <DetailLabel>نوع درخواست</DetailLabel>
                         <DetailValue>
-                          {inquiry.invoiceTypes?.join(' + ') || '-'}
+                          {(() => {
+                            // Handle both array and string formats
+                            if (Array.isArray(inquiry.invoiceTypes)) {
+                              return inquiry.invoiceTypes.join(' + ');
+                            } else if (typeof inquiry.invoiceTypes === 'string') {
+                              return inquiry.invoiceTypes.split(',').map(type => {
+                                // Convert to Persian labels
+                                if (type === 'door_rail') return 'درب و ریل';
+                                if (type === 'mechanical') return 'مکانیک کاری';
+                                if (type === 'installation') return 'نصب و راه‌اندازی';
+                                return type;
+                              }).join(' + ');
+                            } else if (inquiry.formData?.invoiceTypes) {
+                              // Fallback to formData if available
+                              return Array.isArray(inquiry.formData.invoiceTypes)
+                                ? inquiry.formData.invoiceTypes.map(type => {
+                                    if (type === 'door_rail') return 'درب و ریل';
+                                    if (type === 'mechanical') return 'مکانیک کاری';
+                                    if (type === 'installation') return 'نصب و راه‌اندازی';
+                                    return type;
+                                  }).join(' + ')
+                                : '-';
+                            }
+                            return '-';
+                          })()}
                         </DetailValue>
                       </DetailItem>
                       {inquiry.totalPrice && (

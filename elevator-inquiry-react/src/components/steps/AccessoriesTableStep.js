@@ -140,6 +140,26 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
   const [cabinSteelCoverData, setCabinSteelCoverData] = useState([]);
   const [floorSteelCoverData, setFloorSteelCoverData] = useState([]);
 
+  // Helper function to get field value with flexible key matching (handles spaces)
+  const getFieldValue = useCallback((data, ...possibleKeys) => {
+    // First try exact match
+    for (const key of possibleKeys) {
+      if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+        return data[key];
+      }
+    }
+    // Then try trimmed keys (for fields with extra spaces)
+    const dataKeys = Object.keys(data);
+    for (const possibleKey of possibleKeys) {
+      const trimmedPossibleKey = possibleKey.trim();
+      const foundKey = dataKeys.find(k => k.trim() === trimmedPossibleKey);
+      if (foundKey && data[foundKey] !== undefined && data[foundKey] !== null && data[foundKey] !== '') {
+        return data[foundKey];
+      }
+    }
+    return null;
+  }, []);
+
   // State for dropdown selections
   const [selectedCabinDoor, setSelectedCabinDoor] = useState(
     formData.selectedCabinDoor || ""
@@ -437,13 +457,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return idlerPulleysData
       .map((row) => {
-        const name = row.data["نام"] || row.data["name"] || "";
-        const priceValue =
-          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
-        const parsedPrice =
-          typeof priceValue === "string"
-            ? parseFloat(priceValue) || 0
-            : priceValue;
+        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
+        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
+        
+        // Remove commas and parse as float
+        let parsedPrice = 0;
+        if (typeof priceValue === 'string') {
+          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+          parsedPrice = parseFloat(cleanedPrice) || 0;
+        } else if (typeof priceValue === 'number') {
+          parsedPrice = priceValue;
+        }
 
         return {
           value: name,
@@ -451,7 +475,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         };
       })
       .filter((item) => item.value);
-  }, [idlerPulleysData]);
+  }, [idlerPulleysData, getFieldValue]);
 
   // Helper function to get options from cabin steel cover data
   const getCabinSteelCoverOptions = useCallback(() => {
@@ -459,13 +483,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return cabinSteelCoverData
       .map((row) => {
-        const name = row.data["نام"] || row.data["name"] || "";
-        const priceValue =
-          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
-        const parsedPrice =
-          typeof priceValue === "string"
-            ? parseFloat(priceValue) || 0
-            : priceValue;
+        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
+        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
+        
+        // Remove commas and parse as float
+        let parsedPrice = 0;
+        if (typeof priceValue === 'string') {
+          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+          parsedPrice = parseFloat(cleanedPrice) || 0;
+        } else if (typeof priceValue === 'number') {
+          parsedPrice = priceValue;
+        }
 
         return {
           value: name,
@@ -473,7 +501,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         };
       })
       .filter((item) => item.value);
-  }, [cabinSteelCoverData]);
+  }, [cabinSteelCoverData, getFieldValue]);
 
   // Helper function to get options from floor steel cover data
   const getFloorSteelCoverOptions = useCallback(() => {
@@ -481,13 +509,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return floorSteelCoverData
       .map((row) => {
-        const name = row.data["نام"] || row.data["name"] || "";
-        const priceValue =
-          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
-        const parsedPrice =
-          typeof priceValue === "string"
-            ? parseFloat(priceValue) || 0
-            : priceValue;
+        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
+        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
+        
+        // Remove commas and parse as float
+        let parsedPrice = 0;
+        if (typeof priceValue === 'string') {
+          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+          parsedPrice = parseFloat(cleanedPrice) || 0;
+        } else if (typeof priceValue === 'number') {
+          parsedPrice = priceValue;
+        }
 
         return {
           value: name,
@@ -495,7 +527,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         };
       })
       .filter((item) => item.value);
-  }, [floorSteelCoverData]);
+  }, [floorSteelCoverData, getFieldValue]);
 
   // Dropdown options with placeholders - dynamically loaded from API
   // با fallback به گزینه‌های پیش‌فرض اگر از API نیامد
@@ -585,13 +617,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     // استفاده از داده‌های اختصاصی سیم بکسل
     const apiOptions = bicycleCablesData
       .map((row) => {
-        const name = row.data["نام"] || row.data["name"] || "";
-        const priceValue =
-          row.data["قیمت (ریال)"] || row.data["قیمت"] || row.data["price"] || 0;
-        const parsedPrice =
-          typeof priceValue === "string"
-            ? parseFloat(priceValue) || 0
-            : priceValue;
+        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
+        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
+        
+        // Remove commas and parse as float
+        let parsedPrice = 0;
+        if (typeof priceValue === 'string') {
+          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+          parsedPrice = parseFloat(cleanedPrice) || 0;
+        } else if (typeof priceValue === 'number') {
+          parsedPrice = priceValue;
+        }
 
         return {
           value: name,
@@ -626,7 +662,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       placeholder: "نوع سیم بیکسل را انتخاب کنید",
       options: defaultOptions,
     };
-  }, [bicycleCablesData]);
+  }, [bicycleCablesData, getFieldValue]);
 
   const wallFisherOptions = useMemo(() => {
     const apiOptions = getOptionsByKeyword("لقمه");

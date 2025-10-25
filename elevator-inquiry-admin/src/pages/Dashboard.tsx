@@ -138,7 +138,14 @@ const Dashboard: React.FC = () => {
     const fetchStats = async () => {
       try {
         const response = await dashboardAPI.getStats();
+        console.log('📊 Dashboard Stats Response:', response);
         if (response.success && response.data) {
+          console.log('✅ Monthly Inquiries:', response.data.monthlyInquiries);
+          console.log('✅ Status Stats:', {
+            total: response.data.totalInquiries,
+            pending: response.data.pendingInquiries,
+            reviewed: response.data.totalInquiries - response.data.pendingInquiries
+          });
           setStats(response.data);
         }
       } catch (error) {
@@ -159,19 +166,23 @@ const Dashboard: React.FC = () => {
     return <div>خطا در بارگذاری اطلاعات</div>;
   }
 
+  // Status data with real values
+  const reviewedCount = stats.totalInquiries - stats.pendingInquiries;
   const statusData = [
-    { name: 'در انتظار', value: stats.pendingInquiries, color: '#ffc107' },
-    { name: 'بررسی شده', value: stats.totalInquiries - stats.pendingInquiries, color: '#28a745' },
+    { name: 'در انتظار', value: stats.pendingInquiries || 0, color: '#ffc107' },
+    { name: 'بررسی شده', value: reviewedCount || 0, color: '#28a745' },
   ];
 
-  const monthlyData = [
-    { name: 'فروردین', inquiries: 12 },
-    { name: 'اردیبهشت', inquiries: 19 },
-    { name: 'خرداد', inquiries: 15 },
-    { name: 'تیر', inquiries: 22 },
-    { name: 'مرداد', inquiries: 18 },
-    { name: 'شهریور', inquiries: 25 },
-  ];
+  // Filter out items with 0 value for better pie chart display
+  const filteredStatusData = statusData.filter(item => item.value > 0);
+  
+  // If no data, show a placeholder
+  const pieChartData = filteredStatusData.length > 0 
+    ? filteredStatusData 
+    : [{ name: 'بدون داده', value: 1, color: '#e0e0e0' }];
+
+  // Use real monthly data from backend
+  const monthlyData = stats.monthlyInquiries || [];
 
   return (
     <DashboardContainer>
@@ -199,14 +210,29 @@ const Dashboard: React.FC = () => {
 
       <ChartsGrid>
         <ChartCard>
-          <ChartTitle>استعلام‌های ماهانه</ChartTitle>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={monthlyData}>
+          <ChartTitle>استعلام‌های هفته گذشته</ChartTitle>
+          <ResponsiveContainer width="100%" height={350}>
+            <BarChart data={monthlyData} margin={{ bottom: 50, left: 10, right: 10 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
+              <XAxis 
+                dataKey="name" 
+                angle={0}
+                textAnchor="middle"
+                height={60}
+                interval={0}
+                style={{ fontSize: '0.9rem', fontWeight: '500' }}
+              />
               <YAxis />
-              <Tooltip />
-              <Bar dataKey="inquiries" fill="#667eea" />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'rgba(255, 255, 255, 0.95)', 
+                  border: '1px solid #ccc',
+                  borderRadius: '8px',
+                  padding: '10px'
+                }}
+                labelStyle={{ fontWeight: 'bold', marginBottom: '5px' }}
+              />
+              <Bar dataKey="inquiries" fill="#667eea" radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -216,7 +242,7 @@ const Dashboard: React.FC = () => {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={statusData}
+                data={pieChartData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -225,7 +251,7 @@ const Dashboard: React.FC = () => {
                 fill="#8884d8"
                 dataKey="value"
               >
-                {statusData.map((entry, index) => (
+                {pieChartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>

@@ -57,8 +57,20 @@ export class InquiryController {
     try {
       // TODO: Add admin authentication
       const inquiries = await this.inquiryService.findAll();
-      return { success: true, inquiries };
+      console.log(`✅ Found ${inquiries.length} inquiries for admin`);
+      return { 
+        success: true, 
+        data: { 
+          inquiries,
+          pagination: {
+            total: inquiries.length,
+            page: 1,
+            limit: 100
+          }
+        } 
+      };
     } catch (error) {
+      console.error('❌ Error fetching all inquiries:', error);
       throw new HttpException(
         { success: false, message: error.message },
         HttpStatus.BAD_REQUEST,
