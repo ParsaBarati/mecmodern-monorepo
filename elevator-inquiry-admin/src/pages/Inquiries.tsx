@@ -200,7 +200,7 @@ const Inquiries: React.FC = () => {
 
   const fetchInquiries = async () => {
     try {
-      const response = await inquiriesAPI.getAll(1, 50, statusFilter || undefined);
+      const response = await inquiriesAPI.getAll(1, 100, statusFilter || undefined);
       if (response.success && response.data) {
         setInquiries(response.data.inquiries);
       }
@@ -216,6 +216,7 @@ const Inquiries: React.FC = () => {
 
     try {
       await inquiriesAPI.updateStatus(selectedInquiry.id, newStatus, notes);
+      alert('وضعیت استعلام با موفقیت به‌روزرسانی شد');
       setModalOpen(false);
       setSelectedInquiry(null);
       setNewStatus('');
@@ -223,23 +224,24 @@ const Inquiries: React.FC = () => {
       fetchInquiries();
     } catch (error) {
       console.error('Error updating status:', error);
+      alert('خطا در به‌روزرسانی وضعیت');
     }
   };
 
   const openStatusModal = (inquiry: Inquiry) => {
     setSelectedInquiry(inquiry);
     setNewStatus(inquiry.status);
-    setNotes(inquiry.notes || '');
+    setNotes(inquiry.adminNote || '');
     setModalOpen(true);
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'pending': return 'در انتظار';
-      case 'reviewed': return 'بررسی شده';
-      case 'quoted': return 'قیمت‌گذاری';
+      case 'pending': return 'در انتظار بررسی';
+      case 'in_progress': return 'در حال بررسی';
       case 'approved': return 'تأیید شده';
       case 'rejected': return 'رد شده';
+      case 'completed': return 'تکمیل شده';
       default: return status;
     }
   };
@@ -255,11 +257,11 @@ const Inquiries: React.FC = () => {
         <Filters>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">همه وضعیت‌ها</option>
-            <option value="pending">در انتظار</option>
-            <option value="reviewed">بررسی شده</option>
-            <option value="quoted">قیمت‌گذاری</option>
+            <option value="pending">در انتظار بررسی</option>
+            <option value="in_progress">در حال بررسی</option>
             <option value="approved">تأیید شده</option>
             <option value="rejected">رد شده</option>
+            <option value="completed">تکمیل شده</option>
           </Select>
         </Filters>
       </Header>
@@ -267,10 +269,11 @@ const Inquiries: React.FC = () => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHeaderCell>شناسه</TableHeaderCell>
-            <TableHeaderCell>نام ساختمان</TableHeaderCell>
-            <TableHeaderCell>تماس</TableHeaderCell>
+            <TableHeaderCell>شماره استعلام</TableHeaderCell>
+            <TableHeaderCell>نام کاربر</TableHeaderCell>
+            <TableHeaderCell>شماره تماس</TableHeaderCell>
             <TableHeaderCell>نوع درخواست</TableHeaderCell>
+            <TableHeaderCell>مبلغ کل</TableHeaderCell>
             <TableHeaderCell>وضعیت</TableHeaderCell>
             <TableHeaderCell>تاریخ</TableHeaderCell>
             <TableHeaderCell>عملیات</TableHeaderCell>
@@ -279,14 +282,18 @@ const Inquiries: React.FC = () => {
         <tbody>
           {inquiries.map((inquiry) => (
             <TableRow key={inquiry.id}>
-              <TableCell>{inquiry.inquiryId}</TableCell>
-              <TableCell>{inquiry.buildingName}</TableCell>
+              <TableCell>{inquiry.inquiryNumber || inquiry.id}</TableCell>
               <TableCell>
-                <div>{inquiry.contactName}</div>
-                <div style={{ fontSize: '0.8rem', color: '#666' }}>{inquiry.contactPhone}</div>
+                {inquiry.user?.fullName || '-'}
               </TableCell>
               <TableCell>
-                {inquiry.invoiceTypes?.join(' + ') || 'نامشخص'}
+                {inquiry.user?.mobile || inquiry.contactPhone || '-'}
+              </TableCell>
+              <TableCell>
+                {inquiry.formData?.invoiceTypes?.join(' + ') || inquiry.invoiceTypes?.join(' + ') || 'نامشخص'}
+              </TableCell>
+              <TableCell>
+                {inquiry.totalPrice ? new Intl.NumberFormat('fa-IR').format(inquiry.totalPrice) + ' ریال' : '-'}
               </TableCell>
               <TableCell>
                 <StatusBadge status={inquiry.status}>
@@ -316,28 +323,53 @@ const Inquiries: React.FC = () => {
           {selectedInquiry && (
             <>
               <FormGroup>
-                <Label>شناسه استعلام</Label>
-                <div>{selectedInquiry.inquiryId}</div>
+                <Label>شماره استعلام</Label>
+                <div>{selectedInquiry.inquiryNumber || selectedInquiry.id}</div>
               </FormGroup>
 
               <FormGroup>
-                <Label>نام ساختمان</Label>
-                <div>{selectedInquiry.buildingName}</div>
+                <Label>نام کاربر</Label>
+                <div>
+                  {selectedInquiry.user?.fullName || '-'}
+                </div>
+              </FormGroup>
+
+              <FormGroup>
+                <Label>شماره تماس</Label>
+                <div>{selectedInquiry.user?.mobile || '-'}</div>
+              </FormGroup>
+
+              <FormGroup>
+                <Label>نوع درخواست</Label>
+                <div>
+                  {selectedInquiry.formData?.invoiceTypes?.join(' + ') || 
+                   selectedInquiry.invoiceTypes?.join(' + ') || 
+                   'نامشخص'}
+                </div>
+              </FormGroup>
+
+              <FormGroup>
+                <Label>مبلغ کل</Label>
+                <div>
+                  {selectedInquiry.totalPrice 
+                    ? new Intl.NumberFormat('fa-IR').format(selectedInquiry.totalPrice) + ' ریال'
+                    : '-'}
+                </div>
               </FormGroup>
 
               <FormGroup>
                 <Label>وضعیت جدید</Label>
                 <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
-                  <option value="pending">در انتظار</option>
-                  <option value="reviewed">بررسی شده</option>
-                  <option value="quoted">قیمت‌گذاری</option>
+                  <option value="pending">در انتظار بررسی</option>
+                  <option value="in_progress">در حال بررسی</option>
                   <option value="approved">تأیید شده</option>
                   <option value="rejected">رد شده</option>
+                  <option value="completed">تکمیل شده</option>
                 </Select>
               </FormGroup>
 
               <FormGroup>
-                <Label>یادداشت</Label>
+                <Label>یادداشت ادمین</Label>
                 <TextArea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}

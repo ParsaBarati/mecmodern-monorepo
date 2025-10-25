@@ -139,6 +139,11 @@ const SummaryStep = ({ formData, onSubmit }) => {
     // Add door cost (based on number of leaves)
     total += calculateDoorPrice();
     
+    // Add motor cost
+    if (formData.motorPrice) {
+      total += formData.motorPrice;
+    }
+    
     // Add accessories cost
     if (formData.accessories && formData.accessoryType === 'with') {
       total += formData.accessories.reduce((sum, accessory) => sum + accessory.totalPrice, 0);
@@ -254,6 +259,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
           <div>
             {renderItem('سرعت', formData.speed ? `${formData.speed} m/s` : null)}
             {renderItem('ظرفیت', formData.capacity)}
+            {renderItem('قیمت موتور', formData.motorPriceFormatted)}
           </div>
         </SummaryGrid>
       ), formData.mechanicalCategory)}
@@ -352,38 +358,6 @@ const SummaryStep = ({ formData, onSubmit }) => {
         <TotalCostTitle>جمع کل قیمت‌ها</TotalCostTitle>
         <TotalCostValue>{totalCost > 0 ? formatPrice(totalCost) : '0 ریال'}</TotalCostValue>
       </TotalCost>
-
-      {/* Submit Section */}
-      <Section>
-        <div style={{ textAlign: 'center' }}>
-          <button 
-            className="btn btn-success"
-            onClick={onSubmit}
-            style={{ 
-              padding: '15px 30px', 
-              fontSize: '1.2rem',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #28a745 0%, #20c997 100%)',
-              border: 'none',
-              color: 'white',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              boxShadow: '0 4px 15px rgba(40, 167, 69, 0.3)'
-            }}
-            onMouseOver={(e) => {
-              e.target.style.transform = 'translateY(-2px)';
-              e.target.style.boxShadow = '0 6px 20px rgba(40, 167, 69, 0.4)';
-            }}
-            onMouseOut={(e) => {
-              e.target.style.transform = 'translateY(0)';
-              e.target.style.boxShadow = '0 4px 15px rgba(40, 167, 69, 0.3)';
-            }}
-          >
-            ارسال استعلام
-          </button>
-        </div>
-      </Section>
     </StepContainer>
   );
 };

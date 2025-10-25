@@ -192,7 +192,22 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     formData.selectedBuffer || "بافر ایستا1300-  6 نفره"
   );
   const [selectedLimitSwitch, setSelectedLimitSwitch] = useState(
-    formData.selectedLimitSwitch || "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب"
+    formData.selectedLimitSwitch ||
+      "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب"
+  );
+  const [selectedElectricalPanel, setSelectedElectricalPanel] = useState(
+    formData.selectedElectricalPanel || "تابلو برق 3 فاز درجه 1 20000000 ریال"
+  );
+
+  const electricalPanelOptions = useMemo(
+    () => ({
+      placeholder: "نوع تابلو برق 3 فاز را انتخاب کنید",
+      options: [
+        { value: "تابلو برق 3 فاز درجه 1  ", price: 20000000 },
+        { value: "تابلو برق 3 فاز درجه 2", price: 14000000 },
+      ],
+    }),
+    []
   );
 
   // Fetch accessories from category API (by displaySection = accessories)
@@ -784,13 +799,22 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     []
   );
 
-  const limitSwitchOptions = useMemo(() => ({
-    placeholder: "نوع لیمیت سوئیچ را انتخاب کنید",
-    options: [
-      { value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب", price: 7200000 },
-      { value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 2 یاشار", price: 4000000 },
-    ],
-  }), []);
+  const limitSwitchOptions = useMemo(
+    () => ({
+      placeholder: "نوع لیمیت سوئیچ را انتخاب کنید",
+      options: [
+        {
+          value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 1شهاب",
+          price: 7200000,
+        },
+        {
+          value: "لیمیت سوئیچ شالتر پروانه‌ای mf (بسته 4 عددی) درجه 2 یاشار",
+          price: 4000000,
+        },
+      ],
+    }),
+    []
+  );
 
   // Helper function to get price from API or fallback to default
   const getAccessoryPrice = useCallback(
@@ -1202,8 +1226,14 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         ?.price || 5700000; // Default price
 
     const limitSwitchPrice =
-      limitSwitchOptions.options.find((opt) => opt.value === selectedLimitSwitch)
-        ?.price || basePrices.limitSwitch;
+      limitSwitchOptions.options.find(
+        (opt) => opt.value === selectedLimitSwitch
+      )?.price || basePrices.limitSwitch;
+
+    const electricalPanelPrice =
+      electricalPanelOptions.options.find(
+        (opt) => opt.value === selectedElectricalPanel
+      )?.price || basePrices.overspeedGovernor;
 
     const newAccessories = [
       // براکت‌ها (با dropdown)
@@ -1572,11 +1602,15 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "overspeedGovernor",
-        name: "تابلو برق 3 فاز درجه 1",
+        name: selectedElectricalPanel || "تابلو برق 3 فاز درجه 1",
         unit: "عدد",
-        basePrice: basePrices.overspeedGovernor,
+        basePrice: electricalPanelPrice,
         quantity: quantities.overspeedGovernor,
-        totalPrice: quantities.overspeedGovernor * basePrices.overspeedGovernor,
+        totalPrice: quantities.overspeedGovernor * electricalPanelPrice,
+        isDropdown: true,
+        dropdownOptions: electricalPanelOptions.options,
+        placeholder: electricalPanelOptions.placeholder,
+        selectedValue: selectedElectricalPanel,
       },
       {
         id: "inverterBox",
@@ -1618,15 +1652,6 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         quantity: quantities.chainBracket,
         totalPrice: quantities.chainBracket * basePrices.chainBracket,
       },
-      {
-        id: "componentBracket",
-        name: "اجرت نصب به ازای هر توقف",
-        unit: "عدد",
-        basePrice: basePrices.componentBracket,
-        quantity: quantities.componentBracket,
-        totalPrice: quantities.componentBracket * basePrices.componentBracket,
-      },
-      
     ];
 
     setAccessories(newAccessories);
@@ -1673,7 +1698,11 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     oilFilterOptions,
     oilCableOptions,
     selectedBuffer,
+    bufferOptions,
     selectedLimitSwitch,
+    limitSwitchOptions,
+    selectedElectricalPanel,
+    electricalPanelOptions,
   ]);
 
   const handleQuantityChange = (id, quantity) => {
@@ -1766,6 +1795,10 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       case "limitSwitch":
         setSelectedLimitSwitch(value);
         updateFormData({ selectedLimitSwitch: value });
+        break;
+      case "overspeedGovernor":
+        setSelectedElectricalPanel(value);
+        updateFormData({ selectedElectricalPanel: value });
         break;
       default:
         break;

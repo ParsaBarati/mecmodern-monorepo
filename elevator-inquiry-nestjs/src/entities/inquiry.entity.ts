@@ -1,33 +1,38 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { User } from './user.entity';
 
 @Entity('inquiries')
 export class Inquiry {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column('text')
-  formData: string; // JSON string of form data
+  @Column({ unique: true })
+  inquiryNumber: string; // e.g., INQ-20240101-001
+
+  @Column()
+  userId: number;
+
+  @ManyToOne(() => User, user => user.inquiries)
+  @JoinColumn({ name: 'userId' })
+  user: User;
+
+  @Column({ type: 'json' })
+  formData: any; // All form data as JSON
 
   @Column({ nullable: true })
-  buildingName: string;
+  invoiceTypes: string; // Comma-separated list
 
-  @Column({ nullable: true })
-  contactName: string;
-
-  @Column({ nullable: true })
-  contactPhone: string;
-
-  @Column({ nullable: true })
-  contactEmail: string;
+  @Column({ type: 'decimal', precision: 15, scale: 2, nullable: true })
+  totalPrice: number;
 
   @Column({ default: 'pending' })
-  status: string; // pending, approved, rejected
+  status: string; // pending, in_progress, completed, cancelled
+
+  @Column({ nullable: true, type: 'text' })
+  adminNote: string; // Notes from admin
 
   @Column({ nullable: true })
-  notes: string;
-
-  @Column({ type: 'text', nullable: true })
-  calculatedParts: string; // JSON stringified calculation results
+  assignedToAdmin: number; // Admin user ID
 
   @Column({ default: true })
   isActive: boolean;

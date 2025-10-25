@@ -19,20 +19,15 @@ const seed_categories_service_1 = require("./modules/seed-categories.service");
 const seed_formulas_service_1 = require("./modules/seed-formulas.service");
 const cleanup_categories_service_1 = require("./modules/cleanup-categories.service");
 const user_entity_1 = require("./entities/user.entity");
-const motor_entity_1 = require("./entities/motor.entity");
-const sheave_entity_1 = require("./entities/sheave.entity");
-const rope_entity_1 = require("./entities/rope.entity");
-const liner_entity_1 = require("./entities/liner.entity");
-const switch_entity_1 = require("./entities/switch.entity");
-const drive_entity_1 = require("./entities/drive.entity");
 const inquiry_entity_1 = require("./entities/inquiry.entity");
 const category_entity_1 = require("./entities/category.entity");
 const category_row_entity_1 = require("./entities/category-row.entity");
 const formula_entity_1 = require("./entities/formula.entity");
-const lookup_table_entity_1 = require("./entities/lookup-table.entity");
 const database_config_1 = require("./config/database.config");
 const dynamic_category_module_1 = require("./modules/dynamic-category/dynamic-category.module");
 const formula_module_1 = require("./modules/formula.module");
+const auth_module_2 = require("./modules/auth/auth.module");
+const inquiry_module_1 = require("./modules/inquiry/inquiry.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -40,12 +35,14 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             typeorm_1.TypeOrmModule.forRoot(database_config_1.DatabaseConfig),
-            typeorm_1.TypeOrmModule.forFeature([user_entity_1.User, motor_entity_1.Motor, sheave_entity_1.Sheave, rope_entity_1.Rope, liner_entity_1.Liner, switch_entity_1.Switch, drive_entity_1.Drive, inquiry_entity_1.Inquiry, category_entity_1.Category, category_row_entity_1.CategoryRow, formula_entity_1.Formula, lookup_table_entity_1.LookupTable]),
+            typeorm_1.TypeOrmModule.forFeature([user_entity_1.User, inquiry_entity_1.Inquiry, category_entity_1.Category, category_row_entity_1.CategoryRow, formula_entity_1.Formula]),
             auth_module_1.AuthModule,
             admin_module_1.AdminModule,
             public_module_1.PublicModule,
             dynamic_category_module_1.DynamicCategoryModule,
             formula_module_1.FormulaModule,
+            auth_module_2.AuthModule,
+            inquiry_module_1.InquiryModule,
         ],
         controllers: [app_controller_1.AppController],
         providers: [app_service_1.AppService, seed_service_1.SeedService, seed_categories_service_1.SeedCategoriesService, seed_formulas_service_1.SeedFormulasService, cleanup_categories_service_1.CleanupCategoriesService],

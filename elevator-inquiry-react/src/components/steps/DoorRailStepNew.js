@@ -101,55 +101,85 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         // Then fetch rows from that category
         const response = await axios.get(`${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`);
         if (response.data) {
+          // Helper function to get field value with flexible key matching (handles spaces)
+          const getFieldValue = (data, ...possibleKeys) => {
+            // First try exact match
+            for (const key of possibleKeys) {
+              if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+                return data[key];
+              }
+            }
+            // Then try trimmed keys (for fields with extra spaces)
+            const dataKeys = Object.keys(data);
+            for (const possibleKey of possibleKeys) {
+              const trimmedPossibleKey = possibleKey.trim();
+              const foundKey = dataKeys.find(k => k.trim() === trimmedPossibleKey);
+              if (foundKey && data[foundKey] !== undefined && data[foundKey] !== null && data[foundKey] !== '') {
+                return data[foundKey];
+              }
+            }
+            return null;
+          };
+          
           // Convert category rows to rails format
           const railsData = response.data.map(row => {
             console.log('Raw rail row data:', row.data); // Debug: show all field names
             console.log('Available keys:', Object.keys(row.data)); // Debug: show field names
             
-            // Get country field (it's a single country per row, not multiple)
-            const country = row.data['کشور'] || 
-                           row.data['کشورها'] || 
-                           row.data['countries'] || 
-                           row.data['country'] || 
-                           row.data['کشورسازنده'] ||
-                           row.data['کشور سازنده'] ||
-                           '';
+            // Use helper function to get fields (handles spaces in field names)
+            let country = getFieldValue(row.data, 'کشور', 'کشورها', 'countries', 'country', 'کشورسازنده', 'کشور سازنده') || '';
+            // Clean country name (trim spaces)
+            country = typeof country === 'string' ? country.trim() : country;
             
-            // Parse price - could be number or string
-            const priceValue = row.data['قیمت (ریال)'] || 
-                              row.data['قیمت به ازای متر'] || 
-                              row.data['قیمت'] || 
-                              row.data['pricePerMeter'] || 
-                              row.data['price'] || 
-                              0;
-            const parsedPrice = typeof priceValue === 'string' ? parseFloat(priceValue) || 0 : priceValue;
+            // Parse price using helper function (handles spaces in field names)
+            const priceValue = getFieldValue(
+              row.data,
+              'قیمت (ریال)',
+              'قیمت به ازای متر',
+              'قیمت',
+              'pricePerMeter',
+              'price'
+            ) || 0;
             
-            console.log('Price value:', priceValue, 'Parsed price:', parsedPrice); // Debug
-            
-            // Get currency - if "قیمت (ریال)" field exists, use ریال as currency
-            let currencyValue = 'ریال'; // Default
-            if (row.data['واحد پول']) {
-              currencyValue = row.data['واحد پول'];
-            } else if (row.data['currency']) {
-              currencyValue = row.data['currency'];
-            } else if (row.data['قیمت (ریال)']) {
-              currencyValue = 'ریال'; // If price field has (ریال) in name, use ریال
+            console.log('🔍 Found price value:', priceValue, 'Type:', typeof priceValue);
+            // Remove commas and parse as float
+            let parsedPrice = 0;
+            if (typeof priceValue === 'string') {
+              const cleanedPrice = priceValue.replace(/[,،]/g, ''); // Remove both English and Persian commas
+              parsedPrice = parseFloat(cleanedPrice) || 0;
+            } else if (typeof priceValue === 'number') {
+              parsedPrice = priceValue;
+            } else {
+              console.warn('⚠️ Price value is not string or number:', typeof priceValue, priceValue);
             }
             
-            console.log('Currency value:', currencyValue, 'Unit:', row.data['واحد']); // Debug
+            console.log('✅ Final parsed price:', parsedPrice); // Debug
+            
+            // Get currency using helper function
+            const currencyField = getFieldValue(row.data, 'واحد پول', 'currency');
+            let currencyValue = currencyField || 'ریال'; // Default to ریال
+            
+            // Extract and clean model, type, and unit using helper function
+            const model = (getFieldValue(row.data, 'مدل', 'model') || '').toString().trim();
+            const type = (getFieldValue(row.data, 'نوع', 'type') || '').toString().trim();
+            const unit = (getFieldValue(row.data, 'واحد', 'unit') || '').toString().trim();
+            
+            console.log('Extracted fields:', { model, type, country, unit, price: parsedPrice, currency: currencyValue });
+            
+            console.log('Parsed rail:', { model, type, country, price: parsedPrice }); // Debug
             
             return {
               id: row.id,
-              model: row.data['مدل'] || row.data['model'] || '',
-              type: row.data['نوع'] || row.data['type'] || '',
+              model: model,
+              type: type,
               countries: country ? [country] : [], // Single country as array
-              weightPerMeter: row.data['وزن به ازای متر'] || row.data['weightPerMeter'] || 0,
-              heightMm: row.data['ارتفاع'] || row.data['heightMm'] || 0,
-              widthMm: row.data['عرض'] || row.data['widthMm'] || 0,
+              weightPerMeter: getFieldValue(row.data, 'وزن به ازای متر', 'weightPerMeter') || 0,
+              heightMm: getFieldValue(row.data, 'ارتفاع', 'heightMm') || 0,
+              widthMm: getFieldValue(row.data, 'عرض', 'widthMm') || 0,
               pricePerMeter: parsedPrice,
               currency: currencyValue,
-              stock: row.data['موجودی'] || row.data['stock'] || 0,
-              unit: row.data['واحد'] || '', // Unit of measurement (جفت, عدد, etc.)
+              stock: getFieldValue(row.data, 'موجودی', 'stock') || 0,
+              unit: unit, // Unit of measurement (جفت, عدد, etc.)
             };
           });
           console.log('Loaded rails:', railsData); // Debug log
@@ -177,40 +207,69 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         // Then fetch rows from that category
         const response = await axios.get(`${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`);
         if (response.data) {
+          // Helper function to get field value with flexible key matching (handles spaces)
+          const getFieldValue = (data, ...possibleKeys) => {
+            // First try exact match
+            for (const key of possibleKeys) {
+              if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+                return data[key];
+              }
+            }
+            // Then try trimmed keys (for fields with extra spaces)
+            const dataKeys = Object.keys(data);
+            for (const possibleKey of possibleKeys) {
+              const trimmedPossibleKey = possibleKey.trim();
+              const foundKey = dataKeys.find(k => k.trim() === trimmedPossibleKey);
+              if (foundKey && data[foundKey] !== undefined && data[foundKey] !== null && data[foundKey] !== '') {
+                return data[foundKey];
+              }
+            }
+            return null;
+          };
+          
           // Convert category rows to doors format
           const doorsData = response.data.map(row => {
             console.log('Raw door row data:', row.data); // Debug: show all field names
             
-            // Parse price - could be number or string
-            const priceValue = row.data['قیمت (ریال)'] || 
-                              row.data['قیمت'] || 
-                              row.data['price'] || 
-                              0;
-            const parsedPrice = typeof priceValue === 'string' ? parseFloat(priceValue) || 0 : priceValue;
+            // Parse price using helper function (handles spaces in field names)
+            const priceValue = getFieldValue(
+              row.data,
+              'قیمت (ریال)',
+              'قیمت',
+              'price'
+            ) || 0;
+            
+            // Remove commas and parse as float
+            let parsedPrice = 0;
+            if (typeof priceValue === 'string') {
+              const cleanedPrice = priceValue.replace(/[,،]/g, '');
+              parsedPrice = parseFloat(cleanedPrice) || 0;
+            } else if (typeof priceValue === 'number') {
+              parsedPrice = priceValue;
+            }
             
             console.log('Door price value:', priceValue, 'Parsed price:', parsedPrice); // Debug
             
-            // Get currency - if "قیمت (ریال)" field exists, use ریال as currency
-            let currencyValue = 'ریال'; // Default
-            if (row.data['واحد پول']) {
-              currencyValue = row.data['واحد پول'];
-            } else if (row.data['currency']) {
-              currencyValue = row.data['currency'];
-            } else if (row.data['قیمت (ریال)']) {
-              currencyValue = 'ریال'; // If price field has (ریال) in name, use ریال
-            }
+            // Get currency using helper function
+            const currencyField = getFieldValue(row.data, 'واحد پول', 'currency');
+            let currencyValue = currencyField || 'ریال'; // Default to ریال
             
-            console.log('Door currency value:', currencyValue, 'Unit:', row.data['واحد']); // Debug
+            // Extract other fields using helper function
+            const dimensions = getFieldValue(row.data, 'ابعاد', 'dimensions', 'سایز') || '';
+            const model = getFieldValue(row.data, 'مدل', 'model') || '';
+            const company = getFieldValue(row.data, 'شرکت', 'company', 'برند') || '';
+            const type = getFieldValue(row.data, 'نوع', 'type') || '';
+            const unit = getFieldValue(row.data, 'واحد', 'unit') || '';
             
             return {
               id: row.id,
-              dimensions: row.data['ابعاد'] || row.data['dimensions'] || row.data['سایز'] || '',
-              model: row.data['مدل'] || row.data['model'] || '',
-              company: row.data['شرکت'] || row.data['company'] || row.data['برند'] || '',
-              type: row.data['نوع'] || row.data['type'] || '', // auto or semi
+              dimensions: dimensions,
+              model: model,
+              company: company,
+              type: type, // auto or semi
               price: parsedPrice,
               currency: currencyValue,
-              unit: row.data['واحد'] || '', // Unit of measurement
+              unit: unit, // Unit of measurement
             };
           });
           console.log('Loaded doors:', doorsData); // Debug log
@@ -278,14 +337,28 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
   useEffect(() => {
     if (formData.railModel && formData.railType && formData.railCountry && rails.length > 0) {
       // Find the exact rail with this model, type, and country
+      // Trim all values to avoid space issues
+      const selectedModel = (formData.railModel || '').trim();
+      const selectedType = (formData.railType || '').trim();
+      const selectedCountry = (formData.railCountry || '').trim();
+      
       const matchedRail = rails.find(
-        r => r.model === formData.railModel && 
-             r.type === formData.railType && 
-             r.countries.includes(formData.railCountry)
+        r => (r.model || '').trim() === selectedModel && 
+             (r.type || '').trim() === selectedType && 
+             r.countries.some(c => (c || '').trim() === selectedCountry)
       );
       
+      console.log('🔍 Rail Price Matching Debug:');
+      console.log('  - Selected Model:', formData.railModel);
+      console.log('  - Selected Type:', formData.railType);
+      console.log('  - Selected Country:', formData.railCountry);
+      console.log('  - Total Rails:', rails.length);
+      console.log('  - Matched Rail:', matchedRail);
+      
       if (matchedRail) {
-        console.log('Matched rail with price:', matchedRail);
+        console.log('✅ Matched rail with price:', matchedRail);
+        console.log('  - pricePerMeter:', matchedRail.pricePerMeter);
+        console.log('  - currency:', matchedRail.currency);
         setSelectedRail(matchedRail);
         const newPriceFormatted = `${matchedRail.pricePerMeter.toLocaleString('fa-IR')} ${matchedRail.currency}`;
         // Only update if price has changed
@@ -296,6 +369,14 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
             railPriceFormatted: newPriceFormatted
           });
         }
+      } else {
+        console.log('❌ No matching rail found!');
+        console.log('  - Available rails:', rails.map(r => ({
+          model: r.model,
+          type: r.type,
+          countries: r.countries,
+          price: r.pricePerMeter
+        })));
       }
     } else if (formData.railPrice !== null) {
       // Clear price if selection is incomplete and price was set
@@ -594,7 +675,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           </ProfessionalValidator>
 
           <ProfessionalFormGroup 
-            label="قیمت ریل (به ازای متر)" 
+            label="قیمت ریل" 
             helpText="قیمت به صورت خودکار بر اساس انتخاب شما محاسبه می‌شود"
           >
             <PriceInput

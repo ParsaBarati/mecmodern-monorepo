@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import styled from 'styled-components';
 import ElevatorInquiryForm from './components/ElevatorInquiryForm';
+import InquiriesPage from './pages/InquiriesPage';
 import { GlobalStyle } from './styles/GlobalStyle';
 import './fonts.css';
 
@@ -97,16 +99,21 @@ function App() {
   }
 
   return (
-    <AppContainer>
-      <GlobalStyle />
-      <Header>
-        <Title>استعلام قیمت آسانسور</Title>
-        <Subtitle>سیستم محاسبه و استعلام قیمت آسانسور - مهندس موحدیان</Subtitle>
-      </Header>
-      <MainContent>
-        <ElevatorInquiryForm />
-      </MainContent>
-    </AppContainer>
+    <Router>
+      <AppContainer>
+        <GlobalStyle />
+        <Header>
+          <Title>استعلام قیمت آسانسور</Title>
+          <Subtitle>سیستم محاسبه و استعلام قیمت آسانسور - مهندس موحدیان</Subtitle>
+        </Header>
+        <MainContent>
+          <Routes>
+            <Route path="/" element={<ElevatorInquiryForm />} />
+            <Route path="/inquiries" element={<InquiriesPage />} />
+          </Routes>
+        </MainContent>
+      </AppContainer>
+    </Router>
   );
 }
 

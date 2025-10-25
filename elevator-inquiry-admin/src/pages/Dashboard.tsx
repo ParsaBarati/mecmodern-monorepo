@@ -109,8 +109,8 @@ const StatusBadge = styled.span<{ $status: string }>`
   background: ${props => {
     switch (props.$status) {
       case 'pending': return '#fff3cd';
-      case 'reviewed': return '#d1ecf1';
-      case 'quoted': return '#d4edda';
+      case 'in_progress': return '#d1ecf1';
+      case 'completed': return '#e7d4ff';
       case 'approved': return '#d4edda';
       case 'rejected': return '#f8d7da';
       default: return '#e9ecef';
@@ -119,8 +119,8 @@ const StatusBadge = styled.span<{ $status: string }>`
   color: ${props => {
     switch (props.$status) {
       case 'pending': return '#856404';
-      case 'reviewed': return '#0c5460';
-      case 'quoted': return '#155724';
+      case 'in_progress': return '#0c5460';
+      case 'completed': return '#6f42c1';
       case 'approved': return '#155724';
       case 'rejected': return '#721c24';
       default: return '#495057';
@@ -240,17 +240,20 @@ const Dashboard: React.FC = () => {
         {stats.recentInquiries.map((inquiry) => (
           <InquiryItem key={inquiry.id}>
             <InquiryInfo>
-              <InquiryTitle>{inquiry.buildingName}</InquiryTitle>
+              <InquiryTitle>
+                {inquiry.inquiryNumber || `#${inquiry.id}`}
+                {inquiry.user?.fullName && ` - ${inquiry.user.fullName}`}
+              </InquiryTitle>
               <InquiryMeta>
-                {inquiry.contactName} • {inquiry.contactPhone} • {new Date(inquiry.createdAt).toLocaleDateString('fa-IR')}
+                {inquiry.user?.mobile || '-'} • {inquiry.formData?.invoiceTypes?.join(' + ') || inquiry.invoiceTypes?.join(' + ') || '-'} • {new Date(inquiry.createdAt).toLocaleDateString('fa-IR')}
               </InquiryMeta>
             </InquiryInfo>
             <StatusBadge $status={inquiry.status}>
-              {inquiry.status === 'pending' && 'در انتظار'}
-              {inquiry.status === 'reviewed' && 'بررسی شده'}
-              {inquiry.status === 'quoted' && 'قیمت‌گذاری'}
+              {inquiry.status === 'pending' && 'در انتظار بررسی'}
+              {inquiry.status === 'in_progress' && 'در حال بررسی'}
               {inquiry.status === 'approved' && 'تأیید شده'}
               {inquiry.status === 'rejected' && 'رد شده'}
+              {inquiry.status === 'completed' && 'تکمیل شده'}
             </StatusBadge>
           </InquiryItem>
         ))}

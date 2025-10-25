@@ -229,6 +229,17 @@ const Users: React.FC = () => {
     }
   };
 
+  const handleToggleStatus = async (userId: number) => {
+    try {
+      const response = await usersAPI.toggleStatus(userId);
+      if (response.success) {
+        fetchUsers();
+      }
+    } catch (error) {
+      console.error('Error toggling user status:', error);
+    }
+  };
+
   if (loading) {
     return <div>در حال بارگذاری...</div>;
   }
@@ -245,20 +256,27 @@ const Users: React.FC = () => {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHeaderCell>#</TableHeaderCell>
             <TableHeaderCell>نام</TableHeaderCell>
-            <TableHeaderCell>ایمیل</TableHeaderCell>
+            <TableHeaderCell>ایمیل / موبایل</TableHeaderCell>
             <TableHeaderCell>نقش</TableHeaderCell>
             <TableHeaderCell>وضعیت</TableHeaderCell>
             <TableHeaderCell>تاریخ ایجاد</TableHeaderCell>
+            <TableHeaderCell>عملیات</TableHeaderCell>
           </TableRow>
         </TableHeader>
         <tbody>
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell>{user.username}</TableCell>
-              <TableCell>{user.email}</TableCell>
+              <TableCell>{user.id}</TableCell>
               <TableCell>
-                <RoleBadge role={user.role}>
+                {user.fullName || user.username || '-'}
+              </TableCell>
+              <TableCell>
+                {user.mobile || user.email || '-'}
+              </TableCell>
+              <TableCell>
+                <RoleBadge role={user.role || 'user'}>
                   {user.role === 'admin' ? 'مدیر' : 'کاربر'}
                 </RoleBadge>
               </TableCell>
@@ -269,6 +287,14 @@ const Users: React.FC = () => {
               </TableCell>
               <TableCell>
                 {new Date(user.createdAt).toLocaleDateString('fa-IR')}
+              </TableCell>
+              <TableCell>
+                <Button 
+                  $variant={user.isActive ? 'danger' : 'success'} 
+                  onClick={() => handleToggleStatus(user.id)}
+                >
+                  {user.isActive ? 'غیرفعال کردن' : 'فعال کردن'}
+                </Button>
               </TableCell>
             </TableRow>
           ))}

@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import axios from 'axios';
 import StepIndicator from './StepIndicator';
+import RegisterStep from './steps/RegisterStep';
 import BasicInfoStep from './steps/BasicInfoStep';
 import DoorRailStepNew from './steps/DoorRailStepNew';
 import AccessoriesTableStep from './steps/AccessoriesTableStep';
@@ -11,6 +14,8 @@ import { ProfessionalButton, Icon } from './ui';
 import { useElevatorData } from '../hooks/useElevatorData';
 import { calculateCableLengths, calculateElevatorWeight } from '../utils/calculations';
 import { validateStep, getStepValidationMessage, canProceedToNextStep } from '../utils/stepValidation';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5522";
 
 const FormContainer = styled.div`
   padding: 2rem;
@@ -111,6 +116,7 @@ const ValidationDetails = styled.ul`
 `;
 
 const ALL_STEPS = [
+  { id: 0, title: 'ثبت نام', component: RegisterStep, required: true },
   { id: 1, title: 'انتخاب نوع درخواست', component: BasicInfoStep, required: true },
   { id: 2, title: 'درب و ریل', component: DoorRailStepNew, requiredFor: ['door_rail'] },
   { id: 3, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
@@ -122,27 +128,36 @@ const ALL_STEPS = [
 // تابع برای تعیین مراحل فعال بر اساس انتخاب‌های کاربر
 const getActiveSteps = (invoiceTypes) => {
   if (!invoiceTypes || invoiceTypes.length === 0) {
-    return [ALL_STEPS[0], ALL_STEPS[5]]; // انتخاب نوع درخواست و خلاصه
+    return [ALL_STEPS[0], ALL_STEPS[1], ALL_STEPS[6]]; // ثبت نام، انتخاب نوع درخواست و خلاصه
   }
   
-  const activeSteps = [ALL_STEPS[0]]; // همیشه انتخاب نوع درخواست
+  const activeSteps = [ALL_STEPS[0], ALL_STEPS[1]]; // همیشه ثبت نام و انتخاب نوع درخواست
   
   // بررسی مراحل مورد نیاز
-  ALL_STEPS.slice(1, -1).forEach(step => {
+  ALL_STEPS.slice(2, -1).forEach(step => {
     if (step.requiredFor && step.requiredFor.some(type => invoiceTypes.includes(type))) {
       activeSteps.push(step);
     }
   });
   
-  activeSteps.push(ALL_STEPS[5]); // خلاصه در آخر
+  activeSteps.push(ALL_STEPS[6]); // خلاصه در آخر
   
   return activeSteps;
 };
 
 const ElevatorInquiryForm = () => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [validationMessage, setValidationMessage] = useState(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [verificationError, setVerificationError] = useState(null);
+  const [userToken, setUserToken] = useState(null);
   const [formData, setFormData] = useState({
+    // User Registration
+    fullName: '',
+    mobileNumber: '',
+    
     // Invoice Types (array for multiple selection)
     invoiceTypes: [],
     
@@ -192,15 +207,56 @@ const ElevatorInquiryForm = () => {
     heights: []
   });
 
-  const { catalog, loading, error, submitInquiry } = useElevatorData();
+  console.log('formData', formData);
+  
+  const { catalog, loading, error } = useElevatorData();
+
+  // Check if user is already logged in (skip RegisterStep)
+  useEffect(() => {
+    const token = localStorage.getItem('userToken');
+    const userData = localStorage.getItem('userData');
+    
+    if (token && userData) {
+      try {
+        const user = JSON.parse(userData);
+        console.log('✅ User already logged in:', user);
+        
+        // Set user data in formData
+        setFormData(prev => ({
+          ...prev,
+          fullName: user.fullName || '',
+          mobileNumber: user.mobile || '',
+        }));
+        
+        // Set token
+        setUserToken(token);
+        setOtpVerified(true);
+        
+        // Skip RegisterStep - go to BasicInfoStep
+        setCurrentStep(2);
+      } catch (error) {
+        console.error('Error parsing user data:', error);
+        // Clear invalid data
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userData');
+      }
+    }
+  }, []); // Run only once on mount
 
   const updateFormData = (updates) => {
     setFormData(prev => {
       const newData = { ...prev, ...updates };
       
-      // اگر invoiceTypes تغییر کرد، مرحله فعلی را reset کن
+      // نکته: invoiceTypes در BasicInfoStep تغییر می‌کند
+      // نباید کاربر را به RegisterStep برگردانیم
+      // فقط اگر activeSteps تغییر کرد، اطمینان حاصل کنیم که currentStep معتبر است
       if (updates.invoiceTypes && JSON.stringify(prev.invoiceTypes) !== JSON.stringify(updates.invoiceTypes)) {
-        setCurrentStep(1); // برگرد به مرحله اول
+        const newActiveSteps = getActiveSteps(updates.invoiceTypes);
+        // اگر currentStep از تعداد steps جدید بیشتر شد، به آخرین step معتبر برگردان
+        if (currentStep > newActiveSteps.length) {
+          setCurrentStep(newActiveSteps.length);
+        }
+        // در غیر این صورت، در همان step بمان (BasicInfoStep)
       }
       
       return newData;
@@ -217,8 +273,16 @@ const ElevatorInquiryForm = () => {
     const validation = validateStep(currentStepData.id, formData);
     const message = getStepValidationMessage(currentStepData.id, validation);
     
+    // Debug: نمایش اطلاعات validation
+    console.log('🔍 Debug nextStep:');
+    console.log('  - currentStep:', currentStep);
+    console.log('  - currentStepData.id:', currentStepData.id);
+    console.log('  - validation:', validation);
+    console.log('  - formData:', formData);
+    
     if (!validation.isValid) {
       setValidationMessage(message);
+      console.log('❌ Validation Failed:', message);
       return;
     }
     
@@ -245,8 +309,58 @@ const ElevatorInquiryForm = () => {
     }
   };
 
+  const handleSendOtp = async (mobileNumber) => {
+    try {
+      setVerificationError(null);
+      const response = await axios.post(`${API_BASE_URL}/api/auth/send-otp`, {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        mobile: mobileNumber,
+      });
+      
+      if (response.data.success) {
+        setOtpSent(true);
+        console.log('✅ OTP sent successfully');
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      setVerificationError('خطا در ارسال کد تایید. لطفاً دوباره تلاش کنید.');
+    }
+  };
+
+  const handleVerifyOtp = async (mobileNumber, otp) => {
+    try {
+      setVerificationError(null);
+      const response = await axios.post(`${API_BASE_URL}/api/auth/verify-otp`, {
+        mobile: mobileNumber,
+        otp: otp,
+      });
+      
+      if (response.data.success) {
+        setOtpVerified(true);
+        setUserToken(response.data.token);
+        // Store token in localStorage
+        localStorage.setItem('userToken', response.data.token);
+        console.log('✅ OTP verified successfully');
+        
+        // Automatically move to next step after verification
+        setTimeout(() => {
+          nextStep();
+        }, 2000);
+      }
+    } catch (error) {
+      console.error('Error verifying OTP:', error);
+      setVerificationError(error.response?.data?.message || 'کد تایید نادرست است.');
+    }
+  };
+
   const handleSubmit = async () => {
     try {
+      if (!userToken) {
+        alert('لطفاً ابتدا ثبت نام کنید.');
+        return;
+      }
+
       // Calculate additional values
       const cableLengths = calculateCableLengths(formData);
       const weightCalc = calculateElevatorWeight(formData);
@@ -258,8 +372,22 @@ const ElevatorInquiryForm = () => {
         timestamp: new Date().toISOString()
       };
 
-      await submitInquiry(inquiryData);
-      alert('استعلام شما با موفقیت ثبت شد!');
+      // Submit to new API
+      const response = await axios.post(
+        `${API_BASE_URL}/api/inquiries/create`,
+        inquiryData,
+        {
+          headers: {
+            Authorization: `Bearer ${userToken}`,
+          },
+        }
+      );
+
+      if (response.data.success) {
+        alert('استعلام شما با موفقیت ثبت شد!');
+        // Redirect to inquiries page
+        navigate('/inquiries');
+      }
     } catch (error) {
       console.error('Error submitting inquiry:', error);
       alert('خطا در ثبت استعلام. لطفاً دوباره تلاش کنید.');
@@ -292,6 +420,17 @@ const ElevatorInquiryForm = () => {
 
   const activeSteps = getActiveSteps(formData.invoiceTypes);
   const CurrentStepComponent = activeSteps[currentStep - 1]?.component;
+  const currentStepData = activeSteps[currentStep - 1];
+  
+  // Debug: Check if next button should be enabled
+  if (currentStepData) {
+    const canProceed = canProceedToNextStep(currentStepData.id, formData);
+    console.log('🔍 Navigation Debug:');
+    console.log('  - currentStep:', currentStep);
+    console.log('  - currentStepData.id:', currentStepData.id);
+    console.log('  - currentStepData.title:', currentStepData.title);
+    console.log('  - canProceed (button enabled):', canProceed);
+  }
 
   return (
     <FormContainer>
@@ -309,6 +448,15 @@ const ElevatorInquiryForm = () => {
           onNext={nextStep}
           onPrev={prevStep}
           onSubmit={handleSubmit}
+          onRegisterComplete={(userData) => {
+            // Save user data to formData
+            updateFormData({
+              fullName: userData.fullName,
+              mobileNumber: userData.mobile,
+            });
+            // Move to next step
+            nextStep();
+          }}
           isFirstStep={currentStep === 1}
           isLastStep={currentStep === activeSteps.length}
         />
@@ -353,7 +501,7 @@ const ElevatorInquiryForm = () => {
               onClick={nextStep}
               icon={<Icon name="arrowLeft" size="medium" />}
               iconPosition="left"
-              disabled={!canProceedToNextStep(currentStep, formData)}
+              disabled={!canProceedToNextStep(activeSteps[currentStep - 1]?.id, formData)}
             >
               مرحله بعد
             </ProfessionalButton>

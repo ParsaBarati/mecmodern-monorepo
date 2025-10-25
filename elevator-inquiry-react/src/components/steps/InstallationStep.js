@@ -88,20 +88,14 @@ const InstallationStep = ({ formData, updateFormData }) => {
     updateFormData({ [field]: value });
   };
 
-  // Validation rules
+  // Validation rules - installationPhase is only required for non-maintenance types
   const validationRules = {
     installationType: [
       createValidationRules.required('نوع نصب و راه‌اندازی را انتخاب کنید')
     ],
-    installationBrand: [
-      createValidationRules.required('برند سیستم را انتخاب کنید')
-    ],
-    installationPhase: [
+    installationPhase: formData.installationType !== 'maintenance' ? [
       createValidationRules.required('فاز نصب را انتخاب کنید')
-    ],
-    warrantyPeriod: [
-      createValidationRules.required('دوره گارانتی را انتخاب کنید')
-    ]
+    ] : []
   };
 
   const installationTypes = [
@@ -122,16 +116,6 @@ const InstallationStep = ({ formData, updateFormData }) => {
     }
   ];
 
-  const installationBrands = [
-    'KONE',
-    'OTIS',
-    'Schindler',
-    'ThyssenKrupp',
-    'Mitsubishi',
-    'Fujitec',
-    'Generic'
-  ];
-
   const installationPhases = [
     'فاز 1: آماده‌سازی',
     'فاز 2: نصب مکانیک',
@@ -139,27 +123,9 @@ const InstallationStep = ({ formData, updateFormData }) => {
     'فاز 4: تست و راه‌اندازی'
   ];
 
-  const warrantyPeriods = [
-    '6 ماه',
-    '1 سال',
-    '2 سال',
-    '3 سال',
-    '5 سال'
-  ];
-
-  const brandOptions = installationBrands.map(brand => ({
-    value: brand,
-    label: brand
-  }));
-
   const phaseOptions = installationPhases.map(phase => ({
     value: phase,
     label: phase
-  }));
-
-  const warrantyOptions = warrantyPeriods.map(period => ({
-    value: period,
-    label: period
   }));
 
   const startDateOptions = [
@@ -185,7 +151,17 @@ const InstallationStep = ({ formData, updateFormData }) => {
             <CategoryOption
               key={type.id}
               selected={formData.installationType === type.id}
-              onClick={() => handleInputChange('installationType', type.id)}
+              onClick={() => {
+                handleInputChange('installationType', type.id);
+                // Clear installationPhase if switching to maintenance
+                if (type.id === 'maintenance') {
+                  updateFormData({ 
+                    installationType: type.id,
+                    installationPhase: '',
+                    installationStartDate: ''
+                  });
+                }
+              }}
             >
               <CategoryTitle selected={formData.installationType === type.id}>
                 {type.title}
@@ -198,7 +174,7 @@ const InstallationStep = ({ formData, updateFormData }) => {
         </CategoryContainer>
       </ProfessionalCard>
 
-      {formData.installationType && (
+      {formData.installationType && formData.installationType !== 'maintenance' && (
         <ProfessionalCard
           title="مشخصات نصب و راه‌اندازی"
           subtitle="جزئیات خدمات نصب و راه‌اندازی را تکمیل کنید"
@@ -207,25 +183,6 @@ const InstallationStep = ({ formData, updateFormData }) => {
           elevation="medium"
         >
           <FormGrid>
-            <ProfessionalValidator
-              value={formData.installationBrand}
-              rules={validationRules.installationBrand}
-            >
-              <ProfessionalFormGroup
-                label="برند سیستم"
-                required
-                helpText="برند سیستم آسانسور برای نصب"
-              >
-                <ProfessionalSelect
-                  options={brandOptions}
-                  value={formData.installationBrand}
-                  onChange={(value) => handleInputChange('installationBrand', value)}
-                  placeholder="انتخاب برند..."
-                  searchable
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
-
             <ProfessionalValidator
               value={formData.installationPhase}
               rules={validationRules.installationPhase}
@@ -240,24 +197,6 @@ const InstallationStep = ({ formData, updateFormData }) => {
                   value={formData.installationPhase}
                   onChange={(value) => handleInputChange('installationPhase', value)}
                   placeholder="انتخاب فاز..."
-                />
-              </ProfessionalFormGroup>
-            </ProfessionalValidator>
-
-            <ProfessionalValidator
-              value={formData.warrantyPeriod}
-              rules={validationRules.warrantyPeriod}
-            >
-              <ProfessionalFormGroup
-                label="دوره گارانتی"
-                required
-                helpText="مدت زمان گارانتی خدمات"
-              >
-                <ProfessionalSelect
-                  options={warrantyOptions}
-                  value={formData.warrantyPeriod}
-                  onChange={(value) => handleInputChange('warrantyPeriod', value)}
-                  placeholder="انتخاب دوره گارانتی..."
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
@@ -277,7 +216,21 @@ const InstallationStep = ({ formData, updateFormData }) => {
         </ProfessionalCard>
       )}
 
-      {formData.installationType && formData.installationBrand && (
+      {formData.installationType && formData.installationType === 'maintenance' && (
+        <SuccessCard>
+          <SuccessTitle>
+            <Icon name="success" size="large" color="#28a745" />
+            نوع خدمات انتخاب شد
+          </SuccessTitle>
+          <SuccessDetails>
+            <div>
+              <strong>نوع خدمات:</strong> {installationTypes.find(t => t.id === formData.installationType)?.title}
+            </div>
+          </SuccessDetails>
+        </SuccessCard>
+      )}
+
+      {formData.installationType && formData.installationType !== 'maintenance' && formData.installationPhase && (
         <SuccessCard>
           <SuccessTitle>
             <Icon name="success" size="large" color="#28a745" />
@@ -287,18 +240,16 @@ const InstallationStep = ({ formData, updateFormData }) => {
             <div>
               <strong>نوع نصب:</strong> {installationTypes.find(t => t.id === formData.installationType)?.title}
             </div>
-            <div>
-              <strong>برند:</strong> {formData.installationBrand}
-            </div>
-            <div>
-              <strong>فاز:</strong> {formData.installationPhase}
-            </div>
-            <div>
-              <strong>گارانتی:</strong> {formData.warrantyPeriod}
-            </div>
-            <div>
-              <strong>شروع:</strong> {startDateOptions.find(d => d.value === formData.installationStartDate)?.label}
-            </div>
+            {formData.installationPhase && (
+              <div>
+                <strong>فاز:</strong> {formData.installationPhase}
+              </div>
+            )}
+            {formData.installationStartDate && (
+              <div>
+                <strong>شروع:</strong> {startDateOptions.find(d => d.value === formData.installationStartDate)?.label}
+              </div>
+            )}
           </SuccessDetails>
         </SuccessCard>
       )}

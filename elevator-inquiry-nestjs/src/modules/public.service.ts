@@ -1,12 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Motor } from '../entities/motor.entity';
-import { Sheave } from '../entities/sheave.entity';
-import { Rope } from '../entities/rope.entity';
-import { Liner } from '../entities/liner.entity';
-import { Switch } from '../entities/switch.entity';
-import { Drive } from '../entities/drive.entity';
 import { Inquiry } from '../entities/inquiry.entity';
 import { Category } from '../entities/category.entity';
 import { CategoryRow } from '../entities/category-row.entity';
@@ -14,18 +8,6 @@ import { CategoryRow } from '../entities/category-row.entity';
 @Injectable()
 export class PublicService {
   constructor(
-    @InjectRepository(Motor)
-    private motorRepository: Repository<Motor>,
-    @InjectRepository(Sheave)
-    private sheaveRepository: Repository<Sheave>,
-    @InjectRepository(Rope)
-    private ropeRepository: Repository<Rope>,
-    @InjectRepository(Liner)
-    private linerRepository: Repository<Liner>,
-    @InjectRepository(Switch)
-    private switchRepository: Repository<Switch>,
-    @InjectRepository(Drive)
-    private driveRepository: Repository<Drive>,
     @InjectRepository(Inquiry)
     private inquiryRepository: Repository<Inquiry>,
     @InjectRepository(Category)
@@ -35,15 +17,6 @@ export class PublicService {
   ) {}
 
   async getCatalog() {
-    // Get other catalog items (not motors - motors come from dynamic category only)
-    const [sheaves, ropes, liners, switches, drives] = await Promise.all([
-      this.sheaveRepository.find({ where: { isActive: true } }),
-      this.ropeRepository.find({ where: { isActive: true } }),
-      this.linerRepository.find({ where: { isActive: true } }),
-      this.switchRepository.find({ where: { isActive: true } }),
-      this.driveRepository.find({ where: { isActive: true } }),
-    ]);
-
     // Get motors ONLY from dynamic category system (صفحه ادمین)
     const motorCategory = await this.categoryRepository.findOne({ 
       where: { name: 'موتور' } 
@@ -108,21 +81,31 @@ export class PublicService {
 
     return {
       motors: motors,
-      sheaves,
-      ropes,
-      liners,
-      switches,
-      drives,
+      sheaves: [], // Not used
+      ropes: [], // Not used
+      liners: [], // Not used
+      switches: [], // Not used
+      drives: [], // Not used
     };
   }
 
   async submitInquiry(inquiryData: any) {
+    // Generate inquiry number
+    const date = new Date();
+    const dateStr = date.toISOString().split('T')[0].replace(/-/g, '');
+    const count = await this.inquiryRepository
+      .createQueryBuilder('inquiry')
+      .where('inquiry.inquiryNumber LIKE :prefix', { prefix: `INQ-${dateStr}-%` })
+      .getCount();
+    const sequence = (count + 1).toString().padStart(3, '0');
+    const inquiryNumber = `INQ-${dateStr}-${sequence}`;
+
     const inquiry = this.inquiryRepository.create({
-      formData: JSON.stringify(inquiryData),
-      buildingName: inquiryData.buildingName || inquiryData.building_name || 'بدون نام',
-      contactName: inquiryData.contactName || inquiryData.contact_name || null,
-      contactPhone: inquiryData.contactPhone || inquiryData.contact_phone || null,
-      contactEmail: inquiryData.contactEmail || inquiryData.contact_email || null,
+      inquiryNumber,
+      userId: inquiryData.userId || null,
+      formData: inquiryData,
+      invoiceTypes: inquiryData.invoiceTypes?.join(',') || '',
+      totalPrice: inquiryData.totalCost || 0,
       status: 'pending',
       isActive: true,
     });

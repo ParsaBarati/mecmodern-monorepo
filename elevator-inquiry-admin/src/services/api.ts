@@ -65,12 +65,17 @@ export const inquiriesAPI = {
     const params = new URLSearchParams({ page: page.toString(), limit: limit.toString() });
     if (status) params.append('status', status);
     
-    const response = await api.get(`/admin/inquiries?${params}`);
+    const response = await api.get(`/api/inquiries/all?${params}`);
     return response.data;
   },
 
-  updateStatus: async (id: number, status: string, notes?: string): Promise<ApiResponse<Inquiry>> => {
-    const response = await api.put(`/admin/inquiries/${id}/status`, { status, notes });
+  updateStatus: async (id: number, status: string, adminNote?: string): Promise<ApiResponse<Inquiry>> => {
+    const response = await api.put(`/api/inquiries/${id}/status`, { status, adminNote });
+    return response.data;
+  },
+
+  getById: async (id: number): Promise<ApiResponse<Inquiry>> => {
+    const response = await api.get(`/api/inquiries/${id}`);
     return response.data;
   },
 };
@@ -222,6 +227,11 @@ export const usersAPI = {
 
   create: async (user: Partial<User & { password: string }>): Promise<ApiResponse<User>> => {
     const response = await api.post('/api/admin/users', user);
+    return response.data;
+  },
+
+  toggleStatus: async (id: number): Promise<ApiResponse<User>> => {
+    const response = await api.put(`/api/admin/users/${id}/toggle-status`);
     return response.data;
   },
 };

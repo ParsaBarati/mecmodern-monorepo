@@ -1,13 +1,15 @@
+import { User } from './user.entity';
 export declare class Inquiry {
     id: number;
-    formData: string;
-    buildingName: string;
-    contactName: string;
-    contactPhone: string;
-    contactEmail: string;
+    inquiryNumber: string;
+    userId: number;
+    user: User;
+    formData: any;
+    invoiceTypes: string;
+    totalPrice: number;
     status: string;
-    notes: string;
-    calculatedParts: string;
+    adminNote: string;
+    assignedToAdmin: number;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;

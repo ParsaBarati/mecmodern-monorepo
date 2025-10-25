@@ -11,16 +11,18 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Inquiry = void 0;
 const typeorm_1 = require("typeorm");
+const user_entity_1 = require("./user.entity");
 let Inquiry = class Inquiry {
     id;
+    inquiryNumber;
+    userId;
+    user;
     formData;
-    buildingName;
-    contactName;
-    contactPhone;
-    contactEmail;
+    invoiceTypes;
+    totalPrice;
     status;
-    notes;
-    calculatedParts;
+    adminNote;
+    assignedToAdmin;
     isActive;
     createdAt;
     updatedAt;
@@ -31,37 +33,42 @@ __decorate([
     __metadata("design:type", Number)
 ], Inquiry.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)('text'),
+    (0, typeorm_1.Column)({ unique: true }),
     __metadata("design:type", String)
+], Inquiry.prototype, "inquiryNumber", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", Number)
+], Inquiry.prototype, "userId", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => user_entity_1.User, user => user.inquiries),
+    (0, typeorm_1.JoinColumn)({ name: 'userId' }),
+    __metadata("design:type", user_entity_1.User)
+], Inquiry.prototype, "user", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'json' }),
+    __metadata("design:type", Object)
 ], Inquiry.prototype, "formData", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
-], Inquiry.prototype, "buildingName", void 0);
+], Inquiry.prototype, "invoiceTypes", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Inquiry.prototype, "contactName", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Inquiry.prototype, "contactPhone", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
-], Inquiry.prototype, "contactEmail", void 0);
+    (0, typeorm_1.Column)({ type: 'decimal', precision: 15, scale: 2, nullable: true }),
+    __metadata("design:type", Number)
+], Inquiry.prototype, "totalPrice", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: 'pending' }),
     __metadata("design:type", String)
 ], Inquiry.prototype, "status", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
+    (0, typeorm_1.Column)({ nullable: true, type: 'text' }),
     __metadata("design:type", String)
-], Inquiry.prototype, "notes", void 0);
+], Inquiry.prototype, "adminNote", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
-    __metadata("design:type", String)
-], Inquiry.prototype, "calculatedParts", void 0);
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", Number)
+], Inquiry.prototype, "assignedToAdmin", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: true }),
     __metadata("design:type", Boolean)

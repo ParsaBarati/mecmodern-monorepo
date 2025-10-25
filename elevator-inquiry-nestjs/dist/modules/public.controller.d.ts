@@ -12,11 +12,11 @@ export declare class PublicController {
         success: boolean;
         data: {
             motors: any[];
-            sheaves: import("../entities/sheave.entity").Sheave[];
-            ropes: import("../entities/rope.entity").Rope[];
-            liners: import("../entities/liner.entity").Liner[];
-            switches: import("../entities/switch.entity").Switch[];
-            drives: import("../entities/drive.entity").Drive[];
+            sheaves: never[];
+            ropes: never[];
+            liners: never[];
+            switches: never[];
+            drives: never[];
         };
         timestamp: string;
     }>;

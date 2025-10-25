@@ -1,8 +1,13 @@
 export interface User {
   id: number;
-  username: string;
-  email: string;
-  role: 'admin' | 'user';
+  username?: string;
+  email?: string;
+  password?: string;
+  role?: 'admin' | 'user';
+  fullName?: string;
+  mobile?: string;
+  otpCode?: string | null;
+  otpExpiry?: Date | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -37,22 +42,27 @@ export interface Motor {
 
 export interface Inquiry {
   id: number;
-  inquiryId: string;
+  inquiryNumber?: string;
   userId?: number;
-  buildingName: string;
-  contactName: string;
-  contactPhone: string;
+  buildingName?: string;
+  contactName?: string;
+  contactPhone?: string;
   contactEmail?: string;
-  invoiceTypes: string[];
+  invoiceTypes?: string[];
   formData: any;
-  totalCost?: number;
-  status: 'pending' | 'reviewed' | 'quoted' | 'approved' | 'rejected';
+  totalPrice?: number;
+  status: 'pending' | 'approved' | 'rejected' | 'completed' | 'in_progress';
+  adminNote?: string;
   notes?: string;
   reviewedBy?: number;
   reviewedAt?: string;
   createdAt: string;
   updatedAt: string;
-  User?: User;
+  user?: {
+    id: number;
+    fullName?: string;
+    mobile: string;
+  };
 }
 
 export interface DashboardStats {

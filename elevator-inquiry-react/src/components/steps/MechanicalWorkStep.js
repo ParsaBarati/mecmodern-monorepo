@@ -169,12 +169,33 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
           selectedMotor.speedMin ||
           selectedMotor.speed_min;
 
+        // استخراج قیمت موتور
+        const motorPrice =
+          selectedMotor["قیمت (ریال)"] ||
+          selectedMotor["قیمت"] ||
+          selectedMotor.price ||
+          0;
+
+        // استخراج واحد پول
+        const motorCurrency =
+          selectedMotor["واحد پول"] ||
+          selectedMotor.currency ||
+          "ریال";
+
         if (speed) {
-          updateFormData({ speed: speed.toString() });
+          updateFormData({ 
+            speed: speed.toString(),
+            motorPrice: motorPrice,
+            motorCurrency: motorCurrency,
+            motorPriceFormatted: `${motorPrice.toLocaleString('fa-IR')} ${motorCurrency}`
+          });
           console.log(
-            "✅ سرعت خودکار تنظیم شد:",
+            "✅ سرعت و قیمت خودکار تنظیم شد:",
             speed,
             "m/s",
+            "قیمت:",
+            motorPrice,
+            motorCurrency,
             "از موتور:",
             selectedMotor.brand
           );
@@ -183,7 +204,7 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
         }
       } else {
         console.error("❌ موتور پیدا نشد برای برند:", brand);
-        updateFormData({ speed: "" });
+        updateFormData({ speed: "", motorPrice: 0, motorCurrency: "", motorPriceFormatted: "" });
       }
     }
   };

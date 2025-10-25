@@ -4,6 +4,10 @@ export const validateStep = (stepId, formData) => {
   const warnings = [];
 
   switch (stepId) {
+    case 0: // Register Step - Already validated in RegisterStep component
+      // نیازی به validation نیست چون RegisterStep خودش validation می‌کند
+      break;
+
     case 1: // Invoice Type Selection & Building Info Step
       if (!formData.invoiceTypes || formData.invoiceTypes.length === 0) {
         errors.push('حداقل یک نوع درخواست باید انتخاب شود');
@@ -99,14 +103,9 @@ export const validateStep = (stepId, formData) => {
         if (!formData.installationType) {
           errors.push('نوع نصب الزامی است');
         }
-        if (!formData.installationBrand) {
-          errors.push('برند نصب الزامی است');
-        }
-        if (!formData.installationPhase) {
+        // installationPhase is only required for non-maintenance types
+        if (formData.installationType !== 'maintenance' && !formData.installationPhase) {
           errors.push('فاز نصب الزامی است');
-        }
-        if (!formData.warrantyPeriod) {
-          errors.push('دوره گارانتی الزامی است');
         }
       }
       break;

@@ -1,21 +1,36 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
+import { Inquiry } from './inquiry.entity';
 
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ unique: true })
+  // Admin fields
+  @Column({ nullable: true })
   username: string;
 
-  @Column()
-  password: string;
-
-  @Column({ unique: true })
+  @Column({ nullable: true })
   email: string;
 
-  @Column({ default: 'admin' })
+  @Column({ nullable: true })
+  password: string;
+
+  @Column({ nullable: true })
   role: string;
+
+  // User fields
+  @Column({ nullable: true })
+  fullName: string;
+
+  @Column({ nullable: true, unique: true })
+  mobile: string;
+
+  @Column({ type: 'varchar', nullable: true, default: null })
+  otpCode: string | null;
+
+  @Column({ type: 'timestamp', nullable: true, default: null })
+  otpExpiry: Date | null;
 
   @Column({ default: true })
   isActive: boolean;
@@ -25,4 +40,7 @@ export class User {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  @OneToMany(() => Inquiry, inquiry => inquiry.user)
+  inquiries: Inquiry[];
 }
