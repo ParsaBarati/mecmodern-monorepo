@@ -248,9 +248,12 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
           });
         }
 
-        // Collect countries
-        if (motor.country) {
-          countries.add(motor.country);
+        // فیلتر کشورها بر اساس دسته‌بندی مکانیک کاری انتخاب شده
+        if (motor.country && formData.mechanicalCategory) {
+          const expectedSystem = formData.mechanicalCategory === "gearbox" ? "geared" : "gearless";
+          if (motor.system === expectedSystem) {
+            countries.add(motor.country);
+          }
         }
 
         // Filter by capacity if selected (ظرفیت نفر)
@@ -297,7 +300,7 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
         allSpeeds: Array.from(speeds).sort((a, b) => a - b),
         availableCountries: Array.from(countries).sort(),
       };
-    }, [catalog?.motors, selectedCountry, formData.capacity]);
+    }, [catalog?.motors, selectedCountry, formData.capacity, formData.mechanicalCategory]);
 
   const brandOptions = (
     formData.mechanicalCategory === "gearbox" ? gearboxBrands : gearlessBrands
@@ -327,9 +330,10 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
               selected={formData.mechanicalCategory === category.id}
               onClick={() => {
                 handleInputChange("mechanicalCategory", category.id);
-                // Reset brand and speed when changing category
+                // Reset brand, speed, and country filter when changing category
                 if (formData.mechanicalCategory !== category.id) {
                   updateFormData({ mechanicalBrand: "", speed: "" });
+                  setSelectedCountry("all");
                 }
               }}
             >
@@ -415,8 +419,9 @@ const MechanicalWorkStep = ({ formData, updateFormData, catalog }) => {
                       key={category.id}
                       onClick={() => {
                         handleInputChange("mechanicalCategory", category.id);
-                        // Reset brand and speed when changing category
+                        // Reset brand, speed, and country filter when changing category
                         updateFormData({ mechanicalBrand: "", speed: "" });
+                        setSelectedCountry("all");
                       }}
                       style={{
                         padding: "0.75rem 1.5rem",
