@@ -32,6 +32,32 @@ fi
 npm install --production=false
 npm run build
 echo -e "${GREEN}✓ Backend built successfully${NC}"
+
+# Seed Database (only once)
+echo -e "${BLUE}🌱 Checking and seeding database...${NC}"
+if [ -f "seeds/run-once-seed.sh" ] && [ -f "seeds/production-seed-data.sql" ]; then
+    cd seeds
+    chmod +x run-once-seed.sh
+    
+    # Load environment variables for database connection
+    if [ -f "../production.env" ]; then
+        source ../production.env
+        DB_HOST="${DB_HOST:-localhost}" \
+        DB_PORT="${DB_PORT:-5432}" \
+        DB_NAME="${DB_DATABASE:-Elevator}" \
+        DB_USER="${DB_USERNAME:-postgres}" \
+        DB_PASSWORD="${DB_PASSWORD:-123456}" \
+        ./run-once-seed.sh || echo -e "${YELLOW}⚠️  Seed already executed or failed (non-critical)${NC}"
+    else
+        ./run-once-seed.sh || echo -e "${YELLOW}⚠️  Seed already executed or failed (non-critical)${NC}"
+    fi
+    
+    cd ..
+    echo -e "${GREEN}✓ Database seed check completed${NC}"
+else
+    echo -e "${YELLOW}⚠️  Seed files not found (skipping)${NC}"
+fi
+
 cd ..
 
 # Frontend Setup
