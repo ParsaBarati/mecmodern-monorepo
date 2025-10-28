@@ -158,6 +158,16 @@ export class FormulaParserService {
     lookupTables: Record<string, any>,
   ): any {
     try {
+      // Replace lookup table string references with actual tables
+      // e.g., formulaFunctions.lookup(buildingType, 'buildingTypeHeights')
+      // becomes: formulaFunctions.LOOKUP(buildingType, lookupTables['buildingTypeHeights'])
+      expression = expression.replace(
+        /formulaFunctions\.(lookup|LOOKUP)\s*\(\s*([^,]+),\s*['"]([^'"]+)['"]\s*\)/gi,
+        (match, funcName, key, tableName) => {
+          return `formulaFunctions.LOOKUP(${key}, lookupTables['${tableName}'])`;
+        }
+      );
+
       const evalContext = {
         formulaFunctions: this.formulaFunctions,
         lookupTables: lookupTables,
@@ -290,6 +300,7 @@ export class FormulaParserService {
     const functions = [
       'HLOOKUP',
       'VLOOKUP',
+      'LOOKUP',
       'IF',
       'AND',
       'OR',
@@ -332,6 +343,26 @@ export class FormulaParserService {
       // Replace this.formulaFunctions with just formulaFunctions
       expression = expression.replace(/this\.formulaFunctions\./g, 'formulaFunctions.');
 
+      // Replace 'buildingTypeHeights' string with lookup table access
+      // e.g., formulaFunctions.LOOKUP(buildingType, 'buildingTypeHeights')
+      // becomes: formulaFunctions.LOOKUP(buildingType, lookupTables_buildingTypeHeights)
+      const lookupTableStringPattern = /['"]([^'"]+)['"]/g;
+      let match;
+      const lookupTableNames: Set<string> = new Set();
+      
+      while ((match = lookupTableStringPattern.exec(expression)) !== null) {
+        const tableName = match[1];
+        if (context.has(`__table__${tableName}`)) {
+          lookupTableNames.add(tableName);
+        }
+      }
+
+      // Replace string table names with variables
+      lookupTableNames.forEach(tableName => {
+        const safeVarName = `lookupTables_${tableName}`;
+        expression = expression.replace(new RegExp(`['"]${tableName}['"]`, 'g'), safeVarName);
+      });
+
       // Create a safe evaluation context
       const evalContext = {
         formulaFunctions: this.formulaFunctions,
@@ -339,12 +370,26 @@ export class FormulaParserService {
         Math: Math,
       };
 
+      // Add all context variables
+      context.forEach((value, key) => {
+        if (!key.startsWith('__table__')) {
+          evalContext[key] = value;
+        }
+      });
+
+      // Add lookup tables with safe variable names
+      lookupTableNames.forEach(tableName => {
+        evalContext[`lookupTables_${tableName}`] = context.get(`__table__${tableName}`);
+      });
+
       // Use Function constructor for safe evaluation
+      // Don't destructure context directly to avoid issues with non-ASCII variable names
       const func = new Function(
         'context',
         `
-        const { formulaFunctions, lookupTables, Math } = context;
-        return ${expression};
+        with (context) {
+          return ${expression};
+        }
       `,
       );
 

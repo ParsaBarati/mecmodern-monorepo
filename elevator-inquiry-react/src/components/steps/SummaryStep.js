@@ -216,7 +216,10 @@ const SummaryStep = ({ formData, onSubmit }) => {
             {renderItem('مدل ریل', formData.railModel)}
             {renderItem('نوع ریل', formData.railType)}
             {renderItem('کشور سازنده ریل', formData.railCountry)}
-            {renderItem('قیمت ریل (به ازای متر)', formData.railPriceFormatted)}
+            {renderItem('واحد ریل', formData.railUnit || formData.selectedRailUnit)}
+            {renderItem('تعداد ریل', formData.railQuantity ? `${formData.railQuantity}` : null)}
+            {renderItem('قیمت واحد ریل', formData.railPriceFormatted || (formData.selectedRailUnitPrice ? `${Number(formData.selectedRailUnitPrice).toLocaleString('fa-IR')} ریال` : null))}
+            {renderItem('قیمت کل ریل', formData.railTotalPrice ? `${Number(formData.railTotalPrice).toLocaleString('fa-IR')} ریال` : null)}
           </div>
           <div>
             {/* Door Auto Details */}

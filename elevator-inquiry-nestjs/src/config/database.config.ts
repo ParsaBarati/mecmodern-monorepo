@@ -5,6 +5,7 @@ import { Category } from '../entities/category.entity';
 import { CategoryRow } from '../entities/category-row.entity';
 import { Formula } from '../entities/formula.entity';
 import { Component } from '../entities/component.entity';
+import { LookupTable } from '../entities/lookup-table.entity';
 
 /**
  * Database Configuration
@@ -33,7 +34,7 @@ export const DatabaseConfig: TypeOrmModuleOptions = {
   password: process.env.PASSWORD_PG_DB || '123456',
   database: process.env.DATABASE_PG_DB || 'Elevator',
   
-  entities: [User, Inquiry, Category, CategoryRow, Formula, Component],
+  entities: [User, Inquiry, Category, CategoryRow, Formula, Component, LookupTable],
   synchronize: true, // Auto-create tables - Only for development! Set to false in production
   dropSchema: false, // ✅ DISABLED: Keeps existing data safe
   logging: false, // Disabled for cleaner logs
@@ -53,7 +54,7 @@ export const DatabaseConfig: TypeOrmModuleOptions = {
   type: 'sqljs',
   location: 'elevator_inquiry.db',
   autoSave: true,
-  entities: [User, Inquiry, Category, CategoryRow, Formula, Component],
+  entities: [User, Inquiry, Category, CategoryRow, Formula, Component, LookupTable],
   synchronize: true,
 };
 */

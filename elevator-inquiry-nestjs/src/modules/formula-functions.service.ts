@@ -5,6 +5,28 @@ export class FormulaFunctionsService {
   private readonly logger = new Logger(FormulaFunctionsService.name);
 
   /**
+   * LOOKUP - Simple key-value lookup in an object
+   * @param key - Key to search for
+   * @param lookupObject - Object with key-value pairs
+   */
+  LOOKUP(key: string, lookupObject: Record<string, any>): any {
+    try {
+      if (typeof lookupObject !== 'object' || lookupObject === null) {
+        throw new Error('Invalid lookup object for LOOKUP');
+      }
+
+      if (!(key in lookupObject)) {
+        throw new Error(`Key "${key}" not found in LOOKUP table`);
+      }
+
+      return lookupObject[key];
+    } catch (error) {
+      this.logger.error(`LOOKUP error: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
    * HLOOKUP - Horizontal lookup in a table
    * @param lookupValue - Value to search for in first row
    * @param tableArray - 2D array to search in

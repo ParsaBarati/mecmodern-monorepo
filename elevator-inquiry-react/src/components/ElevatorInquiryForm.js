@@ -202,12 +202,90 @@ const ElevatorInquiryForm = () => {
     stops: 0,
     floorHeight: 0, // ارتفاع میانگین طبقات (متر)
     pitDepth: 0, // طول چاله آسانسور (متر)
-    heights: []
+    heights: [],
+    
+    // Calculated values from formulas
+    railQuantity: null, // تعداد ریل محاسبه شده
+    railTotalPrice: null, // قیمت کل ریل محاسبه شده
   });
 
   console.log('formData', formData);
   
   const { catalog, loading, error } = useElevatorData();
+
+  // Calculate rail quantities and prices using formulas API
+  useEffect(() => {
+    const calculateRailFormulas = async () => {
+      // Only calculate if we have the required data
+      if (!formData.buildingType || !formData.floors || !formData.speed || !formData.selectedRailUnitPrice) {
+        return;
+      }
+
+      try {
+        // Map Persian building types to English for API
+        const buildingTypeMap = {
+          'مسکونی': 'residential',
+          'اداری': 'office',
+          'تجاری': 'commercial',
+          'بیمارستان': 'office' // Use office as default for hospital
+        };
+
+        const buildingTypeEn = buildingTypeMap[formData.buildingType] || formData.buildingType;
+
+        const response = await axios.post(
+          `${API_BASE_URL}/api/public/formulas/calculate-parts`,
+          {
+            capacity: parseInt(formData.capacity) || 630,
+            floors: parseInt(formData.floors) || 0,
+            stops: parseInt(formData.stops) || parseInt(formData.floors) || 0,
+            buildingType: buildingTypeEn,
+            speed: parseFloat(formData.speed) || 1.0,
+            selectedRailUnitPrice: parseFloat(formData.selectedRailUnitPrice) || 0,
+            railUnit: formData.railUnit || 'متر',
+          }
+        );
+
+        if (response.data.success && response.data.data.parts?.summary) {
+          const { railQuantity, railTotalPrice } = response.data.data.parts.summary;
+          const { floorHeight, pitDepth } = response.data.data.building_info || {};
+
+          // Update formData with calculated values (only if changed)
+          const newRailQuantity = railQuantity ? Number(railQuantity).toFixed(2) : null;
+          const newRailTotalPrice = railTotalPrice ? Math.round(railTotalPrice) : null;
+          
+          if (formData.railQuantity !== newRailQuantity || formData.railTotalPrice !== newRailTotalPrice) {
+            setFormData(prev => ({
+              ...prev,
+              railQuantity: newRailQuantity,
+              railTotalPrice: newRailTotalPrice,
+              floorHeight: floorHeight || prev.floorHeight,
+              pitDepth: pitDepth || prev.pitDepth,
+            }));
+            
+            console.log('✅ Rail formulas calculated:', { 
+              railQuantity: newRailQuantity, 
+              railTotalPrice: newRailTotalPrice, 
+              floorHeight, 
+              pitDepth 
+            });
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error calculating rail formulas:', error);
+      }
+    };
+
+    calculateRailFormulas();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    formData.buildingType,
+    formData.floors,
+    formData.stops,
+    formData.speed,
+    formData.capacity,
+    formData.selectedRailUnitPrice,
+    formData.railUnit,
+  ]);
 
   // Check if user is logged in, if not redirect to home
   useEffect(() => {

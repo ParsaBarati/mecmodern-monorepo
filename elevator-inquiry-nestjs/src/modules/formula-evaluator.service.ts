@@ -27,6 +27,8 @@ export interface CalculatePartsInput {
   speed?: number;
   mechanicalCategory?: string;
   heights?: Array<{ floor: number; height: number }>;
+  selectedRailUnitPrice?: number; // Rail unit price from category
+  railUnit?: string; // Rail unit (متر، شاخه، etc.)
 }
 
 @Injectable()
@@ -73,9 +75,11 @@ export class FormulaEvaluatorService {
       const lookupTablesMap = new Map<string, any[][]>();
       for (const table of lookupTables) {
         try {
-          const data = JSON.parse(table.data);
+          // table.data is already an object (simple-json type in TypeORM)
+          // Only parse if it's a string
+          const data = typeof table.data === 'string' ? JSON.parse(table.data) : table.data;
           lookupTablesMap.set(table.name, data);
-          this.logger.debug(`Loaded lookup table: ${table.name}`);
+          this.logger.debug(`Loaded lookup table: ${table.name} with data:`, data);
         } catch (error) {
           this.logger.error(`Failed to parse lookup table ${table.name}: ${error.message}`);
           errors.push(`Failed to load lookup table: ${table.name}`);
@@ -100,6 +104,16 @@ export class FormulaEvaluatorService {
       }
       if (inputs.mechanicalCategory) {
         context.set('mechanicalCategory', inputs.mechanicalCategory);
+      }
+      
+      // Add rail data for formula calculations
+      if (inputs.selectedRailUnitPrice) {
+        context.set('selectedRailUnitPrice', inputs.selectedRailUnitPrice);
+        this.logger.log(`Rail unit price: ${inputs.selectedRailUnitPrice}`);
+      }
+      if (inputs.railUnit) {
+        context.set('railUnit', inputs.railUnit);
+        this.logger.log(`Rail unit: ${inputs.railUnit}`);
       }
 
       // Calculate average height from heights array
@@ -134,9 +148,14 @@ export class FormulaEvaluatorService {
 
           const result = this.evaluateFormula(formula, context, lookupTablesMap);
 
-          // Store result with formula name
+          // Store result with both formula name AND targetField for future formulas to reference
           context.set(formula.name, result);
-          this.logger.debug(`  → Stored as "${formula.name}": ${result}`);
+          if (formula.targetField && formula.targetField !== formula.name) {
+            context.set(formula.targetField, result);
+            this.logger.debug(`  → Stored as both "${formula.name}" and "${formula.targetField}": ${result}`);
+          } else {
+            this.logger.debug(`  → Stored as "${formula.name}": ${result}`);
+          }
           
           // Categorize results (new formula structure)
           if (formula.targetSection === 'building_info') {

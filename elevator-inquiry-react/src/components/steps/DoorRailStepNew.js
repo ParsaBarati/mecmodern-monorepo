@@ -359,6 +359,7 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
         console.log('✅ Matched rail with price:', matchedRail);
         console.log('  - pricePerMeter:', matchedRail.pricePerMeter);
         console.log('  - currency:', matchedRail.currency);
+        console.log('  - unit:', matchedRail.unit);
         setSelectedRail(matchedRail);
         const newPriceFormatted = `${matchedRail.pricePerMeter.toLocaleString('fa-IR')} ${matchedRail.currency}`;
         // Only update if price has changed
@@ -366,7 +367,9 @@ const DoorRailStepNew = ({ formData, updateFormData }) => {
           updateFormData({ 
             railPrice: matchedRail.pricePerMeter,
             railCurrency: matchedRail.currency,
-            railPriceFormatted: newPriceFormatted
+            railPriceFormatted: newPriceFormatted,
+            railUnit: matchedRail.unit || 'متر', // Store rail unit for calculations
+            selectedRailUnitPrice: matchedRail.pricePerMeter, // For formula system
           });
         }
       } else {
