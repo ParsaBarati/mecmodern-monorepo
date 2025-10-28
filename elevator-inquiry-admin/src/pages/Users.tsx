@@ -174,6 +174,7 @@ const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingUserId, setEditingUserId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     fullName: '',
     mobile: '',
@@ -200,6 +201,7 @@ const Users: React.FC = () => {
   };
 
   const openModal = () => {
+    setEditingUserId(null);
     setFormData({
       fullName: '',
       mobile: '',
@@ -210,8 +212,21 @@ const Users: React.FC = () => {
     setModalOpen(true);
   };
 
+  const openEditModal = (user: User) => {
+    setEditingUserId(user.id);
+    setFormData({
+      fullName: user.fullName || '',
+      mobile: user.mobile || '',
+      email: user.email || '',
+      password: '', // Don't populate password for security
+      role: (user.role as 'admin' | 'user') || 'user'
+    });
+    setModalOpen(true);
+  };
+
   const closeModal = () => {
     setModalOpen(false);
+    setEditingUserId(null);
     setFormData({
       fullName: '',
       mobile: '',
@@ -224,11 +239,27 @@ const Users: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await usersAPI.create(formData);
+      if (editingUserId) {
+        // Update existing user
+        const updateData: any = {
+          fullName: formData.fullName,
+          mobile: formData.mobile,
+          email: formData.email,
+          role: formData.role
+        };
+        // Only include password if it was provided
+        if (formData.password) {
+          updateData.password = formData.password;
+        }
+        await usersAPI.update(editingUserId, updateData);
+      } else {
+        // Create new user
+        await usersAPI.create(formData);
+      }
       closeModal();
       fetchUsers();
     } catch (error) {
-      console.error('Error creating user:', error);
+      console.error('Error saving user:', error);
     }
   };
 
@@ -292,12 +323,20 @@ const Users: React.FC = () => {
                 {new Date(user.createdAt).toLocaleDateString('fa-IR')}
               </TableCell>
               <TableCell>
-                <Button 
-                  $variant={user.isActive ? 'danger' : 'success'} 
-                  onClick={() => handleToggleStatus(user.id)}
-                >
-                  {user.isActive ? 'غیرفعال کردن' : 'فعال کردن'}
-                </Button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <Button 
+                    $variant="primary" 
+                    onClick={() => openEditModal(user)}
+                  >
+                    ویرایش
+                  </Button>
+                  <Button 
+                    $variant={user.isActive ? 'danger' : 'success'} 
+                    onClick={() => handleToggleStatus(user.id)}
+                  >
+                    {user.isActive ? 'غیرفعال' : 'فعال'}
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
@@ -307,7 +346,7 @@ const Users: React.FC = () => {
       <Modal $isOpen={modalOpen}>
         <ModalContent>
           <ModalHeader>
-            <ModalTitle>افزودن کاربر جدید</ModalTitle>
+            <ModalTitle>{editingUserId ? 'ویرایش کاربر' : 'افزودن کاربر جدید'}</ModalTitle>
             <CloseButton onClick={closeModal}>×</CloseButton>
           </ModalHeader>
 
@@ -345,14 +384,14 @@ const Users: React.FC = () => {
             </FormGroup>
 
             <FormGroup>
-              <Label>رمز عبور</Label>
+              <Label>رمز عبور {editingUserId && '(اختیاری - فقط در صورت تغییر)'}</Label>
               <Input
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="حداقل 6 کاراکتر"
+                placeholder={editingUserId ? 'خالی بگذارید اگر نمی‌خواهید تغییر دهید' : 'حداقل 6 کاراکتر'}
                 minLength={6}
-                required
+                required={!editingUserId}
               />
             </FormGroup>
 
@@ -372,7 +411,7 @@ const Users: React.FC = () => {
                 انصراف
               </Button>
               <Button type="submit" $variant="success">
-                افزودن کاربر
+                {editingUserId ? 'ذخیره تغییرات' : 'افزودن کاربر'}
               </Button>
             </ModalActions>
           </Form>

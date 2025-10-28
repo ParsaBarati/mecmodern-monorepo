@@ -230,6 +230,11 @@ export const usersAPI = {
     return response.data;
   },
 
+  update: async (id: number, user: Partial<User & { password?: string }>): Promise<ApiResponse<User>> => {
+    const response = await api.put(`/api/admin/users/${id}`, user);
+    return response.data;
+  },
+
   toggleStatus: async (id: number): Promise<ApiResponse<User>> => {
     const response = await api.put(`/api/admin/users/${id}/toggle-status`);
     return response.data;
