@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as bcrypt from 'bcryptjs';
 import { Inquiry } from '../entities/inquiry.entity';
 import { User } from '../entities/user.entity';
 
@@ -50,11 +51,21 @@ export class AdminService {
   }
 
   async createUser(userData: Partial<User>): Promise<User> {
+    // Hash password if provided
+    if (userData.password) {
+      userData.password = await bcrypt.hash(userData.password, 10);
+    }
+    
     const user = this.userRepository.create(userData);
     return this.userRepository.save(user);
   }
 
   async updateUser(id: number, userData: Partial<User>): Promise<User | null> {
+    // Hash password if provided
+    if (userData.password) {
+      userData.password = await bcrypt.hash(userData.password, 10);
+    }
+    
     await this.userRepository.update(id, userData);
     return this.findUserById(id);
   }

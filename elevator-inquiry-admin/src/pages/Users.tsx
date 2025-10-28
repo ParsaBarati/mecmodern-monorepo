@@ -175,7 +175,8 @@ const Users: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
+    fullName: '',
+    mobile: '',
     email: '',
     password: '',
     role: 'user' as 'admin' | 'user'
@@ -200,7 +201,8 @@ const Users: React.FC = () => {
 
   const openModal = () => {
     setFormData({
-      name: '',
+      fullName: '',
+      mobile: '',
       email: '',
       password: '',
       role: 'user'
@@ -211,7 +213,8 @@ const Users: React.FC = () => {
   const closeModal = () => {
     setModalOpen(false);
     setFormData({
-      name: '',
+      fullName: '',
+      mobile: '',
       email: '',
       password: '',
       role: 'user'
@@ -310,21 +313,34 @@ const Users: React.FC = () => {
 
           <Form onSubmit={handleSubmit}>
             <FormGroup>
-              <Label>نام</Label>
+              <Label>نام کامل</Label>
               <Input
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                value={formData.fullName}
+                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                placeholder="مثال: علی احمدی"
                 required
               />
             </FormGroup>
 
             <FormGroup>
-              <Label>ایمیل</Label>
+              <Label>شماره موبایل</Label>
+              <Input
+                type="tel"
+                value={formData.mobile}
+                onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                placeholder="09123456789"
+                pattern="09[0-9]{9}"
+                required
+              />
+            </FormGroup>
+
+            <FormGroup>
+              <Label>ایمیل (اختیاری)</Label>
               <Input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                required
+                placeholder="example@email.com"
               />
             </FormGroup>
 
@@ -334,6 +350,8 @@ const Users: React.FC = () => {
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                placeholder="حداقل 6 کاراکتر"
+                minLength={6}
                 required
               />
             </FormGroup>
