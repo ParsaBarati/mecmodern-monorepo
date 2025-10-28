@@ -26,7 +26,7 @@
     "database"
   ],
   "author": "lexaplus <lexaplus@example.com>",
-  "client": "مهندس موحدیان (Engineer Movvahedian)",
+  "client": "",
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^8.2.2",

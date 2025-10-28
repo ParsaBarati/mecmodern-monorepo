@@ -16,6 +16,7 @@ exports.AdminService = void 0;
 const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
+const bcrypt = require("bcryptjs");
 const inquiry_entity_1 = require("../entities/inquiry.entity");
 const user_entity_1 = require("../entities/user.entity");
 let AdminService = class AdminService {
@@ -53,10 +54,16 @@ let AdminService = class AdminService {
         return this.userRepository.findOne({ where: { id } });
     }
     async createUser(userData) {
+        if (userData.password) {
+            userData.password = await bcrypt.hash(userData.password, 10);
+        }
         const user = this.userRepository.create(userData);
         return this.userRepository.save(user);
     }
     async updateUser(id, userData) {
+        if (userData.password) {
+            userData.password = await bcrypt.hash(userData.password, 10);
+        }
         await this.userRepository.update(id, userData);
         return this.findUserById(id);
     }

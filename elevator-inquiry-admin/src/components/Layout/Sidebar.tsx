@@ -124,6 +124,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   // Bottom static items
   const bottomMenuItems = [
+    { path: '/admin/components', icon: '🧩', label: 'مولفه‌ها' },
     { path: '/admin/formulas', icon: '🔣', label: 'فرمول‌ها' },
     { path: '/admin/users', icon: '👥', label: 'کاربران' },
     { path: '/admin/categories', icon: '📂', label: 'دسته‌بندی‌ها' },

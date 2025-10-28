@@ -14,21 +14,24 @@ import { Inquiry } from './entities/inquiry.entity';
 import { Category } from './entities/category.entity';
 import { CategoryRow } from './entities/category-row.entity';
 import { Formula } from './entities/formula.entity';
+import { Component } from './entities/component.entity';
 import { DatabaseConfig } from './config/database.config';
 import { DynamicCategoryModule } from './modules/dynamic-category/dynamic-category.module';
 import { FormulaModule } from './modules/formula.module';
+import { ComponentModule } from './modules/component.module';
 import { AuthModule as UserAuthModule } from './modules/auth/auth.module';
 import { InquiryModule } from './modules/inquiry/inquiry.module';
 
 @Module({
   imports: [
     TypeOrmModule.forRoot(DatabaseConfig),
-    TypeOrmModule.forFeature([User, Inquiry, Category, CategoryRow, Formula]),
+    TypeOrmModule.forFeature([User, Inquiry, Category, CategoryRow, Formula, Component]),
     AuthModule,
     AdminModule,
     PublicModule,
     DynamicCategoryModule,
     FormulaModule,
+    ComponentModule,
     UserAuthModule,
     InquiryModule,
   ],

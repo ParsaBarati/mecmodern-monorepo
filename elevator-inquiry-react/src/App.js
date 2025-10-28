@@ -86,6 +86,7 @@ const Subtitle = styled.p`
   font-weight: 500;
   max-width: 600px;
   margin: 0 auto;
+  text-align: center !important;
   line-height: 1.6;
 `;
 
