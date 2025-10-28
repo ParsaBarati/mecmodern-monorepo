@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
 import { User } from '../../entities/user.entity';
 import axios from 'axios';
 
@@ -48,15 +49,18 @@ export class AuthService {
     // Check if user already exists (created by OTP)
     let user = await this.userRepository.findOne({ where: { mobile } });
     
+    // Hash the password
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
     if (user) {
       // User exists from OTP, check if already has password
       if (user.password) {
         throw new Error('کاربر با این شماره موبایل قبلاً ثبت‌نام کرده است');
       }
       
-      // Update existing user with password
+      // Update existing user with hashed password
       user.fullName = fullName;
-      user.password = password; // In production, hash this with bcrypt!
+      user.password = hashedPassword;
       user.role = 'user';
       await this.userRepository.save(user);
     } else {
@@ -64,7 +68,7 @@ export class AuthService {
       user = this.userRepository.create({
         fullName,
         mobile,
-        password, // In production, hash this with bcrypt!
+        password: hashedPassword,
         role: 'user',
       });
       await this.userRepository.save(user);
@@ -93,8 +97,13 @@ export class AuthService {
       throw new Error('کاربر یافت نشد');
     }
 
-    // Check password (In production, use bcrypt.compare!)
-    if (user.password !== password) {
+    if (!user.password) {
+      throw new Error('رمز عبور برای این کاربر تنظیم نشده است');
+    }
+
+    // Check password with bcrypt
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
       throw new Error('رمز عبور نادرست است');
     }
 
