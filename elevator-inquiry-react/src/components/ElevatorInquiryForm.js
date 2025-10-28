@@ -216,8 +216,18 @@ const ElevatorInquiryForm = () => {
   // Calculate rail quantities and prices using formulas API
   useEffect(() => {
     const calculateRailFormulas = async () => {
+      // Debug: Check conditions
+      console.log('🔍 Rail formula conditions:', {
+        buildingType: formData.buildingType,
+        floors: formData.floors,
+        speed: formData.speed,
+        selectedRailUnitPrice: formData.selectedRailUnitPrice,
+        railUnit: formData.railUnit,
+      });
+
       // Only calculate if we have the required data
       if (!formData.buildingType || !formData.floors || !formData.speed || !formData.selectedRailUnitPrice) {
+        console.log('⚠️ Missing required data for rail formula calculation');
         return;
       }
 

@@ -107,6 +107,17 @@ const TotalCostValue = styled.div`
 `;
 
 const SummaryStep = ({ formData, onSubmit }) => {
+  // Debug: Log formData to see rail calculations
+  console.log('🔍 SummaryStep formData:', {
+    railQuantity: formData.railQuantity,
+    railTotalPrice: formData.railTotalPrice,
+    buildingType: formData.buildingType,
+    floors: formData.floors,
+    speed: formData.speed,
+    selectedRailUnitPrice: formData.selectedRailUnitPrice,
+    railUnit: formData.railUnit,
+  });
+
   // Calculate door price based on number of leaves
   const calculateDoorPrice = () => {
     if (formData.doorType === 'auto' && formData.doorAutoPrice && formData.doorAutoLeaves) {
@@ -217,9 +228,9 @@ const SummaryStep = ({ formData, onSubmit }) => {
             {renderItem('نوع ریل', formData.railType)}
             {renderItem('کشور سازنده ریل', formData.railCountry)}
             {renderItem('واحد ریل', formData.railUnit || formData.selectedRailUnit)}
-            {renderItem('تعداد ریل', formData.railQuantity ? `${formData.railQuantity}` : null)}
+            {renderItem('تعداد ریل', formData.railQuantity ? `${Math.ceil(Number(formData.railQuantity))}` : null)}
             {renderItem('قیمت واحد ریل', formData.railPriceFormatted || (formData.selectedRailUnitPrice ? `${Number(formData.selectedRailUnitPrice).toLocaleString('fa-IR')} ریال` : null))}
-            {renderItem('قیمت کل ریل', formData.railTotalPrice ? `${Number(formData.railTotalPrice).toLocaleString('fa-IR')} ریال` : null)}
+            {renderItem('قیمت کل ریل', formData.railTotalPrice ? `${Math.round(Number(formData.railTotalPrice)).toLocaleString('fa-IR')} ریال` : null)}
           </div>
           <div>
             {/* Door Auto Details */}
