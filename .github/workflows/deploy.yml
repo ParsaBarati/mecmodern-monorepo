@@ -22,23 +22,40 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
           script: |
+            echo "🚀 Starting deployment preparation..."
+            
+            # Create deployment directory if it doesn't exist
+            mkdir -p /home/swaggerlexaplus/mecmodern-monorepo
+            
+            # Clean up old files to ensure fresh deployment
+            echo "🧹 Cleaning deployment directory..."
+            cd /home/swaggerlexaplus/mecmodern-monorepo
+            find . -mindepth 1 -maxdepth 1 ! -name 'node_modules' ! -name '.env' ! -name 'production.env' ! -name 'elevator_inquiry.db' -exec rm -rf {} +
+            
+            echo "✅ Ready for code transfer!"
+      
+      - name: Copy code to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "."
+          target: "/home/swaggerlexaplus/mecmodern-monorepo"
+          rm: false
+          strip_components: 0
+      
+      - name: Run deployment script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
             echo "🚀 Starting deployment..."
-            
-            # Navigate to deployment directory
-            cd /home/swaggerlexaplus
-            
-            # Clone or pull repository
-            if [ -d "mecmodern-monorepo" ]; then
-              echo "📦 Updating existing repository..."
-              cd mecmodern-monorepo
-              git fetch --all
-              git reset --hard origin/main
-              git pull origin main
-            else
-              echo "📦 Cloning repository..."
-              git clone https://github.com/${{ github.repository }}.git mecmodern-monorepo
-              cd mecmodern-monorepo
-            fi
+            cd /home/swaggerlexaplus/mecmodern-monorepo
             
             # Make deploy script executable and run it
             chmod +x deploy-setup.sh
