@@ -41,6 +41,9 @@ export const authAPI = {
   login: async (credentials: LoginRequest): Promise<LoginResponse> => {
     console.log('Login request:', credentials);
     const response = await api.post('/auth/login', credentials);
+    console.log(response.config);
+    console.log(response.status);
+    console.log(response.data);
     console.log('Login response:', response.data);
     return response.data;
   },
