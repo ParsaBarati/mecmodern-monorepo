@@ -16,6 +16,27 @@ cd "$SCRIPT_DIR"
 
 echo -e "${BLUE}📍 Working directory: $SCRIPT_DIR${NC}"
 
+# Check PostgreSQL connection
+echo -e "${BLUE}🔍 Checking PostgreSQL connection...${NC}"
+export PGPASSWORD='123456'
+if psql -h localhost -U postgres -d Elevator -c "SELECT 1;" > /dev/null 2>&1; then
+    echo -e "${GREEN}✓ PostgreSQL connection successful${NC}"
+else
+    echo -e "${YELLOW}⚠️  PostgreSQL connection failed. Attempting to configure...${NC}"
+    
+    # Try to create database if it doesn't exist
+    if psql -h localhost -U postgres -c "SELECT 1;" > /dev/null 2>&1; then
+        psql -h localhost -U postgres -c "CREATE DATABASE \"Elevator\";" 2>/dev/null || echo -e "${BLUE}→ Database already exists${NC}"
+        echo -e "${GREEN}✓ Database configured${NC}"
+    else
+        echo -e "${YELLOW}⚠️  WARNING: Cannot connect to PostgreSQL!${NC}"
+        echo -e "${YELLOW}   Please ensure PostgreSQL password for user 'postgres' is set to '123456'${NC}"
+        echo -e "${YELLOW}   Run: sudo -u postgres psql -c \"ALTER USER postgres PASSWORD '123456';\"${NC}"
+        exit 1
+    fi
+fi
+unset PGPASSWORD
+
 # Install serve globally if not installed
 if ! command -v serve &> /dev/null; then
     echo -e "${YELLOW}📦 Installing serve globally...${NC}"
