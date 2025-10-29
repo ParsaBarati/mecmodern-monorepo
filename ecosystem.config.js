@@ -41,7 +41,7 @@ module.exports = {
       name: 'elevator-admin',
       cwd: './elevator-inquiry-admin',
       script: 'npx',
-      args: 'serve -s build -l 4468',
+      args: 'serve -s build -l 4468 --no-clipboard',
       instances: 1,
       autorestart: true,
       watch: false,
