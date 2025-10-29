@@ -4,6 +4,10 @@ import { AuthService } from './modules/auth.service';
 import { SeedService } from './modules/seed.service';
 
 async function bootstrap() {
+  console.log('🚀 [BOOTSTRAP] Starting Elevator Inquiry API...');
+  console.log('📍 [BOOTSTRAP] NODE_ENV:', process.env.NODE_ENV || 'development');
+  console.log('📍 [BOOTSTRAP] PORT:', process.env.PORT || 5522);
+  
   const app = await NestFactory.create(AppModule);
 
   // Enable CORS with flexible origin handling
@@ -23,27 +27,37 @@ async function bootstrap() {
 
   // Add custom CORS origins from environment variable
   if (process.env.CORS_ORIGIN) {
+    console.log('📍 [BOOTSTRAP] CORS_ORIGIN from env:', process.env.CORS_ORIGIN);
     const customOrigins = process.env.CORS_ORIGIN.split(',').map(o => o.trim());
     allowedOrigins.push(...customOrigins);
   }
+  
+  console.log('🌐 [BOOTSTRAP] Allowed CORS origins:', allowedOrigins);
 
   app.enableCors({
     origin: (origin, callback) => {
+      console.log('🌐 [CORS] Request from origin:', origin || 'NO ORIGIN');
+      
       // Allow requests with no origin (mobile apps, Postman, etc)
       if (!origin) {
+        console.log('✅ [CORS] Allowing request with no origin');
         return callback(null, true);
       }
       
       // Check if origin is allowed
       if (allowedOrigins.includes(origin)) {
+        console.log('✅ [CORS] Origin allowed (in whitelist):', origin);
         return callback(null, true);
       }
       
       // Check if origin matches server IP pattern (for flexibility)
       if (origin.includes('79.132.193.248')) {
+        console.log('✅ [CORS] Origin allowed (matches server IP):', origin);
         return callback(null, true);
       }
       
+      console.log('❌ [CORS] Origin BLOCKED:', origin);
+      console.log('📋 [CORS] Allowed origins:', allowedOrigins);
       callback(new Error('Not allowed by CORS'));
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
