@@ -43,11 +43,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     try {
       console.log('AuthContext login called with:', { email, password });
-      // Convert email to username for backend compatibility
-      const username = email === 'admin@elevator.com' ? 'admin' : email;
-      console.log('Converted username:', username);
       
-      const response = await authAPI.login({ username, password });
+      // Send email directly to backend - backend accepts both email and username
+      const response = await authAPI.login({ email, password });
       console.log('AuthContext received response:', response);
       
       if (response.access_token && response.user) {

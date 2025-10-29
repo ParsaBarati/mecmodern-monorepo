@@ -78,7 +78,8 @@ export interface DashboardStats {
 }
 
 export interface LoginRequest {
-  username: string;
+  email?: string;
+  username?: string;
   password: string;
 }
 
