@@ -5,10 +5,13 @@
 PROBLEM: 
 - http://79.132.193.248:3355/ returns 404
 - http://79.132.193.248:4468/admin/ returns 404
+- Backend shows: "password authentication failed for user postgres"
 
-CAUSE: Apps are running in PM2 but build folders are missing/empty
+ROOT CAUSE: 
+1. PostgreSQL is not set up properly
+2. Build folders are missing/empty
 
-SOLUTION: Build the apps on the server
+SOLUTION: Setup PostgreSQL first, then build the apps
 
 ================================================================================
     📋 STEP-BY-STEP INSTRUCTIONS (Copy & Paste)
@@ -16,8 +19,8 @@ SOLUTION: Build the apps on the server
 
 1. PUSH THESE NEW FILES TO GIT (on your local machine):
    -------------------------------------------------------
-   git add deploy.sh quick-fix.sh DEPLOYMENT_GUIDE.md FIX-404-ISSUE.md
-   git commit -m "Add deployment scripts and fix 404 issue"
+   git add .
+   git commit -m "Add PostgreSQL setup and deployment scripts"
    git push origin main
 
 
@@ -32,56 +35,85 @@ SOLUTION: Build the apps on the server
    git pull origin main
 
 
-4. RUN THE QUICK FIX:
-   ------------------
-   chmod +x quick-fix.sh
-   ./quick-fix.sh
+4. SETUP POSTGRESQL (REQUIRED FIRST TIME):
+   ----------------------------------------
+   chmod +x setup-postgres.sh
+   sudo ./setup-postgres.sh
 
-   OR for full deployment with detailed output:
-   
+   This will:
+   - Install PostgreSQL
+   - Create 'Elevator' database
+   - Set postgres password
+   - Configure authentication
+
+   ⏱️  Takes 2-3 minutes
+
+
+5. BUILD AND DEPLOY APPS:
+   -----------------------
    chmod +x deploy.sh
    ./deploy.sh
 
+   ⏱️  Takes 5-10 minutes
 
-5. VERIFY IT WORKS:
+
+6. VERIFY IT WORKS:
    ----------------
+   # Check PostgreSQL
+   sudo systemctl status postgresql
+
+   # Check PM2
    pm2 list
 
-   (All three apps should show "online")
+   (All three apps should show "online" with no restart loops)
 
-   Then test in browser:
-   - http://79.132.193.248:3355
-   - http://79.132.193.248:4468
+   # Test in browser:
+   - http://79.132.193.248:3355      (Frontend)
+   - http://79.132.193.248:4468      (Admin Panel)
+   - http://79.132.193.248:5522/api/health  (Backend Health)
 
 
 ================================================================================
-    ⏱️ EXPECTED TIME: 5-10 minutes
+    ⏱️ EXPECTED TIME: 7-13 minutes total
 ================================================================================
 
-The script will:
-- Build backend (NestJS)     ~2-3 min
-- Build frontend (React)     ~2-3 min  
-- Build admin (React)        ~2-3 min
-- Restart PM2 processes      ~5 sec
+PostgreSQL setup:        ~2-3 min  (one-time only)
+Build backend (NestJS):  ~2-3 min
+Build frontend (React):  ~2-3 min  
+Build admin (React):     ~2-3 min
+Restart PM2 processes:   ~5 sec
 
 ================================================================================
     ❓ TROUBLESHOOTING
 ================================================================================
 
-If apps still show 404 after running script:
+ERROR: "password authentication failed for user postgres"
+  → PostgreSQL not set up. Run: sudo ./setup-postgres.sh
+  → Or see: POSTGRES-SETUP.md
 
-1. Check if build folders exist:
-   ls -la elevator-inquiry-react/build
-   ls -la elevator-inquiry-admin/build
-   ls -la elevator-inquiry-nestjs/dist
+ERROR: Apps keep restarting in PM2
+  → Check logs: pm2 logs elevator-backend --lines 50
+  → Usually means database connection failed
 
-2. Check PM2 logs:
-   pm2 logs elevator
+ERROR: Apps still show 404 after deployment
+  1. Check if build folders exist:
+     ls -la elevator-inquiry-react/build
+     ls -la elevator-inquiry-admin/build
+     ls -la elevator-inquiry-nestjs/dist
 
-3. Manually restart PM2:
-   pm2 restart elevator-backend elevator-front elevator-admin
+  2. Check PM2 status:
+     pm2 list
 
-4. If nothing works, read: DEPLOYMENT_GUIDE.md
+  3. Check PM2 logs:
+     pm2 logs elevator
+
+  4. Manually restart PM2:
+     pm2 restart elevator-backend elevator-front elevator-admin
+
+For detailed help:
+  - PostgreSQL issues: POSTGRES-SETUP.md
+  - Deployment issues: DEPLOYMENT_GUIDE.md
+  - Understanding 404: FIX-404-ISSUE.md
 
 ================================================================================
     ✅ SUCCESS INDICATORS
