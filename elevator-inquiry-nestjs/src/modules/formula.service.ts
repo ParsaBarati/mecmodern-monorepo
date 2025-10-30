@@ -5,6 +5,7 @@ import { Formula } from '../entities/formula.entity';
 import { LookupTable } from '../entities/lookup-table.entity';
 import { Category } from '../entities/category.entity';
 import { CategoryRow } from '../entities/category-row.entity';
+import { Component } from '../entities/component.entity';
 
 @Injectable()
 export class FormulaService {
@@ -17,6 +18,8 @@ export class FormulaService {
     private readonly categoryRepository: Repository<Category>,
     @InjectRepository(CategoryRow)
     private readonly categoryRowRepository: Repository<CategoryRow>,
+    @InjectRepository(Component)
+    private readonly componentRepo: Repository<Component>,
   ) {}
 
   // ========== CRUD Operations for Formulas ==========
@@ -137,8 +140,24 @@ export class FormulaService {
       fields: cat.columns || [],
     }));
 
-    // Static calculated fields (these will be available after calculation)
-    const calculatedFields = [
+    // Get calculated fields from components with sourceType = 'formula'
+    // This way we get the actual Persian labels from the database
+    const formulaComponents = await this.componentRepo.find({
+      where: { 
+        sourceType: 'formula',
+        isActive: true 
+      },
+      order: { priority: 'ASC' }
+    });
+
+    const calculatedFields = formulaComponents.map(comp => ({
+      name: comp.name,
+      label: comp.label,
+      description: comp.description || ''
+    }));
+
+    // Also include static fields that might be used before being defined as components
+    const staticFields = [
       { 
         name: 'floorHeight', 
         label: 'ارتفاع میانگین طبقات (متر)', 
@@ -151,10 +170,18 @@ export class FormulaService {
       },
     ];
 
+    // Merge and deduplicate (prefer component data over static)
+    const allCalculatedFields = [...calculatedFields];
+    staticFields.forEach(staticField => {
+      if (!allCalculatedFields.find(f => f.name === staticField.name)) {
+        allCalculatedFields.push(staticField);
+      }
+    });
+
     return {
       userInputs,
       categories: categoriesWithFields,
-      calculatedFields,
+      calculatedFields: allCalculatedFields,
     };
   }
 

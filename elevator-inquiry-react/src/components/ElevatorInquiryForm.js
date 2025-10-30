@@ -255,26 +255,63 @@ const ElevatorInquiryForm = () => {
           }
         );
 
-        if (response.data.success && response.data.data.parts?.summary) {
-          const { railQuantity, railTotalPrice } = response.data.data.parts.summary;
+        if (response.data.success && (response.data.data.parts?.summary || response.data.data.parts?.pricing || response.data.data.parts?.accessories)) {
+          const { railQuantity, railTotalPrice } = response.data.data.parts.summary || {};
+          const { bicycleGuideLength } = response.data.data.parts.accessories || {};
           const { floorHeight, pitDepth } = response.data.data.building_info || {};
 
+          // Check pricing section as fallback (for backward compatibility)
+          const railQuantityFromPricing = response.data.data.parts?.pricing?.railQuantity;
+          const finalRailQuantity = railQuantity !== undefined ? railQuantity : railQuantityFromPricing;
+
+          console.log('📊 API Response:', {
+            railQuantity: finalRailQuantity,
+            railTotalPrice,
+            floorHeight,
+            pitDepth,
+            bicycleGuideLength,
+            partsSummary: response.data.data.parts?.summary,
+            partsPricing: response.data.data.parts?.pricing,
+            partsAccessories: response.data.data.parts?.accessories,
+            fullResponse: response.data.data
+          });
+
           // Update formData with calculated values (only if changed)
-          const newRailQuantity = railQuantity ? Number(railQuantity).toFixed(2) : null;
+          // Keep the exact value from formula (rounded to integer for railQuantity)
+          // Handle case where railQuantity might be 0 (which is falsy in JS)
+          const newRailQuantity = (finalRailQuantity !== null && finalRailQuantity !== undefined) 
+            ? Math.ceil(Number(finalRailQuantity)).toString() 
+            : null;
           const newRailTotalPrice = railTotalPrice ? Math.round(railTotalPrice) : null;
           
-          if (formData.railQuantity !== newRailQuantity || formData.railTotalPrice !== newRailTotalPrice) {
+          // طول سیم بکسل محاسبه شده
+          const newBicycleGuideLength = bicycleGuideLength ? Number(bicycleGuideLength).toFixed(1) : null;
+
+          console.log('🔢 Calculated values:', {
+            newRailQuantity,
+            newRailTotalPrice,
+            newBicycleGuideLength,
+            originalRailQuantity: finalRailQuantity,
+            originalRailTotalPrice: railTotalPrice,
+            originalBicycleGuideLength: bicycleGuideLength
+          });
+          
+          if (formData.railQuantity !== newRailQuantity || 
+              formData.railTotalPrice !== newRailTotalPrice || 
+              formData.bicycleGuideLength !== newBicycleGuideLength) {
             setFormData(prev => ({
               ...prev,
               railQuantity: newRailQuantity,
               railTotalPrice: newRailTotalPrice,
+              bicycleGuideLength: newBicycleGuideLength,
               floorHeight: floorHeight || prev.floorHeight,
               pitDepth: pitDepth || prev.pitDepth,
             }));
             
-            console.log('✅ Rail formulas calculated:', { 
+            console.log('✅ Formulas calculated:', { 
               railQuantity: newRailQuantity, 
-              railTotalPrice: newRailTotalPrice, 
+              railTotalPrice: newRailTotalPrice,
+              bicycleGuideLength: newBicycleGuideLength, 
               floorHeight, 
               pitDepth 
             });

@@ -188,6 +188,8 @@ export class FormulaEvaluatorService {
       };
 
       this.logger.log('Formula evaluation completed');
+      this.logger.debug(`Result parts: ${JSON.stringify(parts)}`);
+      this.logger.debug(`Result parts.summary: ${JSON.stringify(parts.summary || {})}`);
       return result;
     } catch (error) {
       this.logger.error(`Formula evaluation failed: ${error.message}`);

@@ -228,7 +228,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
             {renderItem('نوع ریل', formData.railType)}
             {renderItem('کشور سازنده ریل', formData.railCountry)}
             {renderItem('واحد ریل', formData.railUnit || formData.selectedRailUnit)}
-            {renderItem('تعداد ریل', formData.railQuantity ? `${Math.ceil(Number(formData.railQuantity))}` : null)}
+            {renderItem('تعداد ریل', formData.railQuantity ? new Intl.NumberFormat('fa-IR').format(Number(formData.railQuantity)) : null)}
             {renderItem('قیمت واحد ریل', formData.railPriceFormatted || (formData.selectedRailUnitPrice ? `${Number(formData.selectedRailUnitPrice).toLocaleString('fa-IR')} ریال` : null))}
             {renderItem('قیمت کل ریل', formData.railTotalPrice ? `${Math.round(Number(formData.railTotalPrice)).toLocaleString('fa-IR')} ریال` : null)}
           </div>

@@ -132,7 +132,7 @@ const ModalContent = styled.div`
   border-radius: 12px;
   padding: 24px;
   width: 90%;
-  max-width: 500px;
+  max-width: 700px;
   max-height: 80vh;
   overflow-y: auto;
 `;
@@ -399,6 +399,82 @@ const Inquiries: React.FC = () => {
                     : '-'}
                 </div>
               </FormGroup>
+
+              {/* Door and Rail Section */}
+              {selectedInquiry.formData?.doorType && (
+                <>
+                  <div style={{ marginTop: '24px', marginBottom: '16px', paddingTop: '16px', borderTop: '2px solid #e9ecef' }}>
+                    <h4 style={{ marginBottom: '16px', color: '#495057' }}>درب و ریل</h4>
+                    
+                    <FormGroup>
+                      <Label>نوع درب</Label>
+                      <div>
+                        {selectedInquiry.formData.doorType === 'auto' ? 'اتومات' : 
+                         selectedInquiry.formData.doorType === 'semi' ? 'نیمه اتومات' : 
+                         selectedInquiry.formData.doorType || '-'}
+                      </div>
+                    </FormGroup>
+
+                    {selectedInquiry.formData.railModel && (
+                      <FormGroup>
+                        <Label>مدل ریل</Label>
+                        <div>{selectedInquiry.formData.railModel}</div>
+                      </FormGroup>
+                    )}
+
+                    {selectedInquiry.formData.railType && (
+                      <FormGroup>
+                        <Label>نوع ریل</Label>
+                        <div>{selectedInquiry.formData.railType}</div>
+                      </FormGroup>
+                    )}
+
+                    {selectedInquiry.formData.railCountry && (
+                      <FormGroup>
+                        <Label>کشور سازنده ریل</Label>
+                        <div>{selectedInquiry.formData.railCountry}</div>
+                      </FormGroup>
+                    )}
+
+                    {(selectedInquiry.formData.railUnit || selectedInquiry.formData.selectedRailUnit) && (
+                      <FormGroup>
+                        <Label>واحد ریل</Label>
+                        <div>{selectedInquiry.formData.railUnit || selectedInquiry.formData.selectedRailUnit}</div>
+                      </FormGroup>
+                    )}
+
+                    {selectedInquiry.formData.selectedRailUnitPrice && (
+                      <FormGroup>
+                        <Label>قیمت واحد ریل</Label>
+                        <div>
+                          {new Intl.NumberFormat('fa-IR').format(Number(selectedInquiry.formData.selectedRailUnitPrice))} ریال
+                        </div>
+                      </FormGroup>
+                    )}
+
+                    {selectedInquiry.formData.railQuantity && (
+                      <FormGroup>
+                        <Label>تعداد ریل (محاسبه شده)</Label>
+                        <div>
+                          {new Intl.NumberFormat('fa-IR', { 
+                            minimumFractionDigits: 1, 
+                            maximumFractionDigits: 1 
+                          }).format(Number(selectedInquiry.formData.railQuantity))}
+                        </div>
+                      </FormGroup>
+                    )}
+
+                    {selectedInquiry.formData.railTotalPrice && (
+                      <FormGroup>
+                        <Label>قیمت کل ریل</Label>
+                        <div>
+                          {new Intl.NumberFormat('fa-IR').format(Math.round(Number(selectedInquiry.formData.railTotalPrice)))} ریال
+                        </div>
+                      </FormGroup>
+                    )}
+                  </div>
+                </>
+              )}
 
               <FormGroup>
                 <Label>وضعیت جدید</Label>

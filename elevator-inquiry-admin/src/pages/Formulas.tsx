@@ -127,7 +127,9 @@ export default function Formulas() {
     isActive: true,
   });
 
-  const focusedElementRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const focusedElementRef = useRef<
+    HTMLInputElement | HTMLTextAreaElement | null
+  >(null);
 
   useEffect(() => {
     loadMetadata();
@@ -578,8 +580,25 @@ export default function Formulas() {
               {userInputs.map((input) => (
                 <Chip
                   key={input.name}
-                  label={`${input.label} (${input.name})`}
-                  sx={{ m: 0.5 }}
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
+                      }}
+                    >
+                      <span style={{ fontWeight: "bold", fontSize: "0.95em" }}>
+                        {input.label}
+                      </span>
+                      <span style={{ fontSize: "0.75em", color: "#666" }}>
+                        {input.name}
+                      </span>
+                    </Box>
+                  }
+                  sx={{ m: 0.5, height: "auto", py: 0.5 }}
+                  variant="outlined"
+                  color="primary"
                 />
               ))}
 
@@ -591,8 +610,24 @@ export default function Formulas() {
               {calculatedFields.map((field) => (
                 <Chip
                   key={field.name}
-                  label={`${field.label} (${field.name})`}
-                  sx={{ m: 0.5 }}
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
+                      }}
+                    >
+                      <span style={{ fontWeight: "bold", fontSize: "0.95em" }}>
+                        {field.label}
+                      </span>
+                      <span style={{ fontSize: "0.75em", color: "#666" }}>
+                        {field.name}
+                      </span>
+                    </Box>
+                  }
+                  sx={{ m: 0.5, height: "auto", py: 0.5 }}
+                  variant="outlined"
                   color="secondary"
                 />
               ))}
@@ -685,18 +720,54 @@ export default function Formulas() {
                   بخشی که نتیجه فرمول در آن نمایش داده می‌شود
                 </FormHelperText>
               </FormControl>
-              <TextField
-                fullWidth
-                label="نام فیلد هدف"
-                value={formulaForm.targetField}
-                onChange={(e) =>
-                  setFormulaForm({
-                    ...formulaForm,
-                    targetField: e.target.value,
-                  })
-                }
-                helperText="نام فیلدی که نتیجه در آن ذخیره می‌شود"
-              />
+              <FormControl fullWidth>
+                <InputLabel>نام فیلد هدف</InputLabel>
+                <Select
+                  value={formulaForm.targetField}
+                  onChange={(e) =>
+                    setFormulaForm({
+                      ...formulaForm,
+                      targetField: e.target.value,
+                    })
+                  }
+                  label="نام فیلد هدف"
+                >
+                  <MenuItem value="">
+                    <em>انتخاب کنید یا مولفه جدید ایجاد کنید</em>
+                  </MenuItem>
+                  {calculatedFields.map((field) => (
+                    <MenuItem key={field.name} value={field.name}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontWeight: 'bold' }}>{field.label}</span>
+                        <span style={{ fontSize: '0.85em', color: '#666' }}>{field.name}</span>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                  <Divider sx={{ my: 1 }} />
+                  <MenuItem value="__custom__" sx={{ fontStyle: 'italic', color: 'primary.main' }}>
+                    + وارد کردن نام دستی...
+                  </MenuItem>
+                </Select>
+                <FormHelperText>
+                  نام فیلدی که نتیجه در آن ذخیره می‌شود (از لیست مولفه‌ها انتخاب کنید)
+                </FormHelperText>
+              </FormControl>
+              
+              {formulaForm.targetField === '__custom__' && (
+                <TextField
+                  fullWidth
+                  label="نام فیلد سفارشی (انگلیسی)"
+                  placeholder="myCustomField"
+                  onChange={(e) =>
+                    setFormulaForm({
+                      ...formulaForm,
+                      targetField: e.target.value,
+                    })
+                  }
+                  helperText="نام فیلد را به انگلیسی و camelCase وارد کنید"
+                  autoFocus
+                />
+              )}
             </Box>
 
             <FormControl fullWidth>
@@ -728,7 +799,7 @@ export default function Formulas() {
               }
               multiline
               rows={4}
-              placeholder="مثال: (floors - 1) * floorHeight + 6"
+              placeholder=""
               helperText="فرمول محاسباتی را وارد کنید"
               required
             />
@@ -767,7 +838,10 @@ export default function Formulas() {
 
               {Object.entries(formulaForm.variableMappings).map(
                 ([varName, mapping], index) => (
-                  <Paper key={`variable-${index}`} sx={{ p: 2, mb: 2, bgcolor: "#f5f5f5" }}>
+                  <Paper
+                    key={`variable-${index}`}
+                    sx={{ p: 2, mb: 2, bgcolor: "#f5f5f5" }}
+                  >
                     <Box
                       sx={{
                         display: "flex",
@@ -783,7 +857,12 @@ export default function Formulas() {
                         onChange={(e) => {
                           const newName = e.target.value;
                           // Pass the input element to preserve focus with proper type casting
-                          updateVariableMapping(varName, newName, mapping, e.target as HTMLInputElement | HTMLTextAreaElement);
+                          updateVariableMapping(
+                            varName,
+                            newName,
+                            mapping,
+                            e.target as HTMLInputElement | HTMLTextAreaElement
+                          );
                         }}
                         sx={{ flex: "1 1 200px" }}
                       />

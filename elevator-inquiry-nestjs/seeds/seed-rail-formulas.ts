@@ -118,8 +118,8 @@ async function seedRailFormulas() {
     if (!railQuantityFormula) {
       railQuantityFormula = formulaRepo.create({
         name: 'محاسبه تعداد ریل',
-        formula: 'ROUNDUP((pitDepth * 2), 0.1)',
-        description: 'محاسبه تعداد ریل مورد نیاز بر اساس طول چاله (دو برابر طول چاله)',
+        formula: 'ROUNDUP(pitDepth / 2.5)',
+        description: 'محاسبه تعداد ریل مورد نیاز بر اساس طول چاله - گرد به عدد صحیح',
         targetSection: 'summary',
         targetField: 'railQuantity',
         variableMappings: {
@@ -135,7 +135,17 @@ async function seedRailFormulas() {
       railQuantityFormula = await formulaRepo.save(railQuantityFormula);
       console.log(`✅ Formula created: railQuantity (ID: ${railQuantityFormula.id})`);
     } else {
-      console.log(`⏭️  Formula already exists: railQuantity (ID: ${railQuantityFormula.id})`);
+      // Update existing formula to use new formula and targetSection
+      if (railQuantityFormula.formula !== 'ROUNDUP(pitDepth / 2.5)' || 
+          railQuantityFormula.targetSection !== 'summary') {
+        railQuantityFormula.formula = 'ROUNDUP(pitDepth / 2.5)';
+        railQuantityFormula.description = 'محاسبه تعداد ریل مورد نیاز بر اساس طول چاله - گرد به عدد صحیح';
+        railQuantityFormula.targetSection = 'summary'; // Ensure it's in summary section
+        railQuantityFormula = await formulaRepo.save(railQuantityFormula);
+        console.log(`✅ Formula updated: railQuantity (ID: ${railQuantityFormula.id})`);
+      } else {
+        console.log(`⏭️  Formula already exists and up-to-date: railQuantity (ID: ${railQuantityFormula.id})`);
+      }
     }
 
     // ========== 6. Create Component: railQuantity ==========
@@ -229,7 +239,7 @@ async function seedRailFormulas() {
     console.log('   - 2 Formulas: railQuantity, railTotalPrice');
     console.log('\n📊 Formula Chain:');
     console.log('   1. pitDepth (from previous seed)');
-    console.log('   2. railQuantity = ROUNDUP((pitDepth * 2), 0.1)');
+      console.log('   2. railQuantity = ROUNDUP(pitDepth / 2.5)');
     console.log('   3. selectedRailUnitPrice (from rail category)');
     console.log('   4. railTotalPrice = railQuantity * selectedRailUnitPrice');
 

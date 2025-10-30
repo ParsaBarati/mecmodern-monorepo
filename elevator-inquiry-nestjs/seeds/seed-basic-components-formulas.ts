@@ -31,16 +31,42 @@ async function seedBasicComponentsAndFormulas() {
         name: 'buildingTypeHeights',
         description: 'ارتفاع پیش‌فرض طبقات بر اساس نوع کاربری',
         data: {
-          'مسکونی': 3.0,
-          'اداری': 3.6,
-          'تجاری': 4.0
+          'مسکونی': 3.6,
+          'اداری': 4.5,
+          'تجاری': 6.0,
+          'بیمارستان': 4.5,
+          'residential': 3.6,
+          'office': 4.5,
+          'commercial': 6.0
         },
         isActive: true
       });
       await lookupRepo.save(buildingTypeLookup);
       console.log('✅ Lookup table created: buildingTypeHeights');
     } else {
-      console.log('⏭️  Lookup table already exists: buildingTypeHeights');
+      // Update existing lookup table with correct values
+      buildingTypeLookup = existingLookup;
+      const correctData = {
+        'مسکونی': 3.6,
+        'اداری': 4.5,
+        'تجاری': 6.0,
+        'بیمارستان': 4.5,
+        'residential': 3.6,
+        'office': 4.5,
+        'commercial': 6.0
+      };
+      
+      // Check if data needs update
+      const currentData = JSON.stringify(buildingTypeLookup.data);
+      const newData = JSON.stringify(correctData);
+      
+      if (currentData !== newData) {
+        buildingTypeLookup.data = correctData;
+        await lookupRepo.save(buildingTypeLookup);
+        console.log('✅ Lookup table updated with correct values: buildingTypeHeights');
+      } else {
+        console.log('⏭️  Lookup table already exists and up-to-date: buildingTypeHeights');
+      }
     }
 
     // ========== 2. Create Input Components ==========
@@ -171,18 +197,18 @@ async function seedBasicComponentsAndFormulas() {
     if (!existingPitDepthFormula) {
       pitDepthFormula = formulaRepo.create({
         name: 'محاسبه طول چاله آسانسور',
-        formula: 'MAX(1.5 + (floorHeight * 0.3), IF(speed > 1.6, 2.5, 1.8))',
-        description: 'محاسبه عمق چاله با در نظر گرفتن سرعت و ارتفاع طبقه',
+        formula: '((stops - 1) * floorHeight) + 6',
+        description: 'محاسبه طول چاله بر اساس تعداد توقف و ارتفاع طبقات',
         targetSection: 'building_info',
         targetField: 'pitDepth',
         variableMappings: {
+          stops: {
+            source: 'userInput',
+            description: 'تعداد توقف از فرم کاربر'
+          },
           floorHeight: {
             source: 'calculated',
             description: 'ارتفاع محاسبه شده از فرمول قبلی'
-          },
-          speed: {
-            source: 'userInput',
-            description: 'سرعت آسانسور از فرم کاربر'
           }
         },
         calculationType: 'arithmetic',
@@ -192,8 +218,26 @@ async function seedBasicComponentsAndFormulas() {
       pitDepthFormula = await formulaRepo.save(pitDepthFormula);
       console.log(`✅ Formula created: pitDepth (ID: ${pitDepthFormula.id})`);
     } else {
+      // Update existing formula if it's different
       pitDepthFormula = existingPitDepthFormula;
-      console.log(`⏭️  Formula already exists: pitDepth (ID: ${pitDepthFormula.id})`);
+      if (pitDepthFormula.formula !== '((stops - 1) * floorHeight) + 6') {
+        pitDepthFormula.formula = '((stops - 1) * floorHeight) + 6';
+        pitDepthFormula.description = 'محاسبه طول چاله بر اساس تعداد توقف و ارتفاع طبقات';
+        pitDepthFormula.variableMappings = {
+          stops: {
+            source: 'userInput',
+            description: 'تعداد توقف از فرم کاربر'
+          },
+          floorHeight: {
+            source: 'calculated',
+            description: 'ارتفاع محاسبه شده از فرمول قبلی'
+          }
+        };
+        pitDepthFormula = await formulaRepo.save(pitDepthFormula);
+        console.log(`✅ Formula updated: pitDepth (ID: ${pitDepthFormula.id})`);
+      } else {
+        console.log(`⏭️  Formula already exists and up-to-date: pitDepth (ID: ${pitDepthFormula.id})`);
+      }
     }
 
     // ========== 6. Create Component: pitDepth ==========

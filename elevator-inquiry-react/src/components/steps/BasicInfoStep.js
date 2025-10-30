@@ -74,11 +74,11 @@ const ReadOnlyInput = styled.div`
 const BasicInfoStep = ({ formData, updateFormData }) => {
   // محاسبه خودکار ارتفاع میانگین طبقات و طول چاله
   useEffect(() => {
-    // جدول ارتفاع طبقات بر اساس نوع کاربری (مطابق اکسل)
+    // جدول ارتفاع طبقات بر اساس نوع کاربری (مطابق جدول lookup در backend)
     const buildingTypeHeights = {
       'مسکونی': 3.6,
       'اداری': 4.5,
-      'تجاری': 6,
+      'تجاری': 6.0,
       'بیمارستان': 4.5
     };
 

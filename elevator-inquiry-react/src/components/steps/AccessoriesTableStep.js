@@ -642,16 +642,16 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         : [
             {
               value:
-                "سیم بیکسل گوستا چین درجه 1 (تحت لیسانس آلمان) نمره 10 مغز کنفی",
+                "سیم بکسل گوستا چین درجه 1 (تحت لیسانس آلمان) نمره 10 مغز کنفی",
               price: 650000,
             },
             {
               value:
-                "سیم بیکسل گوستا چین درجه 1 (تحت لیسانس آلمان) نمره 8 مغز کنفی",
+                "سیم بکسل گوستا چین درجه 1 (تحت لیسانس آلمان) نمره 8 مغز کنفی",
               price: 550000,
             },
             {
-              value: "سیم بیکسل کیس‌وایر اصل کره نمره 10 مغز کنفی",
+              value: "سیم بکسل کیس‌وایر اصل کره نمره 10 مغز کنفی",
               price: 1450000,
             },
           ];
@@ -659,7 +659,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     console.log("Bicycle guide options:", defaultOptions);
 
     return {
-      placeholder: "نوع سیم بیکسل را انتخاب کنید",
+      placeholder: "نوع سیم بکسل را انتخاب کنید",
       options: defaultOptions,
     };
   }, [bicycleCablesData, getFieldValue]);
@@ -970,13 +970,13 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       // سایر
       oilTank: getAccessoryPrice("منبع روغن", 50000),
       wallFisher: getAccessoryPrice("فیشر دیوار", 8000),
-      bicycleGuide: getAccessoryPrice("سیم بیکسل", 120000),
+      bicycleGuide: getAccessoryPrice("سیم بکسل", 120000),
       hook: getAccessoryPrice("قلاب", 25000),
       gribi: getAccessoryPrice("کرپی 8", 80000),
       gribi6: getAccessoryPrice("کرپی 6", 70000),
       gribi16: getAccessoryPrice("کرپی 10", 100000),
       governor: getAccessoryPrice("گاورنر", 8000000),
-      bicycleGuideChain: getAccessoryPrice("سیم بیکسل زنجیری", 120000),
+      bicycleGuideChain: getAccessoryPrice("سیم بکسل زنجیری", 120000),
       counterweight: getAccessoryPrice("وزنه فلزی", 78000),
       oilCable: getAccessoryPrice("کابل روغنی", 80000),
       oilPump: getAccessoryPrice("پمپ روغن", 120000),
@@ -1148,8 +1148,13 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     // سایر آیتم‌ها (مقادیر پیش‌فرض)
     quantities.oilTank = 1;
-    quantities.bicycleGuide = 1;
-    quantities.hook = 1;
+    
+    // طول سیم بکسل - از API محاسبه می‌شود یا مقدار پیش‌فرض
+    const bicycleGuideLength = formData.bicycleGuideLength || 1;
+    quantities.bicycleGuide = Math.ceil(bicycleGuideLength); // گرد به عدد بالاتر
+    
+    // تعداد قلاب و سیم بکسل از bicycleGuideLength محاسبه می‌شود
+    quantities.hook = Math.ceil(parseFloat(formData.bicycleGuideLength) || 1);
     quantities.gribi8 = 1;
     quantities.gribi6 = 1;
     quantities.gribi16 = 1;
@@ -1427,17 +1432,23 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       },
       {
         id: "hook",
-        name:
-          selectedBicycleGuide ||
-          "سیم بیکسل گوستا چین مرحله 1 (تحت لیسانس آلمان)",
-        unit: "عدد",
+        name: selectedBicycleGuide
+          ? `${selectedBicycleGuide}`
+          : `سیم بکسل گوستا چین مرحله 1 (تحت لیسانس آلمان)`,
+        unit: "متر",
         basePrice: bicycleGuidePrice,
-        quantity: quantities.hook,
-        totalPrice: quantities.hook * bicycleGuidePrice,
+        quantity: parseFloat(formData.bicycleGuideLength) || 1,
+        totalPrice: (parseFloat(formData.bicycleGuideLength) || 1) * bicycleGuidePrice,
         isDropdown: true,
         dropdownOptions: bicycleGuideOptions.options,
-        placeholder: bicycleGuideOptions.placeholder,
+        placeholder: formData.bicycleGuideLength 
+          ? `نوع سیم بکسل را انتخاب کنید (طول مورد نیاز: ${formData.bicycleGuideLength} متر)`
+          : bicycleGuideOptions.placeholder,
         selectedValue: selectedBicycleGuide,
+        // اضافه کردن اطلاعات طول محاسبه شده برای استفاده در آینده
+        calculatedLength: formData.bicycleGuideLength,
+        // نشان دادن که این مقدار محاسبه شده است
+        isCalculated: !!formData.bicycleGuideLength,
       },
       {
         id: "buffer",

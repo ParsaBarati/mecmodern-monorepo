@@ -158,10 +158,26 @@ export class FormulaFunctionsService {
   /**
    * ROUNDUP - Round a number up
    * @param number - Number to round
-   * @param numDigits - Number of decimal places
+   * @param numDigits - Number of decimal places (optional, defaults to 0 for integer rounding)
    */
-  ROUNDUP(number: number, numDigits: number): number {
-    const multiplier = Math.pow(10, numDigits);
+  ROUNDUP(number: number, numDigits?: number): number {
+    // If numDigits is not provided, round to integer (0 decimal places)
+    if (numDigits === undefined || numDigits === null) {
+      return Math.ceil(number);
+    }
+    
+    // Handle precision like 0.1, 0.01, etc. (convert to decimal places)
+    // If numDigits < 1, it's a precision value (0.1 = 1 decimal place, 0.01 = 2 decimal places)
+    let decimalPlaces: number;
+    if (numDigits < 1 && numDigits > 0) {
+      // It's a precision value (0.1, 0.01, etc.)
+      decimalPlaces = Math.abs(Math.log10(numDigits));
+    } else {
+      // It's a number of decimal places (1, 2, etc.)
+      decimalPlaces = Math.abs(numDigits);
+    }
+    
+    const multiplier = Math.pow(10, decimalPlaces);
     return Math.ceil(number * multiplier) / multiplier;
   }
 

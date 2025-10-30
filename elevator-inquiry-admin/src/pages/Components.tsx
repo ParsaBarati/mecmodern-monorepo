@@ -232,8 +232,8 @@ export default function Components() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>نام</TableCell>
-                <TableCell>برچسب</TableCell>
+                <TableCell>نام فارسی</TableCell>
+                <TableCell>نام انگلیسی</TableCell>
                 <TableCell>واحد</TableCell>
                 <TableCell>منبع</TableCell>
                 <TableCell>کاربرد</TableCell>
@@ -259,9 +259,11 @@ export default function Components() {
                 components.map((component) => (
                   <TableRow key={component.id}>
                     <TableCell>
-                      <code>{component.name}</code>
+                      <strong>{component.label}</strong>
                     </TableCell>
-                    <TableCell>{component.label}</TableCell>
+                    <TableCell>
+                      <code style={{ fontSize: '0.85em', color: '#666' }}>{component.name}</code>
+                    </TableCell>
                     <TableCell>{component.unit || '-'}</TableCell>
                     <TableCell>
                       <Chip label={getSourceTypeLabel(component.sourceType)} size="small" color="primary" variant="outlined" />
@@ -296,22 +298,30 @@ export default function Components() {
           <Stack spacing={3} sx={{ mt: 1 }}>
             <TextField
               fullWidth
-              label="نام مولفه (انگلیسی)"
-              value={componentForm.name}
-              onChange={(e) => setComponentForm({ ...componentForm, name: e.target.value })}
+              label="نام مولفه (فارسی)"
+              value={componentForm.label}
+              onChange={(e) => {
+                const label = e.target.value;
+                setComponentForm({ 
+                  ...componentForm, 
+                  label: label,
+                  // Auto-generate name from label if creating new component
+                  name: editingComponent ? componentForm.name : `field_${Date.now()}`
+                });
+              }}
               required
-              helperText="نام یکتا به انگلیسی (مثال: numberOfStops)"
-              placeholder="numberOfStops"
+              helperText="نام فارسی برای نمایش (مثال: تعداد براکت کابین)"
+              placeholder="تعداد براکت کابین"
             />
 
             <TextField
               fullWidth
-              label="برچسب فارسی"
-              value={componentForm.label}
-              onChange={(e) => setComponentForm({ ...componentForm, label: e.target.value })}
-              required
-              helperText="نام فارسی برای نمایش"
-              placeholder="تعداد توقف"
+              label="نام فنی (انگلیسی) - اختیاری"
+              value={componentForm.name}
+              onChange={(e) => setComponentForm({ ...componentForm, name: e.target.value })}
+              helperText="در صورت خالی گذاشتن، به صورت خودکار ساخته می‌شود"
+              placeholder="bracketCabinQuantity"
+              disabled={!editingComponent}
             />
 
             <TextField
