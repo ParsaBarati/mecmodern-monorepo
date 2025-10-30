@@ -1,0 +1,102 @@
+================================================================================
+    🚨 IMMEDIATE FIX FOR 404 ERRORS - FOLLOW THESE STEPS
+================================================================================
+
+PROBLEM: 
+- http://79.132.193.248:3355/ returns 404
+- http://79.132.193.248:4468/admin/ returns 404
+
+CAUSE: Apps are running in PM2 but build folders are missing/empty
+
+SOLUTION: Build the apps on the server
+
+================================================================================
+    📋 STEP-BY-STEP INSTRUCTIONS (Copy & Paste)
+================================================================================
+
+1. PUSH THESE NEW FILES TO GIT (on your local machine):
+   -------------------------------------------------------
+   git add deploy.sh quick-fix.sh DEPLOYMENT_GUIDE.md FIX-404-ISSUE.md
+   git commit -m "Add deployment scripts and fix 404 issue"
+   git push origin main
+
+
+2. SSH INTO YOUR SERVER:
+   ----------------------
+   [You're already there based on your terminal output]
+
+
+3. PULL THE LATEST CODE:
+   ---------------------
+   cd /home/swaggerlexaplus/mecmodern-monorepo
+   git pull origin main
+
+
+4. RUN THE QUICK FIX:
+   ------------------
+   chmod +x quick-fix.sh
+   ./quick-fix.sh
+
+   OR for full deployment with detailed output:
+   
+   chmod +x deploy.sh
+   ./deploy.sh
+
+
+5. VERIFY IT WORKS:
+   ----------------
+   pm2 list
+
+   (All three apps should show "online")
+
+   Then test in browser:
+   - http://79.132.193.248:3355
+   - http://79.132.193.248:4468
+
+
+================================================================================
+    ⏱️ EXPECTED TIME: 5-10 minutes
+================================================================================
+
+The script will:
+- Build backend (NestJS)     ~2-3 min
+- Build frontend (React)     ~2-3 min  
+- Build admin (React)        ~2-3 min
+- Restart PM2 processes      ~5 sec
+
+================================================================================
+    ❓ TROUBLESHOOTING
+================================================================================
+
+If apps still show 404 after running script:
+
+1. Check if build folders exist:
+   ls -la elevator-inquiry-react/build
+   ls -la elevator-inquiry-admin/build
+   ls -la elevator-inquiry-nestjs/dist
+
+2. Check PM2 logs:
+   pm2 logs elevator
+
+3. Manually restart PM2:
+   pm2 restart elevator-backend elevator-front elevator-admin
+
+4. If nothing works, read: DEPLOYMENT_GUIDE.md
+
+================================================================================
+    ✅ SUCCESS INDICATORS
+================================================================================
+
+You'll know it works when:
+✓ pm2 list shows all apps "online"
+✓ Frontend loads at http://79.132.193.248:3355
+✓ Admin loads at http://79.132.193.248:4468
+✓ No 404 errors
+
+================================================================================
+
+For detailed documentation, see: DEPLOYMENT_GUIDE.md
+For understanding the issue, see: FIX-404-ISSUE.md
+
+================================================================================
+
