@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import styled from 'styled-components';
-import ElevatorInquiryForm from './components/ElevatorInquiryForm';
-import InquiriesPage from './pages/InquiriesPage';
-import { GlobalStyle } from './styles/GlobalStyle';
-import './fonts.css';
+import React, { useState, useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import styled from "styled-components";
+import ElevatorInquiryForm from "./components/ElevatorInquiryForm";
+import InquiriesPage from "./pages/InquiriesPage";
+import { GlobalStyle } from "./styles/GlobalStyle";
+import "./fonts.css";
 
 const AppContainer = styled.div`
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   padding: 2rem;
-  font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Yekan Bakh", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   position: relative;
   overflow: visible;
-  
+
   &::before {
-    content: '';
+    content: "";
     position: absolute;
     top: 0;
     left: 0;
@@ -40,7 +40,11 @@ const LogoutButton = styled.button`
   top: 0;
   left: 0;
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 248, 255, 0.95) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(240, 248, 255, 0.95) 100%
+  );
   color: #667eea;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 12px;
@@ -58,7 +62,11 @@ const LogoutButton = styled.button`
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(240, 248, 255, 1) 100%);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(240, 248, 255, 1) 100%
+    );
     border-color: rgba(255, 255, 255, 0.5);
     color: #764ba2;
   }
@@ -71,7 +79,7 @@ const LogoutButton = styled.button`
 const Title = styled.h1`
   font-size: 3rem;
   margin-bottom: 1rem;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
   font-weight: 800;
   background: linear-gradient(135deg, #ffffff 0%, #f0f8ff 100%);
   -webkit-background-clip: text;
@@ -82,7 +90,7 @@ const Title = styled.h1`
 const Subtitle = styled.p`
   font-size: 1.3rem;
   opacity: 0.95;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   font-weight: 500;
   max-width: 600px;
   margin: 0 auto;
@@ -95,11 +103,11 @@ const MainContent = styled.main`
   margin: 0 auto;
   background: white;
   border-radius: 24px;
-  box-shadow: 0 32px 64px rgba(0,0,0,0.15);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.15);
   overflow: hidden;
   position: relative;
   z-index: 1;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 `;
 
 function App() {
@@ -118,8 +126,8 @@ function App() {
   // Check if user is logged in
   useEffect(() => {
     const checkLoginStatus = () => {
-      const token = localStorage.getItem('userToken');
-      const userData = localStorage.getItem('userData');
+      const token = localStorage.getItem("userToken");
+      const userData = localStorage.getItem("userData");
       setIsLoggedIn(!!token && !!userData);
     };
 
@@ -127,26 +135,30 @@ function App() {
     checkLoginStatus();
 
     // Check on storage change (for cross-tab sync)
-    window.addEventListener('storage', checkLoginStatus);
+    window.addEventListener("storage", checkLoginStatus);
 
     return () => {
-      window.removeEventListener('storage', checkLoginStatus);
+      window.removeEventListener("storage", checkLoginStatus);
     };
   }, []);
 
   const handleLogout = () => {
-    if (window.confirm('آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟')) {
+    if (
+      window.confirm(
+        "آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟"
+      )
+    ) {
       // Clear localStorage
-      localStorage.removeItem('userToken');
-      localStorage.removeItem('userData');
-      
+      localStorage.removeItem("userToken");
+      localStorage.removeItem("userData");
+
       // Update state
       setIsLoggedIn(false);
-      
-      console.log('✅ User logged out successfully');
-      
+
+      console.log("✅ User logged out successfully");
+
       // Redirect to home
-      window.location.href = '/';
+      window.location.href = "/";
     }
   };
 
@@ -154,14 +166,16 @@ function App() {
     return (
       <AppContainer>
         <GlobalStyle />
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '100vh',
-          color: 'white',
-          fontSize: '1.5rem'
-        }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: "100vh",
+            color: "white",
+            fontSize: "1.5rem",
+          }}
+        >
           در حال بارگذاری...
         </div>
       </AppContainer>
@@ -180,7 +194,7 @@ function App() {
             </LogoutButton>
           )}
           <Title>استعلام قیمت آسانسور</Title>
-          <Subtitle>سیستم محاسبه و استعلام قیمت آسانسور - مهندس موحدیان</Subtitle>
+          <Subtitle></Subtitle>
         </Header>
         <MainContent>
           <Routes>

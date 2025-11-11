@@ -54,7 +54,18 @@ export class FormulaParserService {
 
         switch (mapping.source) {
           case 'userInput':
-            value = userInputs[varName];
+            // Try to find English equivalent for Persian variable names
+            const englishMappings: Record<string, string> = {
+              'نوع درب': 'doorType',
+              'درب طبقه اتومات': 'doorType',
+              'تعداد توقف': 'stops',
+              'تعداد طبقات': 'floors',
+              'ظرفیت': 'capacity',
+              'سرعت': 'speed',
+              'نوع کاربری ساختمان': 'buildingType',
+            };
+            const englishVarName = englishMappings[varName] || varName;
+            value = userInputs[englishVarName] !== undefined ? userInputs[englishVarName] : userInputs[varName];
             break;
           case 'category':
             // Get value from category data
@@ -68,7 +79,13 @@ export class FormulaParserService {
             }
             break;
           case 'calculated':
-            value = calculatedValues[varName];
+            // Use sourceField (English name) if available, otherwise use varName
+            const calculatedKey = mapping.sourceField || varName;
+            value = calculatedValues[calculatedKey];
+            if (value === undefined && varName !== calculatedKey) {
+              // Fallback: try varName if sourceField didn't work
+              value = calculatedValues[varName];
+            }
             break;
         }
 

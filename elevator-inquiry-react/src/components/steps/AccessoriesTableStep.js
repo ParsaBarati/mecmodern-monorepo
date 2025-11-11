@@ -144,7 +144,7 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
   const getFieldValue = useCallback((data, ...possibleKeys) => {
     // First try exact match
     for (const key of possibleKeys) {
-      if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+      if (data[key] !== undefined && data[key] !== null && data[key] !== "") {
         return data[key];
       }
     }
@@ -152,8 +152,13 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     const dataKeys = Object.keys(data);
     for (const possibleKey of possibleKeys) {
       const trimmedPossibleKey = possibleKey.trim();
-      const foundKey = dataKeys.find(k => k.trim() === trimmedPossibleKey);
-      if (foundKey && data[foundKey] !== undefined && data[foundKey] !== null && data[foundKey] !== '') {
+      const foundKey = dataKeys.find((k) => k.trim() === trimmedPossibleKey);
+      if (
+        foundKey &&
+        data[foundKey] !== undefined &&
+        data[foundKey] !== null &&
+        data[foundKey] !== ""
+      ) {
         return data[foundKey];
       }
     }
@@ -457,15 +462,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return idlerPulleysData
       .map((row) => {
-        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
-        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
-        
+        const name =
+          getFieldValue(row.data, "نام", "name", "نوع", "type") || "";
+        const priceValue =
+          getFieldValue(row.data, "قیمت (ریال)", "قیمت", "price") || 0;
+
         // Remove commas and parse as float
         let parsedPrice = 0;
-        if (typeof priceValue === 'string') {
-          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+        if (typeof priceValue === "string") {
+          const cleanedPrice = priceValue.replace(/[,،]/g, "");
           parsedPrice = parseFloat(cleanedPrice) || 0;
-        } else if (typeof priceValue === 'number') {
+        } else if (typeof priceValue === "number") {
           parsedPrice = priceValue;
         }
 
@@ -483,15 +490,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return cabinSteelCoverData
       .map((row) => {
-        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
-        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
-        
+        const name =
+          getFieldValue(row.data, "نام", "name", "نوع", "type") || "";
+        const priceValue =
+          getFieldValue(row.data, "قیمت (ریال)", "قیمت", "price") || 0;
+
         // Remove commas and parse as float
         let parsedPrice = 0;
-        if (typeof priceValue === 'string') {
-          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+        if (typeof priceValue === "string") {
+          const cleanedPrice = priceValue.replace(/[,،]/g, "");
           parsedPrice = parseFloat(cleanedPrice) || 0;
-        } else if (typeof priceValue === 'number') {
+        } else if (typeof priceValue === "number") {
           parsedPrice = priceValue;
         }
 
@@ -509,15 +518,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     return floorSteelCoverData
       .map((row) => {
-        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
-        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
-        
+        const name =
+          getFieldValue(row.data, "نام", "name", "نوع", "type") || "";
+        const priceValue =
+          getFieldValue(row.data, "قیمت (ریال)", "قیمت", "price") || 0;
+
         // Remove commas and parse as float
         let parsedPrice = 0;
-        if (typeof priceValue === 'string') {
-          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+        if (typeof priceValue === "string") {
+          const cleanedPrice = priceValue.replace(/[,،]/g, "");
           parsedPrice = parseFloat(cleanedPrice) || 0;
-        } else if (typeof priceValue === 'number') {
+        } else if (typeof priceValue === "number") {
           parsedPrice = priceValue;
         }
 
@@ -617,15 +628,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     // استفاده از داده‌های اختصاصی سیم بکسل
     const apiOptions = bicycleCablesData
       .map((row) => {
-        const name = getFieldValue(row.data, 'نام', 'name', 'نوع', 'type') || '';
-        const priceValue = getFieldValue(row.data, 'قیمت (ریال)', 'قیمت', 'price') || 0;
-        
+        const name =
+          getFieldValue(row.data, "نام", "name", "نوع", "type") || "";
+        const priceValue =
+          getFieldValue(row.data, "قیمت (ریال)", "قیمت", "price") || 0;
+
         // Remove commas and parse as float
         let parsedPrice = 0;
-        if (typeof priceValue === 'string') {
-          const cleanedPrice = priceValue.replace(/[,،]/g, '');
+        if (typeof priceValue === "string") {
+          const cleanedPrice = priceValue.replace(/[,،]/g, "");
           parsedPrice = parseFloat(cleanedPrice) || 0;
-        } else if (typeof priceValue === 'number') {
+        } else if (typeof priceValue === "number") {
           parsedPrice = priceValue;
         }
 
@@ -1148,11 +1161,11 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
 
     // سایر آیتم‌ها (مقادیر پیش‌فرض)
     quantities.oilTank = 1;
-    
+
     // طول سیم بکسل - از API محاسبه می‌شود یا مقدار پیش‌فرض
     const bicycleGuideLength = formData.bicycleGuideLength || 1;
     quantities.bicycleGuide = Math.ceil(bicycleGuideLength); // گرد به عدد بالاتر
-    
+
     // تعداد قلاب و سیم بکسل از bicycleGuideLength محاسبه می‌شود
     quantities.hook = Math.ceil(parseFloat(formData.bicycleGuideLength) || 1);
     quantities.gribi8 = 1;
@@ -1167,7 +1180,10 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
     quantities.decorator = 1;
     quantities.roghDan = 1;
     quantities.systemNumber4 = 1;
-    quantities.systemNumber75 = 1;
+    // سیم 75 - از فرمول محاسبه می‌شود یا مقدار پیش‌فرض
+    quantities.systemNumber75 = formData.systemNumber75Quantity 
+      ? parseInt(formData.systemNumber75Quantity) || 1 
+      : 1;
     quantities.coupling = 1;
     quantities.telescopicNumber6 = 1;
     quantities.telescopicNumber13 = 1;
@@ -1438,10 +1454,11 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
         unit: "متر",
         basePrice: bicycleGuidePrice,
         quantity: parseFloat(formData.bicycleGuideLength) || 1,
-        totalPrice: (parseFloat(formData.bicycleGuideLength) || 1) * bicycleGuidePrice,
+        totalPrice:
+          (parseFloat(formData.bicycleGuideLength) || 1) * bicycleGuidePrice,
         isDropdown: true,
         dropdownOptions: bicycleGuideOptions.options,
-        placeholder: formData.bicycleGuideLength 
+        placeholder: formData.bicycleGuideLength
           ? `نوع سیم بکسل را انتخاب کنید (طول مورد نیاز: ${formData.bicycleGuideLength} متر)`
           : bicycleGuideOptions.placeholder,
         selectedValue: selectedBicycleGuide,
@@ -1585,14 +1602,17 @@ const AccessoriesTableStep = ({ formData, updateFormData }) => {
       {
         id: "systemNumber75",
         name: selectedSystemNumber75 || "سیم 75",
-        unit: "عدد",
+        unit: "توپ",
         basePrice: systemNumber75Price,
         quantity: quantities.systemNumber75,
         totalPrice: quantities.systemNumber75 * systemNumber75Price,
         isDropdown: true,
         dropdownOptions: systemNumber75Options.options,
-        placeholder: systemNumber75Options.placeholder,
+        placeholder: formData.systemNumber75Quantity 
+          ? `${systemNumber75Options.placeholder} (تعداد محاسبه شده: ${formData.systemNumber75Quantity})`
+          : systemNumber75Options.placeholder,
         selectedValue: selectedSystemNumber75,
+        isCalculated: !!formData.systemNumber75Quantity, // نشان می‌دهد که این مقدار محاسبه شده است
       },
       {
         id: "coupling",

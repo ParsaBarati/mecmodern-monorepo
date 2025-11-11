@@ -26,6 +26,7 @@ export interface CalculatePartsInput {
   buildingType: string;
   speed?: number;
   mechanicalCategory?: string;
+  doorType?: string; // 'auto' | 'semi'
   heights?: Array<{ floor: number; height: number }>;
   selectedRailUnitPrice?: number; // Rail unit price from category
   railUnit?: string; // Rail unit (متر، شاخه، etc.)
@@ -105,6 +106,10 @@ export class FormulaEvaluatorService {
       if (inputs.mechanicalCategory) {
         context.set('mechanicalCategory', inputs.mechanicalCategory);
       }
+      if (inputs.doorType) {
+        context.set('doorType', inputs.doorType);
+        this.logger.log(`Door type: ${inputs.doorType}`);
+      }
       
       // Add rail data for formula calculations
       if (inputs.selectedRailUnitPrice) {
@@ -160,11 +165,15 @@ export class FormulaEvaluatorService {
           // Categorize results (new formula structure)
           if (formula.targetSection === 'building_info') {
             buildingInfo[formula.targetField || formula.name] = result;
+            this.logger.debug(`  → Stored in building_info: ${formula.targetField || formula.name} = ${result}`);
           } else if (formula.targetField) {
             if (!parts[formula.targetSection]) {
               parts[formula.targetSection] = {};
             }
             parts[formula.targetSection][formula.targetField] = result;
+            this.logger.debug(`  → Stored in parts.${formula.targetSection}: ${formula.targetField} = ${result}`);
+          } else {
+            this.logger.warn(`  → Formula "${formula.name}" has no targetField, result not stored in parts`);
           }
         } catch (error) {
           const errorMsg = `Formula "${formula.name}" failed: ${error.message}`;
@@ -214,11 +223,117 @@ export class FormulaEvaluatorService {
     lookupTables: Map<string, any[][]>,
   ): any {
     try {
-      return this.formulaParser.parseAndEvaluate(
-        formula.formula,
-        context,
-        lookupTables,
-      );
+      // If variableMappings exist, we need to replace Persian names with English names in the formula
+      if (formula.variableMappings && Object.keys(formula.variableMappings).length > 0) {
+        let processedFormula = formula.formula;
+        
+        // Replace Persian variable names with English names in the formula
+        for (const [persianVarName, mapping] of Object.entries(formula.variableMappings)) {
+          // Determine the English variable name
+          let englishVarName: string;
+          
+          if (mapping.source === 'calculated' && mapping.sourceField) {
+            // Use sourceField (English name) from component
+            englishVarName = mapping.sourceField;
+          } else if (mapping.source === 'userInput') {
+            // For userInput, try to find the English name from common mappings
+            // If varName contains Persian, try to find the English equivalent
+            const englishMappings: Record<string, string> = {
+              'نوع درب': 'doorType',
+              'درب طبقه اتومات': 'doorType', // doorType = 'auto' means automatic
+              'تعداد توقف': 'stops',
+              'تعداد طبقات': 'floors',
+              'ظرفیت': 'capacity',
+              'سرعت': 'speed',
+              'نوع کاربری ساختمان': 'buildingType',
+              'ارتفاع میانگین طبقات': 'floorHeight',
+              'طول چاله آسانسور': 'pitDepth',
+              'تعداد ریل': 'railQuantity',
+              'تعداد ریل ها': 'railQuantity',
+            };
+            
+            // Try exact match or partial match
+            englishVarName = englishMappings[persianVarName] || persianVarName;
+          } else if (mapping.source === 'category' && mapping.sourceField) {
+            englishVarName = mapping.sourceField;
+          } else {
+            // Fallback: keep original name
+            englishVarName = persianVarName;
+          }
+          
+          // Replace Persian name with English name in formula (using word boundaries)
+          // Escape special regex characters in the Persian name
+          const escapedPersianName = persianVarName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`\\b${escapedPersianName}\\b`, 'g');
+          processedFormula = processedFormula.replace(regex, englishVarName);
+          
+          // Special handling for doorType: convert "= true" to "= 'auto'" when variable is doorType
+          if (englishVarName === 'doorType' && persianVarName.includes('اتومات')) {
+            processedFormula = processedFormula.replace(/doorType\s*=\s*true/gi, "doorType = 'auto'");
+            processedFormula = processedFormula.replace(/doorType\s*==\s*true/gi, "doorType == 'auto'");
+            this.logger.debug(`Converted doorType = true to doorType = 'auto'`);
+          }
+          
+          this.logger.debug(`Replaced "${persianVarName}" with "${englishVarName}" in formula`);
+        }
+        
+        // Now evaluate the formula with English variable names
+        // But we need to get values from context using the correct English names
+        const contextForFormula = new Map<string, any>();
+        
+        // Copy all existing context values
+        context.forEach((value, key) => {
+          contextForFormula.set(key, value);
+        });
+        
+        // Add values for variables based on mappings
+        for (const [persianVarName, mapping] of Object.entries(formula.variableMappings)) {
+          let value: any;
+          let englishVarName: string;
+          
+          if (mapping.source === 'calculated' && mapping.sourceField) {
+            englishVarName = mapping.sourceField;
+            value = context.get(mapping.sourceField) || context.get(persianVarName);
+          } else if (mapping.source === 'userInput') {
+            const englishMappings: Record<string, string> = {
+              'نوع درب': 'doorType',
+              'درب طبقه اتومات': 'doorType',
+              'تعداد توقف': 'stops',
+              'تعداد طبقات': 'floors',
+              'ظرفیت': 'capacity',
+              'سرعت': 'speed',
+              'نوع کاربری ساختمان': 'buildingType',
+            };
+            englishVarName = englishMappings[persianVarName] || persianVarName;
+            value = context.get(englishVarName);
+          } else if (mapping.source === 'category' && mapping.sourceField) {
+            englishVarName = mapping.sourceField;
+            value = context.get(mapping.sourceField);
+          } else {
+            englishVarName = persianVarName;
+            value = context.get(persianVarName);
+          }
+          
+          // Set the value in context using the English name (for formula evaluation)
+          if (value !== undefined) {
+            contextForFormula.set(englishVarName, value);
+            this.logger.debug(`Variable ${englishVarName} = ${value} (mapped from "${persianVarName}")`);
+          }
+        }
+        
+        return this.formulaParser.parseAndEvaluate(
+          processedFormula,
+          contextForFormula,
+          lookupTables,
+        );
+      } else {
+        // No variable mappings, use original formula
+        return this.formulaParser.parseAndEvaluate(
+          formula.formula,
+          context,
+          lookupTables,
+        );
+      }
     } catch (error) {
       throw new Error(`${error.message} (formula: ${formula.name})`);
     }

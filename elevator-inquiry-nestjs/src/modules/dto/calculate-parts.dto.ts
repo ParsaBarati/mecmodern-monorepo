@@ -35,6 +35,10 @@ export class CalculatePartsDto {
   @IsOptional()
   mechanicalCategory?: string; // 'gearbox' | 'gearless'
 
+  @IsString()
+  @IsOptional()
+  doorType?: string; // 'auto' | 'semi'
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => HeightDto)

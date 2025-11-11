@@ -207,6 +207,7 @@ const ElevatorInquiryForm = () => {
     // Calculated values from formulas
     railQuantity: null, // تعداد ریل محاسبه شده
     railTotalPrice: null, // قیمت کل ریل محاسبه شده
+    systemNumber75Quantity: null, // تعداد سیم 75 محاسبه شده
   });
 
   console.log('formData', formData);
@@ -252,13 +253,21 @@ const ElevatorInquiryForm = () => {
             speed: parseFloat(formData.speed) || 1.0,
             selectedRailUnitPrice: parseFloat(formData.selectedRailUnitPrice) || 0,
             railUnit: formData.railUnit || 'متر',
+            doorType: formData.doorType || undefined, // 'auto' | 'semi'
           }
         );
 
+        console.log('📦 Full API Response:', JSON.stringify(response.data, null, 2));
+        
         if (response.data.success && (response.data.data.parts?.summary || response.data.data.parts?.pricing || response.data.data.parts?.accessories)) {
           const { railQuantity, railTotalPrice } = response.data.data.parts.summary || {};
-          const { bicycleGuideLength } = response.data.data.parts.accessories || {};
+          const accessoriesData = response.data.data.parts?.accessories || {};
+          const { bicycleGuideLength, field_1762149634767 } = accessoriesData;
           const { floorHeight, pitDepth } = response.data.data.building_info || {};
+          
+          console.log('🔍 Accessories data:', accessoriesData);
+          console.log('🔍 Looking for field_1762149634767:', field_1762149634767);
+          console.log('🔍 All accessories keys:', Object.keys(accessoriesData));
 
           // Check pricing section as fallback (for backward compatibility)
           const railQuantityFromPricing = response.data.data.parts?.pricing?.railQuantity;
@@ -270,6 +279,7 @@ const ElevatorInquiryForm = () => {
             floorHeight,
             pitDepth,
             bicycleGuideLength,
+            systemNumber75Quantity: field_1762149634767,
             partsSummary: response.data.data.parts?.summary,
             partsPricing: response.data.data.parts?.pricing,
             partsAccessories: response.data.data.parts?.accessories,
@@ -286,24 +296,33 @@ const ElevatorInquiryForm = () => {
           
           // طول سیم بکسل محاسبه شده
           const newBicycleGuideLength = bicycleGuideLength ? Number(bicycleGuideLength).toFixed(1) : null;
+          
+          // سیم 75 محاسبه شده (field_1762149634767)
+          const newSystemNumber75Quantity = field_1762149634767 !== undefined && field_1762149634767 !== null 
+            ? Math.round(Number(field_1762149634767)).toString() 
+            : null;
 
           console.log('🔢 Calculated values:', {
             newRailQuantity,
             newRailTotalPrice,
             newBicycleGuideLength,
+            newSystemNumber75Quantity,
             originalRailQuantity: finalRailQuantity,
             originalRailTotalPrice: railTotalPrice,
-            originalBicycleGuideLength: bicycleGuideLength
+            originalBicycleGuideLength: bicycleGuideLength,
+            originalSystemNumber75Quantity: field_1762149634767
           });
           
           if (formData.railQuantity !== newRailQuantity || 
               formData.railTotalPrice !== newRailTotalPrice || 
-              formData.bicycleGuideLength !== newBicycleGuideLength) {
+              formData.bicycleGuideLength !== newBicycleGuideLength ||
+              formData.systemNumber75Quantity !== newSystemNumber75Quantity) {
             setFormData(prev => ({
               ...prev,
               railQuantity: newRailQuantity,
               railTotalPrice: newRailTotalPrice,
               bicycleGuideLength: newBicycleGuideLength,
+              systemNumber75Quantity: newSystemNumber75Quantity,
               floorHeight: floorHeight || prev.floorHeight,
               pitDepth: pitDepth || prev.pitDepth,
             }));
