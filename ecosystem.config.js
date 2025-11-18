@@ -4,7 +4,7 @@ module.exports = {
       name: 'elevator-backend',
       cwd: './elevator-inquiry-nestjs',
       script: 'node',
-      args: 'dist/src/main.js',
+      args: 'dist/main.js',
       instances: 1,
       autorestart: true,
       watch: false,
