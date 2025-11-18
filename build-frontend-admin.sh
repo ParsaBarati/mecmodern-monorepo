@@ -39,7 +39,7 @@ fi
 # Install dependencies if needed
 if [ ! -d "node_modules" ]; then
     print_info "Installing dependencies..."
-    npm install
+    npm install --legacy-peer-deps
     if [ $? -eq 0 ]; then
         print_status "Dependencies installed"
     else
@@ -90,7 +90,7 @@ fi
 # Install dependencies if needed
 if [ ! -d "node_modules" ]; then
     print_info "Installing dependencies..."
-    npm install
+    npm install --legacy-peer-deps
     if [ $? -eq 0 ]; then
         print_status "Dependencies installed"
     else
