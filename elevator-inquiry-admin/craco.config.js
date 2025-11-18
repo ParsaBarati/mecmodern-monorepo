@@ -21,8 +21,6 @@ module.exports = {
             },
             target: 'es2020',
             keepClassNames: false,
-            baseUrl: './',
-            paths: {},
           },
           module: {
             type: 'es6',
