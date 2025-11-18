@@ -25,6 +25,20 @@ print_status "Environment configured"
 print_info "بررسی محتوای .env..."
 grep REACT_APP_API_URL .env
 
+# Step 2.5: بررسی node_modules
+if [ ! -d "node_modules" ]; then
+    print_info "node_modules وجود ندارد، نصب dependencies..."
+    NODE_OPTIONS="--max-old-space-size=1024" npm install --legacy-peer-deps --no-audit --no-fund
+    if [ $? -eq 0 ]; then
+        print_status "Dependencies installed"
+    else
+        print_error "Failed to install dependencies"
+        exit 1
+    fi
+else
+    print_status "Dependencies already installed"
+fi
+
 # Step 3: حذف build قدیمی
 print_info "حذف build قدیمی..."
 rm -rf build
