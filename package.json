@@ -6,13 +6,16 @@
   "scripts": {
     "start": "concurrently \"npm run backend\" \"npm run frontend\" \"npm run admin\"",
     "backend": "cd elevator-inquiry-nestjs && npm run start:dev",
+    "backend:swc": "cd elevator-inquiry-nestjs && npm run start:dev:swc",
     "frontend": "cd elevator-inquiry-react && npm start",
     "admin": "cd elevator-inquiry-admin && npm start",
     "install:all": "npm install && cd elevator-inquiry-nestjs && npm install && cd ../elevator-inquiry-react && npm install && cd ../elevator-inquiry-admin && npm install",
     "build": "cd elevator-inquiry-nestjs && npm run build && cd ../elevator-inquiry-react && npm run build && cd ../elevator-inquiry-admin && npm run build",
+    "build:swc": "cd elevator-inquiry-nestjs && npm run build:swc && cd ../elevator-inquiry-react && npm run build && cd ../elevator-inquiry-admin && npm run build",
     "test": "node test-nestjs.js",
     "clean": "rm -rf node_modules elevator-inquiry-nestjs/node_modules elevator-inquiry-react/node_modules elevator-inquiry-admin/node_modules",
     "dev": "concurrently \"npm run backend\" \"npm run frontend\" \"npm run admin\"",
+    "dev:swc": "concurrently \"npm run backend:swc\" \"npm run frontend\" \"npm run admin\"",
     "setup": "npm run install:all && npm run test"
   },
   "keywords": [

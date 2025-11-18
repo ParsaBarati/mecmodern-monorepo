@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import styled from 'styled-components';
 import Icon from './Icon';
+
+export const ValidationContext = createContext(null);
 
 const ValidationContainer = styled.div`
   position: relative;
@@ -120,6 +122,7 @@ const ProfessionalValidator = ({
   rules = [],
   showProgress = false,
   className = '',
+  onValidationChange,
   children,
   ...props
 }) => {
@@ -136,6 +139,12 @@ const ProfessionalValidator = ({
     validateValue(value, rules);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, rules]);
+
+  useEffect(() => {
+    if (typeof onValidationChange === 'function') {
+      onValidationChange(validation);
+    }
+  }, [validation, onValidationChange]);
 
   const validateValue = (val, validationRules) => {
     const errors = [];
@@ -173,9 +182,6 @@ const ProfessionalValidator = ({
     } else if (warnings.length > 0) {
       message = warnings[0]; // Show first warning
       type = 'warning';
-    } else if (val && validationRules.length > 0) {
-      message = 'مقدار وارد شده معتبر است';
-      type = 'success';
     }
 
     setValidation({
@@ -209,49 +215,51 @@ const ProfessionalValidator = ({
   };
 
   return (
-    <ValidationContainer className={className} {...props}>
-      {children}
-      
-      {(validation.message || validation.errors.length > 0 || validation.warnings.length > 0) && (
-        <ValidationMessage type={validation.type}>
-          <ValidationIcon>
-            <Icon 
-              name={getIconName(validation.type)} 
-              size="small" 
-              color={getIconColor(validation.type)} 
-            />
-          </ValidationIcon>
-          
-          <ValidationText>
-            {validation.message}
+    <ValidationContext.Provider value={validation}>
+      <ValidationContainer className={className} data-validation-type={validation.type} {...props}>
+        {children}
+        
+        {(validation.message || validation.errors.length > 0 || validation.warnings.length > 0) && (
+          <ValidationMessage type={validation.type}>
+            <ValidationIcon>
+              <Icon 
+                name={getIconName(validation.type)} 
+                size="small" 
+                color={getIconColor(validation.type)} 
+              />
+            </ValidationIcon>
             
-            {(validation.errors.length > 1 || validation.warnings.length > 1) && (
-              <ValidationList>
-                {validation.errors.slice(1).map((error, index) => (
-                  <ValidationItem key={`error-${index}`}>
-                    {error}
-                  </ValidationItem>
-                ))}
-                {validation.warnings.slice(1).map((warning, index) => (
-                  <ValidationItem key={`warning-${index}`}>
-                    {warning}
-                  </ValidationItem>
-                ))}
-              </ValidationList>
-            )}
-          </ValidationText>
-        </ValidationMessage>
-      )}
-      
-      {showProgress && (
-        <ProgressBar>
-          <ProgressFill 
-            type={validation.type} 
-            progress={validation.progress} 
-          />
-        </ProgressBar>
-      )}
-    </ValidationContainer>
+            <ValidationText>
+              {validation.message}
+              
+              {(validation.errors.length > 1 || validation.warnings.length > 1) && (
+                <ValidationList>
+                  {validation.errors.slice(1).map((error, index) => (
+                    <ValidationItem key={`error-${index}`}>
+                      {error}
+                    </ValidationItem>
+                  ))}
+                  {validation.warnings.slice(1).map((warning, index) => (
+                    <ValidationItem key={`warning-${index}`}>
+                      {warning}
+                    </ValidationItem>
+                  ))}
+                </ValidationList>
+              )}
+            </ValidationText>
+          </ValidationMessage>
+        )}
+        
+        {showProgress && (
+          <ProgressBar>
+            <ProgressFill 
+              type={validation.type} 
+              progress={validation.progress} 
+            />
+          </ProgressBar>
+        )}
+      </ValidationContainer>
+    </ValidationContext.Provider>
   );
 };
 

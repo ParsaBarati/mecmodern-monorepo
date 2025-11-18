@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import styled from 'styled-components';
 import { 
   ProfessionalCard, 
@@ -72,7 +72,7 @@ const ReadOnlyInput = styled.div`
 `;
 
 const BasicInfoStep = ({ formData, updateFormData }) => {
-  // محاسبه خودکار ارتفاع میانگین طبقات و طول چاله
+  // محاسبه خودکار ارتفاع میانگین طبقات (فقط یک بار در ابتدا)
   useEffect(() => {
     // جدول ارتفاع طبقات بر اساس نوع کاربری (مطابق جدول lookup در backend)
     const buildingTypeHeights = {
@@ -84,25 +84,135 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
 
     // محاسبه ارتفاع میانگین طبقات
     const floorHeight = buildingTypeHeights[formData.buildingType] || 0;
-    
-    // محاسبه طول چاله: ((stops-1) * floorHeight) + 6
-    const stops = parseInt(formData.stops) || 0;
-    let calculatedPitDepth = 0;
-    
-    if (floorHeight > 0 && stops > 0) {
-      calculatedPitDepth = ((stops - 1) * floorHeight) + 6;
-      // گرد کردن به یک رقم اعشار
-      calculatedPitDepth = Math.round(calculatedPitDepth * 10) / 10;
-    }
+
+    console.log('📏 useEffect 1 - ارتفاع میانگین:', { floorHeight, current: formData.floorHeight });
 
     // به روز رسانی فقط اگر تغییر کرده باشد
-    if (formData.floorHeight !== floorHeight || formData.pitDepth !== calculatedPitDepth) {
-      updateFormData({ 
-        floorHeight: floorHeight,
-        pitDepth: calculatedPitDepth 
-      });
+    if (formData.floorHeight !== floorHeight) {
+      console.log('🔄 به‌روزرسانی ارتفاع میانگین');
+      updateFormData({ floorHeight: floorHeight });
     }
-  }, [formData.buildingType, formData.stops, formData.floorHeight, formData.pitDepth, updateFormData]);
+  }, [formData.buildingType, formData.floorHeight, updateFormData]);
+
+  // پر کردن خودکار ارتفاع هر طبقه با مقدار پیش‌فرض (فقط برای فیلدهای خالی)
+  useEffect(() => {
+    const stops = parseInt(formData.stops) || 0;
+    const defaultHeight = formData.floorHeight || 0;
+    
+    if (stops > 0 && defaultHeight > 0) {
+      const updates = {};
+      let shouldUpdate = false;
+      
+      // بررسی و تنظیم ارتفاع هر طبقه فقط اگر خالی است یا صفر است
+      for (let i = 1; i <= stops; i++) {
+        const fieldName = `floorHeight_${i}`;
+        if (!formData[fieldName] || formData[fieldName] === 0) {
+          updates[fieldName] = defaultHeight;
+          shouldUpdate = true;
+        }
+      }
+      
+      if (shouldUpdate) {
+        console.log('🏗️ useEffect 2 - پر کردن ارتفاعات خالی:', updates);
+        updateFormData(updates);
+      }
+    }
+  }, [formData.stops, formData.floorHeight, updateFormData]);
+
+  // محاسبه طول چاله بر اساس ارتفاع واقعی طبقات - با useMemo
+  const calculatedPitDepth = useMemo(() => {
+    const floors = parseInt(formData.floors) || 0;
+    const stops = parseInt(formData.stops) || 0;
+    const defaultFloorHeight = formData.floorHeight || 3.6;
+    const hasMachineRoom = formData.hasEngineRoom === 'yes'; // بررسی موتورخانه
+    
+    if (floors <= 0) return 0;
+    
+    // بررسی آیا کاربر ارتفاع طبقات را دستی تغییر داده است
+    let hasCustomHeights = false;
+    let totalCustomHeights = 0;
+    
+    for (let i = 1; i <= stops; i++) {
+      const height = parseFloat(formData[`floorHeight_${i}`]) || 0;
+      totalCustomHeights += height;
+      
+      // اگر ارتفاع با مقدار پیش‌فرض فرق داشته باشد، یعنی کاربر تغییر داده
+      if (Math.abs(height - defaultFloorHeight) > 0.01) {
+        hasCustomHeights = true;
+      }
+    }
+    
+    let result;
+    
+    if (hasCustomHeights) {
+      // اگر کاربر ارتفاع طبقات را تغییر داده:
+      if (hasMachineRoom) {
+        // با موتورخانه: 2.4 + مجموع ارتفاع طبقات
+        result = Math.round((2.4 + totalCustomHeights) * 10) / 10;
+      } else {
+        // بدون موتورخانه: 1.4 + مجموع ارتفاع طبقات
+        result = Math.round((1.4 + totalCustomHeights) * 10) / 10;
+      }
+    } else {
+      // اگر ارتفاع‌ها پیش‌فرض هستند:
+      if (hasMachineRoom) {
+        // با موتورخانه: 6 + ((تعداد طبقات - 1) * 3.6)
+        result = Math.round((6 + ((floors - 1) * 3.6)) * 10) / 10;
+      } else {
+        // بدون موتورخانه: 5 + ((تعداد طبقات - 1) * 3.6)
+        result = Math.round((5 + ((floors - 1) * 3.6)) * 10) / 10;
+      }
+    }
+    
+    console.log('🔧 useMemo - محاسبه طول چاله:', {
+      floors,
+      stops,
+      hasEngineRoom: formData.hasEngineRoom,
+      hasMachineRoom,
+      hasCustomHeights,
+      totalCustomHeights,
+      calculatedPitDepth: result,
+      currentPitDepth: formData.pitDepth,
+      difference: Math.abs((formData.pitDepth || 0) - result)
+    });
+    
+    return result;
+  }, [
+    formData.floors,
+    formData.stops,
+    formData.floorHeight,
+    formData.hasEngineRoom,
+    formData.floorHeight_1, formData.floorHeight_2, formData.floorHeight_3, 
+    formData.floorHeight_4, formData.floorHeight_5, formData.floorHeight_6,
+    formData.floorHeight_7, formData.floorHeight_8, formData.floorHeight_9,
+    formData.floorHeight_10, formData.floorHeight_11, formData.floorHeight_12,
+    formData.floorHeight_13, formData.floorHeight_14, formData.floorHeight_15,
+    formData.floorHeight_16, formData.floorHeight_17, formData.floorHeight_18,
+    formData.floorHeight_19, formData.floorHeight_20
+  ]);
+
+  // به‌روزرسانی pitDepth در یک useEffect جداگانه
+  useEffect(() => {
+    const currentPitDepth = parseFloat(formData.pitDepth) || 0;
+    const diff = Math.abs(currentPitDepth - calculatedPitDepth);
+    
+    console.log('🔄 useEffect 3 - بررسی به‌روزرسانی pitDepth:', {
+      current: currentPitDepth,
+      calculated: calculatedPitDepth,
+      diff,
+      hasEngineRoom: formData.hasEngineRoom,
+      floors: formData.floors
+    });
+    
+    if (diff > 0.01) {
+      console.log('✅ به‌روزرسانی pitDepth به:', calculatedPitDepth);
+      updateFormData({ pitDepth: calculatedPitDepth });
+    } else {
+      console.log('⏭️ pitDepth تغییری نکرده، skip شد');
+    }
+    // توجه: formData.pitDepth در dependency نیست تا لوپ ایجاد نشود
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calculatedPitDepth, updateFormData]);
 
   // Validation rules for invoice types and building info
   const validationRules = {
@@ -262,8 +372,8 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
               rules={validationRules.stops}
             >
               <ProfessionalFormGroup 
-                label="تعداد توقف *"
-                helpText="تعداد توقف‌های آسانسور (معمولاً = تعداد طبقات)"
+                label="تعداد طبقات (توقف) *"
+                helpText="تعداد توقف‌های آسانسور"
                 required
               >
                 <ProfessionalSelect
@@ -278,8 +388,15 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
                     { value: '8', label: '8 توقف' },
                     { value: '9', label: '9 توقف' },
                     { value: '10', label: '10 توقف' },
+                    { value: '11', label: '11 توقف' },
                     { value: '12', label: '12 توقف' },
+                    { value: '13', label: '13 توقف' },
+                    { value: '14', label: '14 توقف' },
                     { value: '15', label: '15 توقف' },
+                    { value: '16', label: '16 توقف' },
+                    { value: '17', label: '17 توقف' },
+                    { value: '18', label: '18 توقف' },
+                    { value: '19', label: '19 توقف' },
                     { value: '20', label: '20 توقف' }
                   ]}
                   value={formData.stops?.toString() || ''}
@@ -294,22 +411,20 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
               rules={validationRules.capacity}
             >
               <ProfessionalFormGroup 
-                label="ظرفیت آسانسور *"
+                label="ظرفیت آسانسور (بر حسب نفر) *"
                 helpText="ظرفیت بار آسانسور (تعداد نفر)"
                 required
               >
                 <ProfessionalSelect
                   options={[
                     { value: '', label: 'انتخاب کنید...' },
-                    { value: '4', label: '4 نفر' },
-                    { value: '5', label: '5 نفر' },
                     { value: '6', label: '6 نفر' },
                     { value: '8', label: '8 نفر' },
                     { value: '10', label: '10 نفر' },
-                    { value: '12', label: '12 نفر' },
-                    { value: '15', label: '15 نفر' },
+                    { value: '13', label: '13 نفر' },
                     { value: '16', label: '16 نفر' },
-                    { value: '20', label: '20 نفر' }
+                    { value: '18', label: '18 نفر' },
+                    { value: '21', label: '21 نفر' }
                   ]}
                   value={formData.capacity?.toString() || ''}
                   onChange={(value) => updateFormData({ capacity: parseInt(value) || 0 })}
@@ -317,6 +432,78 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
                 />
               </ProfessionalFormGroup>
             </ProfessionalValidator>
+
+            {/* موتورخانه: دارد/ندارد */}
+            <ProfessionalFormGroup 
+              label="موتورخانه"
+              helpText="آیا ساختمان دارای موتورخانه است؟"
+            >
+              <ProfessionalSelect
+                options={[
+                  { value: '', label: 'انتخاب کنید...' },
+                  { value: 'yes', label: 'دارد' },
+                  { value: 'no', label: 'ندارد' }
+                ]}
+                value={formData.hasEngineRoom || ''}
+                onChange={(value) => updateFormData({ hasEngineRoom: value })}
+                placeholder="انتخاب..."
+              />
+            </ProfessionalFormGroup>
+
+            {/* کابین 2 درب - انتخاب */}
+            <ProfessionalFormGroup 
+              label="کابین 2 درب"
+              helpText="آیا کابین دارای 2 درب است؟"
+            >
+              <ProfessionalSelect
+                options={[
+                  { value: '', label: 'انتخاب کنید...' },
+                  { value: 'yes', label: 'بله - دارای 2 درب' },
+                  { value: 'no', label: 'خیر - تک درب' }
+                ]}
+                value={formData.hasTwoDoors || ''}
+                onChange={(value) => {
+                  updateFormData({ 
+                    hasTwoDoors: value,
+                    // اگر خیر را انتخاب کرد، تعداد را صفر کن
+                    totalCabinDoors: value === 'yes' ? formData.totalCabinDoors : 0
+                  });
+                }}
+                placeholder="انتخاب..."
+              />
+            </ProfessionalFormGroup>
+
+            {/* کابین 2 درب - تعداد کل درب طبقات - فقط در صورت انتخاب بله */}
+            {formData.hasTwoDoors === 'yes' && (
+              <ProfessionalFormGroup 
+                label="تعداد کل درب طبقات (کابین 2 درب) *"
+                helpText="تعداد کل درب طبقات را برای کابین 2 درب وارد کنید"
+                required
+              >
+                <ProfessionalNumberInput
+                  value={formData.totalCabinDoors || ''}
+                  onChange={(value) => updateFormData({ totalCabinDoors: parseInt(value) || 0 })}
+                  min={0}
+                  placeholder="تعداد کل درب طبقات"
+                />
+              </ProfessionalFormGroup>
+            )}
+
+            {/* نکته برای کابین تک درب */}
+            {formData.hasTwoDoors === 'no' && (
+              <div style={{ 
+                gridColumn: '1 / -1',
+                padding: '1rem', 
+                background: '#e8f4fd', 
+                borderRadius: '8px',
+                border: '1px solid #667eea'
+              }}>
+                <strong style={{ color: '#667eea' }}>ℹ️ کابین تک درب:</strong>
+                <p style={{ margin: '0.5rem 0 0 0', color: '#495057' }}>
+                  شما کابین تک درب را انتخاب کرده‌اید. تعداد درب طبقات با تعداد توقف برابر خواهد بود.
+                </p>
+              </div>
+            )}
 
             {/* فیلد محاسبه شده: ارتفاع میانگین طبقات */}
             <ProfessionalFormGroup 
@@ -367,6 +554,58 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
                 />
               </ReadOnlyInput>
             </ProfessionalFormGroup>
+          </div>
+        </ProfessionalCard>
+      )}
+
+      {/* ارتفاع طبقات - نمایش بر اساس تعداد طبقات انتخاب شده */}
+      {formData.invoiceTypes && formData.invoiceTypes.length > 0 && formData.stops > 0 && (
+        <ProfessionalCard 
+          title="ارتفاع طبقات" 
+          icon={<Icon name="building" size="large" />}
+          elevation={2}
+          style={{ marginTop: '2rem' }}
+        >
+          <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+            {Array.from({ length: parseInt(formData.stops) || 0 }, (_, index) => {
+              const floorNumber = index + 1;
+              return (
+                <ProfessionalFormGroup 
+                  key={floorNumber}
+                  label={`ارتفاع طبقه ${new Intl.NumberFormat('fa-IR').format(floorNumber)}`}
+                  helpText={`ارتفاع طبقه ${new Intl.NumberFormat('fa-IR').format(floorNumber)} به متر`}
+                >
+                  <ProfessionalNumberInput
+                    value={formData[`floorHeight_${floorNumber}`] !== undefined ? formData[`floorHeight_${floorNumber}`] : ''}
+                    onChange={(value) => {
+                      // همیشه به number تبدیل کن و ذخیره کن
+                      let numValue;
+                      if (value === '' || value === null || value === undefined) {
+                        numValue = 0;
+                      } else if (typeof value === 'string') {
+                        numValue = parseFloat(value);
+                        if (isNaN(numValue)) {
+                          numValue = 0;
+                        }
+                      } else {
+                        numValue = Number(value);
+                      }
+                      
+                      // فقط اگر مقدار واقعاً تغییر کرده باشد، به‌روز کن
+                      const currentValue = formData[`floorHeight_${floorNumber}`] || 0;
+                      if (Math.abs(currentValue - numValue) > 0.001) {
+                        updateFormData({ [`floorHeight_${floorNumber}`]: numValue });
+                      }
+                    }}
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    precision={1}
+                    placeholder="ارتفاع (متر)"
+                  />
+                </ProfessionalFormGroup>
+              );
+            })}
           </div>
         </ProfessionalCard>
       )}

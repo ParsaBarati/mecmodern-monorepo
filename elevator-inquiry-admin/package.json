@@ -24,9 +24,9 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "cross-env PORT=4468 react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
+    "start": "cross-env PORT=4468 craco start",
+    "build": "craco build",
+    "test": "craco test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
@@ -48,9 +48,12 @@
     ]
   },
   "devDependencies": {
+    "@craco/craco": "^6.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.1.16",
     "@types/react-dom": "^19.1.9",
-    "cross-env": "^10.1.0"
+    "craco-swc": "^0.1.0",
+    "cross-env": "^10.1.0",
+    "typescript": "^5.9.3"
   }
 }

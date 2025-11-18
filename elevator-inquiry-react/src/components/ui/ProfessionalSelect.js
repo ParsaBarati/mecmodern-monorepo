@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useContext, useMemo } from 'react';
 import styled from 'styled-components';
+import { ValidationContext } from './ProfessionalValidator';
 
 const SelectContainer = styled.div`
   position: relative;
@@ -12,7 +13,13 @@ const SelectContainer = styled.div`
 const SelectButton = styled.button`
   width: 100%;
   padding: 14px 16px;
-  border: 2px solid ${props => props.isOpen ? '#667eea' : '#e1e5e9'};
+  border: 2px solid ${props => {
+    if (props.validationStatus === 'error') return '#dc2626';
+    if (props.validationStatus === 'warning') return '#d97706';
+    if (props.validationStatus === 'success') return '#16a34a';
+    if (props.isOpen) return '#667eea';
+    return '#e1e5e9';
+  }};
   border-radius: 12px;
   background: white;
   text-align: right;
@@ -24,17 +31,42 @@ const SelectButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: ${props => props.isOpen ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)'};
+  box-shadow: ${props => {
+    if (props.validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.15)';
+    if (props.validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.15)';
+    if (props.validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.15)';
+    return props.isOpen ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)';
+  }};
   
   &:hover {
-    border-color: #667eea;
-    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+    border-color: ${props => {
+      if (props.validationStatus === 'error') return '#dc2626';
+      if (props.validationStatus === 'warning') return '#d97706';
+      if (props.validationStatus === 'success') return '#16a34a';
+      return '#667eea';
+    }};
+    box-shadow: ${props => {
+      if (props.validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.2)';
+      if (props.validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.2)';
+      if (props.validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.2)';
+      return '0 4px 20px rgba(102, 126, 234, 0.1)';
+    }};
   }
   
   &:focus {
     outline: none;
-    border-color: #667eea;
-    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    border-color: ${props => {
+      if (props.validationStatus === 'error') return '#dc2626';
+      if (props.validationStatus === 'warning') return '#d97706';
+      if (props.validationStatus === 'success') return '#16a34a';
+      return '#667eea';
+    }};
+    box-shadow: ${props => {
+      if (props.validationStatus === 'error') return '0 0 0 4px rgba(220, 38, 38, 0.1)';
+      if (props.validationStatus === 'warning') return '0 0 0 4px rgba(217, 119, 6, 0.1)';
+      if (props.validationStatus === 'success') return '0 0 0 4px rgba(22, 163, 74, 0.1)';
+      return '0 0 0 4px rgba(102, 126, 234, 0.1)';
+    }};
   }
 `;
 
@@ -68,7 +100,12 @@ const Dropdown = styled.div`
   left: 0;
   right: 0;
   background: white;
-  border: 2px solid #e1e5e9;
+  border: 2px solid ${props => {
+    if (props.validationStatus === 'error') return '#dc2626';
+    if (props.validationStatus === 'warning') return '#d97706';
+    if (props.validationStatus === 'success') return '#16a34a';
+    return '#e1e5e9';
+  }};
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.12);
   z-index: 9999;
@@ -153,6 +190,7 @@ const ProfessionalSelect = ({
   const [searchTerm, setSearchTerm] = useState('');
   const selectRef = useRef(null);
   const searchRef = useRef(null);
+  const validation = useContext(ValidationContext);
 
   const filteredOptions = options.filter(option =>
     option.label.toLowerCase().includes(searchTerm.toLowerCase())
@@ -191,6 +229,14 @@ const ProfessionalSelect = ({
     }
   };
 
+  const validationStatus = useMemo(() => {
+    if (!validation) return null;
+    if (validation.type === 'error') return 'error';
+    if (validation.type === 'warning') return 'warning';
+    if (validation.type === 'success' && value) return 'success';
+    return null;
+  }, [validation, value]);
+
   return (
     <SelectContainer ref={selectRef} className={className} isOpen={isOpen}>
       <SelectButton
@@ -200,6 +246,7 @@ const ProfessionalSelect = ({
         hasValue={!!selectedOption}
         disabled={disabled}
         onKeyDown={handleKeyDown}
+        validationStatus={validationStatus}
       >
         <SelectText>
           {selectedOption ? selectedOption.label : placeholder}
@@ -207,7 +254,7 @@ const ProfessionalSelect = ({
         {!hideArrow && <SelectIcon isOpen={isOpen} />}
       </SelectButton>
       
-      <Dropdown isOpen={isOpen}>
+      <Dropdown isOpen={isOpen} validationStatus={validationStatus}>
         {searchable && (
           <SearchInput
             ref={searchRef}

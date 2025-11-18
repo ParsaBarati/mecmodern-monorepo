@@ -215,7 +215,7 @@ export class FormulaParserService {
   parseAndEvaluate(
     formula: string,
     context: Map<string, any>,
-    lookupTables: Map<string, any[][]>,
+    lookupTables: Map<string, any>,
   ): any {
     try {
       this.logger.debug(`Parsing formula: ${formula}`);
@@ -281,7 +281,7 @@ export class FormulaParserService {
    */
   private replaceSheetReferences(
     formula: string,
-    lookupTables: Map<string, any[][]>,
+    lookupTables: Map<string, any>,
   ): string {
     let result = formula;
 

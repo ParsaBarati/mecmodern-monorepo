@@ -112,13 +112,6 @@ export class AdminService {
 
   async getMonthlyInquiries(): Promise<Array<{ name: string; inquiries: number }>> {
     const dailyData: Array<{ name: string; inquiries: number }> = [];
-    
-    // Log current server date
-    const today = new Date();
-    console.log('🗓️  Current server date:', {
-      gregorian: today.toISOString().split('T')[0],
-      persian: today.toLocaleDateString('fa-IR'),
-    });
 
     // Get last 7 days data
     for (let i = 6; i >= 0; i--) {
@@ -140,7 +133,6 @@ export class AdminService {
 
       // Get Persian day name
       const fullDayName = targetDate.toLocaleDateString('fa-IR', { weekday: 'long' });
-      const dayNumber = targetDate.toLocaleDateString('fa-IR', { day: 'numeric', month: 'numeric' });
       
       // Shorten day names for better display
       const dayNameMap: Record<string, string> = {
@@ -155,19 +147,12 @@ export class AdminService {
       
       const label = dayNameMap[fullDayName] || fullDayName;
 
-      console.log(`📅 Day ${i} days ago:`, {
-        gregorianDate: targetDate.toISOString().split('T')[0],
-        persianDay: label,
-        count: count,
-      });
-
       dailyData.push({
         name: label,
         inquiries: count,
       });
     }
 
-    console.log('📊 Final daily data:', dailyData);
     return dailyData;
   }
 }

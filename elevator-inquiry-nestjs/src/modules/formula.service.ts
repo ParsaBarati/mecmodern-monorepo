@@ -168,6 +168,26 @@ export class FormulaService {
         label: 'طول چاله آسانسور (متر)', 
         description: 'محاسبه شده بر اساس تعداد طبقات و ارتفاع طبقه' 
       },
+      { 
+        name: 'pitDepthNoMachineRoom', 
+        label: 'طول چاله بدون موتورخانه (متر)', 
+        description: 'محاسبه شده بر اساس تعداد توقف در حالت بدون موتورخانه' 
+      },
+      { 
+        name: 'totalCustomHeights', 
+        label: 'مجموع ارتفاع طبقات سفارشی', 
+        description: 'جمع ارتفاع‌ طبقات وارد شده توسط کاربر (متر)' 
+      },
+      { 
+        name: 'hasCustomHeights', 
+        label: 'آیا ارتفاع طبقات تغییر کرده است؟', 
+        description: 'اگر کاربر ارتفاع طبقات را تغییر دهد مقدار true می‌شود' 
+      },
+      { 
+        name: 'customHeightsCount', 
+        label: 'تعداد ارتفاع‌های سفارشی', 
+        description: 'تعداد طبقات دارای ارتفاع ثبت‌شده توسط کاربر' 
+      },
     ];
 
     // Merge and deduplicate (prefer component data over static)

@@ -1,5 +1,4 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
-import { User } from './user.entity';
 
 @Entity('inquiries')
 export class Inquiry {
@@ -12,9 +11,9 @@ export class Inquiry {
   @Column()
   userId: number;
 
-  @ManyToOne(() => User, user => user.inquiries)
+  @ManyToOne('User', 'inquiries')
   @JoinColumn({ name: 'userId' })
-  user: User;
+  user: any;
 
   @Column({ type: 'json' })
   formData: any; // All form data as JSON

@@ -4,7 +4,7 @@ import styled from 'styled-components';
 import axios from 'axios';
 import StepIndicator from './StepIndicator';
 import BasicInfoStep from './steps/BasicInfoStep';
-import DoorRailStepNew from './steps/DoorRailStepNew';
+import DoorRailCombinedStep from './steps/DoorRailCombinedStep';
 import AccessoriesTableStep from './steps/AccessoriesTableStep';
 import MechanicalWorkStep from './steps/MechanicalWorkStep';
 import InstallationStep from './steps/InstallationStep';
@@ -116,7 +116,7 @@ const ValidationDetails = styled.ul`
 
 const ALL_STEPS = [
   { id: 1, title: 'انتخاب نوع درخواست', component: BasicInfoStep, required: true },
-  { id: 2, title: 'درب و ریل', component: DoorRailStepNew, requiredFor: ['door_rail'] },
+  { id: 2, title: 'درب و ریل', component: DoorRailCombinedStep, requiredFor: ['door_rail'] },
   { id: 3, title: 'مکانیک کاری', component: MechanicalWorkStep, requiredFor: ['mechanical'] },
   { id: 4, title: 'متعلقات', component: AccessoriesTableStep, requiredFor: ['installation'] },
   { id: 5, title: 'نصب و راه‌اندازی', component: InstallationStep, requiredFor: ['installation'] },
@@ -164,6 +164,10 @@ const ElevatorInquiryForm = () => {
     railType: '',
     railRange: '',
     railBrand: '',
+    railVariant: '', // نوع ریل: سوپرساورا/معمولی
+    railCountry: '', // کشور سازنده ریل
+    railUnit: 'جفت', // واحد ریل
+    railPrice: 0, // قیمت واحد ریل
     
     // Door Auto
     doorAutoSize: '',
@@ -202,12 +206,46 @@ const ElevatorInquiryForm = () => {
     stops: 0,
     floorHeight: 0, // ارتفاع میانگین طبقات (متر)
     pitDepth: 0, // طول چاله آسانسور (متر)
+    pitDepthNoMachineRoom: 0, // طول چاله بدون موتورخانه
     heights: [],
+    hasEngineRoom: '', // موتورخانه: دارد/ندارد
+    hasTwoDoors: '', // کابین 2 درب: yes/no
+    totalCabinDoors: 0, // کابین 2 درب - تعداد کل درب طبقات (فقط اگر hasTwoDoors === 'yes')
+    
+    // Floor Doors (new step)
+    floorDoorType: '', // نوع درب طبقات: automatic/hinged/combined
+    totalFloorDoors: 0, // تعداد کل درب طبقات
+    automaticDoorCount: 0, // تعداد درب طبقات اتوماتیک
+    hingedDoorCount: 0, // تعداد درب طبقات لولایی
+    automaticDoorSize: '', // سایز درب اتوماتیک
+    automaticDoorBrand: '', // برند درب اتوماتیک
+    automaticDoorLeaves: '', // تعداد لت درب اتوماتیک
+    hingedDoorSize: '', // سایز درب لولایی
+    hingedDoorDirection: '', // جهت درب لولایی
     
     // Calculated values from formulas
-    railQuantity: null, // تعداد ریل محاسبه شده
-    railTotalPrice: null, // قیمت کل ریل محاسبه شده
+    railQuantity: 0, // تعداد ریل محاسبه شده
+    railTotalPrice: 0, // قیمت کل ریل محاسبه شده
     systemNumber75Quantity: null, // تعداد سیم 75 محاسبه شده
+    autoRailQuantity: null,
+    cabinBracketQuantity: 0,
+    counterweightBracketQuantity: 0,
+    cabinBracketShimQuantity: 0,
+    counterweightBracketShimQuantity: 0,
+    cabinBracketBackplateQuantity: 0,
+    counterweightBracketBackplateQuantity: 0,
+    boltSize8Quantity: 0,
+    boltSize10Quantity: 0,
+    boltSize12Quantity: 0,
+    autoCabinBracketQuantity: null,
+    autoCounterweightBracketQuantity: null,
+    autoCabinBracketShimQuantity: null,
+    autoCounterweightBracketShimQuantity: null,
+    autoCabinBracketBackplateQuantity: null,
+    autoCounterweightBracketBackplateQuantity: null,
+    autoBoltSize8Quantity: null,
+    autoBoltSize10Quantity: null,
+    autoBoltSize12Quantity: null,
   });
 
   console.log('formData', formData);
@@ -260,79 +298,139 @@ const ElevatorInquiryForm = () => {
         console.log('📦 Full API Response:', JSON.stringify(response.data, null, 2));
         
         if (response.data.success && (response.data.data.parts?.summary || response.data.data.parts?.pricing || response.data.data.parts?.accessories)) {
-          const { railQuantity, railTotalPrice } = response.data.data.parts.summary || {};
-          const accessoriesData = response.data.data.parts?.accessories || {};
-          const { bicycleGuideLength, field_1762149634767 } = accessoriesData;
-          const { floorHeight, pitDepth } = response.data.data.building_info || {};
-          
+          const parts = response.data.data.parts || {};
+          const summaryData = parts.summary || {};
+          const pricingData = parts.pricing || {};
+          const accessoriesData = parts.accessories || {};
+          const buildingInfo = response.data.data.building_info || {};
+          const { floorHeight, pitDepth, pitDepthNoMachineRoom } = buildingInfo;
+          const { bicycleGuideLength: rawBicycleGuideLength, field_1762149634767 } = accessoriesData;
+
           console.log('🔍 Accessories data:', accessoriesData);
-          console.log('🔍 Looking for field_1762149634767:', field_1762149634767);
           console.log('🔍 All accessories keys:', Object.keys(accessoriesData));
 
-          // Check pricing section as fallback (for backward compatibility)
-          const railQuantityFromPricing = response.data.data.parts?.pricing?.railQuantity;
-          const finalRailQuantity = railQuantity !== undefined ? railQuantity : railQuantityFromPricing;
+          const finalRailQuantityRaw =
+            summaryData.railQuantity !== undefined && summaryData.railQuantity !== null
+              ? summaryData.railQuantity
+              : pricingData?.railQuantity;
+          const newRailQuantityNumeric =
+            finalRailQuantityRaw !== undefined && finalRailQuantityRaw !== null
+              ? Math.ceil(Number(finalRailQuantityRaw))
+              : null;
+          const newRailQuantity =
+            newRailQuantityNumeric !== null ? newRailQuantityNumeric.toString() : null;
 
-          console.log('📊 API Response:', {
-            railQuantity: finalRailQuantity,
-            railTotalPrice,
-            floorHeight,
-            pitDepth,
-            bicycleGuideLength,
-            systemNumber75Quantity: field_1762149634767,
-            partsSummary: response.data.data.parts?.summary,
-            partsPricing: response.data.data.parts?.pricing,
-            partsAccessories: response.data.data.parts?.accessories,
-            fullResponse: response.data.data
+          const rawRailTotalPrice =
+            summaryData.railTotalPrice !== undefined && summaryData.railTotalPrice !== null
+              ? summaryData.railTotalPrice
+              : pricingData?.railTotalPrice;
+          const newRailTotalPrice =
+            rawRailTotalPrice !== undefined && rawRailTotalPrice !== null
+              ? Math.round(Number(rawRailTotalPrice))
+              : null;
+
+          const parseNumber = (value) => {
+            if (value === null || value === undefined || value === '') {
+              return null;
+            }
+            const num = Number(value);
+            return Number.isNaN(num) ? null : num;
+          };
+
+          const accessoryValues = {
+            cabinBracketQuantity: parseNumber(accessoriesData.cabinBracketQuantity),
+            counterweightBracketQuantity: parseNumber(accessoriesData.counterweightBracketQuantity),
+            cabinBracketShimQuantity: parseNumber(accessoriesData.cabinBracketShimQuantity),
+            counterweightBracketShimQuantity: parseNumber(accessoriesData.counterweightBracketShimQuantity),
+            cabinBracketBackplateQuantity: parseNumber(accessoriesData.cabinBracketBackplateQuantity),
+            counterweightBracketBackplateQuantity: parseNumber(accessoriesData.counterweightBracketBackplateQuantity),
+            boltSize8Quantity: parseNumber(accessoriesData.boltSize8Quantity),
+            boltSize10Quantity: parseNumber(accessoriesData.boltSize10Quantity),
+            boltSize12Quantity: parseNumber(accessoriesData.boltSize12Quantity),
+          };
+
+          const bicycleGuideLengthNumber = parseNumber(rawBicycleGuideLength);
+          const newBicycleGuideLength =
+            bicycleGuideLengthNumber !== null ? bicycleGuideLengthNumber.toFixed(1) : null;
+
+          const newSystemNumber75Quantity =
+            field_1762149634767 !== undefined && field_1762149634767 !== null
+              ? Math.round(Number(field_1762149634767)).toString()
+              : null;
+
+          const updates = {};
+
+          if (newRailQuantity !== null && formData.railQuantity !== newRailQuantity) {
+            updates.railQuantity = newRailQuantity;
+          }
+          if (newRailQuantityNumeric !== null && formData.autoRailQuantity !== newRailQuantityNumeric) {
+            updates.autoRailQuantity = newRailQuantityNumeric;
+          }
+          if (newRailTotalPrice !== null && formData.railTotalPrice !== newRailTotalPrice) {
+            updates.railTotalPrice = newRailTotalPrice;
+          }
+          if (newBicycleGuideLength !== null && formData.bicycleGuideLength !== newBicycleGuideLength) {
+            updates.bicycleGuideLength = newBicycleGuideLength;
+          }
+          if (
+            newSystemNumber75Quantity !== null &&
+            formData.systemNumber75Quantity !== newSystemNumber75Quantity
+          ) {
+            updates.systemNumber75Quantity = newSystemNumber75Quantity;
+          }
+          if (floorHeight !== undefined && floorHeight !== null) {
+            const floorHeightNumber = Number(floorHeight);
+            if (!Number.isNaN(floorHeightNumber) && Number(formData.floorHeight) !== floorHeightNumber) {
+              updates.floorHeight = floorHeightNumber;
+            }
+          }
+          if (pitDepth !== undefined && pitDepth !== null) {
+            const pitDepthNumber = Number(pitDepth);
+            if (!Number.isNaN(pitDepthNumber) && Number(formData.pitDepth) !== pitDepthNumber) {
+              updates.pitDepth = pitDepthNumber;
+            }
+          }
+          if (pitDepthNoMachineRoom !== undefined && pitDepthNoMachineRoom !== null) {
+            const pitDepthNoMachineRoomNumber = Number(pitDepthNoMachineRoom);
+            if (
+              !Number.isNaN(pitDepthNoMachineRoomNumber) &&
+              Number(formData.pitDepthNoMachineRoom) !== pitDepthNoMachineRoomNumber
+            ) {
+              updates.pitDepthNoMachineRoom = pitDepthNoMachineRoomNumber;
+            }
+          }
+
+          const updateAccessoryField = (field, value) => {
+            if (value === null || Number.isNaN(value)) {
+              return;
+            }
+            if (formData[field] !== value) {
+              updates[field] = value;
+            }
+            const autoKey = `auto${field.charAt(0).toUpperCase()}${field.slice(1)}`;
+            if (formData[autoKey] !== value) {
+              updates[autoKey] = value;
+            }
+          };
+
+          Object.entries(accessoryValues).forEach(([field, value]) => {
+            updateAccessoryField(field, value);
           });
 
-          // Update formData with calculated values (only if changed)
-          // Keep the exact value from formula (rounded to integer for railQuantity)
-          // Handle case where railQuantity might be 0 (which is falsy in JS)
-          const newRailQuantity = (finalRailQuantity !== null && finalRailQuantity !== undefined) 
-            ? Math.ceil(Number(finalRailQuantity)).toString() 
-            : null;
-          const newRailTotalPrice = railTotalPrice ? Math.round(railTotalPrice) : null;
-          
-          // طول سیم بکسل محاسبه شده
-          const newBicycleGuideLength = bicycleGuideLength ? Number(bicycleGuideLength).toFixed(1) : null;
-          
-          // سیم 75 محاسبه شده (field_1762149634767)
-          const newSystemNumber75Quantity = field_1762149634767 !== undefined && field_1762149634767 !== null 
-            ? Math.round(Number(field_1762149634767)).toString() 
-            : null;
-
-          console.log('🔢 Calculated values:', {
-            newRailQuantity,
-            newRailTotalPrice,
-            newBicycleGuideLength,
-            newSystemNumber75Quantity,
-            originalRailQuantity: finalRailQuantity,
-            originalRailTotalPrice: railTotalPrice,
-            originalBicycleGuideLength: bicycleGuideLength,
-            originalSystemNumber75Quantity: field_1762149634767
-          });
-          
-          if (formData.railQuantity !== newRailQuantity || 
-              formData.railTotalPrice !== newRailTotalPrice || 
-              formData.bicycleGuideLength !== newBicycleGuideLength ||
-              formData.systemNumber75Quantity !== newSystemNumber75Quantity) {
-            setFormData(prev => ({
+          if (Object.keys(updates).length > 0) {
+            setFormData((prev) => ({
               ...prev,
-              railQuantity: newRailQuantity,
-              railTotalPrice: newRailTotalPrice,
-              bicycleGuideLength: newBicycleGuideLength,
-              systemNumber75Quantity: newSystemNumber75Quantity,
-              floorHeight: floorHeight || prev.floorHeight,
-              pitDepth: pitDepth || prev.pitDepth,
+              ...updates,
             }));
-            
-            console.log('✅ Formulas calculated:', { 
-              railQuantity: newRailQuantity, 
-              railTotalPrice: newRailTotalPrice,
-              bicycleGuideLength: newBicycleGuideLength, 
-              floorHeight, 
-              pitDepth 
+
+            console.log('✅ Formulas calculated:', {
+              railQuantity: updates.railQuantity ?? formData.railQuantity,
+              railTotalPrice: updates.railTotalPrice ?? formData.railTotalPrice,
+              floorHeight: updates.floorHeight ?? formData.floorHeight,
+              pitDepth: updates.pitDepth ?? formData.pitDepth,
+              pitDepthNoMachineRoom:
+                updates.pitDepthNoMachineRoom ?? formData.pitDepthNoMachineRoom,
+              accessories: accessoryValues,
             });
           }
         }

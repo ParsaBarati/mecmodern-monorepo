@@ -30,6 +30,7 @@ export interface CalculatePartsInput {
   heights?: Array<{ floor: number; height: number }>;
   selectedRailUnitPrice?: number; // Rail unit price from category
   railUnit?: string; // Rail unit (متر، شاخه، etc.)
+  railType?: string; // Rail type selection (e.g., T5T9, T5T16, T9T16)
 }
 
 @Injectable()
@@ -73,7 +74,7 @@ export class FormulaEvaluatorService {
       this.logger.log(`Loaded ${lookupTables.length} lookup tables`);
 
       // 2. Prepare lookup tables map
-      const lookupTablesMap = new Map<string, any[][]>();
+      const lookupTablesMap = new Map<string, any>();
       for (const table of lookupTables) {
         try {
           // table.data is already an object (simple-json type in TypeORM)
@@ -100,6 +101,33 @@ export class FormulaEvaluatorService {
       }
       
       context.set('buildingType', inputs.buildingType);
+
+      const buildingTypeHeights = lookupTablesMap.get('buildingTypeHeights') as Record<string, number> | undefined;
+      let defaultFloorHeight: number | undefined;
+
+      if (buildingTypeHeights && typeof inputs.buildingType === 'string') {
+        const trimmedType = inputs.buildingType.trim();
+        const directMatch = buildingTypeHeights[trimmedType];
+        if (typeof directMatch === 'number') {
+          defaultFloorHeight = directMatch;
+        } else {
+          const buildingTypeFallbacks: Record<string, string> = {
+            residential: 'مسکونی',
+            office: 'اداری',
+            commercial: 'تجاری',
+            hospital: 'بیمارستان',
+          };
+          const normalizedType = trimmedType.toLowerCase();
+          const fallbackKey = buildingTypeFallbacks[normalizedType];
+          if (fallbackKey && typeof buildingTypeHeights[fallbackKey] === 'number') {
+            defaultFloorHeight = buildingTypeHeights[fallbackKey];
+          }
+        }
+      }
+
+      if (defaultFloorHeight !== undefined) {
+        context.set('defaultFloorHeight', defaultFloorHeight);
+      }
       if (inputs.speed) {
         context.set('speed', inputs.speed);
       }
@@ -120,14 +148,61 @@ export class FormulaEvaluatorService {
         context.set('railUnit', inputs.railUnit);
         this.logger.log(`Rail unit: ${inputs.railUnit}`);
       }
+      if (inputs.railType) {
+        context.set('railType', inputs.railType);
+        this.logger.log(`Rail type: ${inputs.railType}`);
+      }
 
-      // Calculate average height from heights array
+      // Initialize custom height context defaults
+      context.set('hasCustomHeights', false);
+      context.set('totalCustomHeights', 0);
+      context.set('customHeightsCount', 0);
+
+      // Calculate custom heights metadata
       if (inputs.heights && inputs.heights.length > 0) {
-        const avgHeight =
-          inputs.heights.reduce((sum, h) => sum + h.height, 0) /
-          inputs.heights.length;
-        context.set('heights', inputs.heights);
-        context.set('calculatedAvgHeight', avgHeight);
+        const stopsCount = inputs.stops || inputs.floors || 0;
+        const maxIndexedFloors = Math.max(0, stopsCount - 1);
+
+        const processedHeights = inputs.heights
+          .filter(h => h && typeof h.height === 'number' && !Number.isNaN(h.height))
+          .map(h => ({
+            floor: typeof h.floor === 'number' ? h.floor : 0,
+            height: Number(h.height),
+          }))
+          .sort((a, b) => a.floor - b.floor);
+
+        const limitedHeights = processedHeights.filter(entry => {
+          if (maxIndexedFloors === 0) {
+            return true;
+          }
+          if (entry.floor > 0) {
+            return entry.floor <= maxIndexedFloors;
+          }
+          return true;
+        });
+
+        if (limitedHeights.length > 0) {
+          const totalCustomHeights = limitedHeights.reduce((sum, entry) => sum + entry.height, 0);
+          const avgHeight = totalCustomHeights / limitedHeights.length;
+
+          context.set('heights', limitedHeights);
+          context.set('calculatedAvgHeight', avgHeight);
+          context.set('totalCustomHeights', Number(totalCustomHeights.toFixed(4)));
+          context.set('customHeightsCount', limitedHeights.length);
+
+          if (defaultFloorHeight !== undefined) {
+            const expectedDefaultTotal = defaultFloorHeight * Math.max(0, stopsCount - 1);
+            const hasCustomHeights =
+              Math.abs(totalCustomHeights - expectedDefaultTotal) > 0.01;
+
+            context.set('hasCustomHeights', hasCustomHeights);
+            this.logger.log(
+              `Custom heights detected: total=${totalCustomHeights}, defaultTotal=${expectedDefaultTotal}, diff=${totalCustomHeights - expectedDefaultTotal}`,
+            );
+          } else {
+            context.set('hasCustomHeights', true);
+          }
+        }
       }
 
       // Store lookup tables in context
@@ -220,7 +295,7 @@ export class FormulaEvaluatorService {
   private evaluateFormula(
     formula: Formula,
     context: Map<string, any>,
-    lookupTables: Map<string, any[][]>,
+    lookupTables: Map<string, any>,
   ): any {
     try {
       // If variableMappings exist, we need to replace Persian names with English names in the formula

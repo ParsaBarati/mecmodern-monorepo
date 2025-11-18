@@ -149,15 +149,39 @@ const ProfessionalNumberInput = ({
 
   const handleInputChange = (e) => {
     const inputValue = e.target.value;
+    
+    // اجازه دادن به کاربر برای خالی کردن فیلد
     if (inputValue === '') {
       onChange('');
       return;
     }
     
+    // اجازه دادن به کاربر برای تایپ اعداد اعشاری (مثل "3." یا "3.6")
+    // بدون گرد کردن فوری
     const numValue = parseFloat(inputValue);
     if (!isNaN(numValue)) {
-      const clampedValue = Math.min(Math.max(numValue, min), max);
-      onChange(precision > 0 ? parseFloat(clampedValue.toFixed(precision)) : Math.round(clampedValue));
+      // فقط بررسی محدوده، بدون گرد کردن
+      if (numValue >= min && numValue <= max) {
+        onChange(inputValue);
+      } else {
+        // اگر خارج از محدوده است، محدود کن
+        const clampedValue = Math.min(Math.max(numValue, min), max);
+        onChange(precision > 0 ? parseFloat(clampedValue.toFixed(precision)) : Math.round(clampedValue));
+      }
+    }
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    
+    // وقتی کاربر از فیلد خارج می‌شود، مقدار را فرمت کن
+    if (value !== '') {
+      const numValue = parseFloat(value);
+      if (!isNaN(numValue)) {
+        const clampedValue = Math.min(Math.max(numValue, min), max);
+        const formattedValue = precision > 0 ? parseFloat(clampedValue.toFixed(precision)) : Math.round(clampedValue);
+        onChange(formattedValue);
+      }
     }
   };
 
@@ -184,7 +208,7 @@ const ProfessionalNumberInput = ({
           value={value}
           onChange={handleInputChange}
           onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           min={min}

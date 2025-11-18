@@ -44,5 +44,9 @@ export class CalculatePartsDto {
   @Type(() => HeightDto)
   @IsOptional()
   heights?: HeightDto[]; // individual floor heights
+
+  @IsString()
+  @IsOptional()
+  railType?: string; // Selected rail type (e.g., T5T9, T5T16, T9T16)
 }
 

@@ -1,5 +1,4 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
-import { Inquiry } from './inquiry.entity';
 
 @Entity('users')
 export class User {
@@ -41,6 +40,6 @@ export class User {
   @UpdateDateColumn()
   updatedAt: Date;
 
-  @OneToMany(() => Inquiry, inquiry => inquiry.user)
-  inquiries: Inquiry[];
+  @OneToMany('Inquiry', 'user')
+  inquiries: any[];
 }

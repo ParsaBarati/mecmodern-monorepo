@@ -31,42 +31,81 @@ export const validateStep = (stepId, formData) => {
 
     case 2: // Door & Rail Step
       if (formData.invoiceTypes && formData.invoiceTypes.includes('door_rail')) {
-        // Check doorType (single string, not array)
-        if (!formData.doorType) {
-          errors.push('نوع درب الزامی است');
-        }
-        
         // Rail validation
-        if (!formData.railModel) {
+        if (!formData.railType) {
           errors.push('مدل ریل الزامی است');
         }
-        if (!formData.railType) {
+        if (!formData.railVariant) {
           errors.push('نوع ریل الزامی است');
         }
         if (!formData.railCountry) {
           errors.push('کشور سازنده ریل الزامی است');
         }
         
-        // Check door-specific fields based on door type
-        if (formData.doorType === 'auto') {
-          if (!formData.doorAutoSize) {
-            errors.push('ابعاد درب اتومات الزامی است');
+        // Floor door validation
+        const totalFloorDoors = formData.totalFloorDoors || formData.stops;
+        if (!totalFloorDoors || totalFloorDoors <= 0) {
+          errors.push('تعداد درب طبقات الزامی است');
+        }
+        if (!formData.floorDoorType) {
+          errors.push('نوع درب طبقات الزامی است');
+        }
+        
+        // Check floor door based on type
+        if (formData.floorDoorType === 'automatic' || formData.floorDoorType === 'combined') {
+          // Automatic door validation
+          if (!formData.automaticDoorSize) {
+            errors.push('سایز درب اتوماتیک الزامی است');
           }
-          if (!formData.doorAutoModel) {
-            errors.push('مدل درب اتومات الزامی است');
+          if (!formData.automaticDoorHeight) {
+            errors.push('ارتفاع درب اتوماتیک الزامی است');
           }
-          if (!formData.doorAutoBrand) {
-            errors.push('شرکت سازنده درب اتومات الزامی است');
+          if (!formData.automaticDoorBrand) {
+            errors.push('برند درب اتوماتیک الزامی است');
           }
-        } else if (formData.doorType === 'semi') {
-          if (!formData.doorSemiSize) {
-            errors.push('ابعاد درب نیمه اتومات الزامی است');
+          if (!formData.automaticDoorLeaves) {
+            errors.push('تعداد لت درب اتوماتیک الزامی است');
           }
-          if (!formData.doorSemiModel) {
-            errors.push('مدل درب نیمه اتومات الزامی است');
+          if (!formData.automaticDoorDirection) {
+            errors.push('جهت درب اتوماتیک الزامی است');
           }
-          if (!formData.doorSemiBrand) {
-            errors.push('شرکت سازنده درب نیمه اتومات الزامی است');
+          // Check if door is selected
+          if (!formData.selectedFloorDoorId) {
+            errors.push('لطفاً یک درب اتوماتیک انتخاب کنید');
+          }
+          
+          // If combined, check automatic door count
+          if (formData.floorDoorType === 'combined') {
+            if (!formData.automaticDoorCount || formData.automaticDoorCount <= 0) {
+              errors.push('تعداد درب طبقات اتوماتیک الزامی است');
+            }
+          }
+        }
+        
+        if (formData.floorDoorType === 'hinged' || formData.floorDoorType === 'combined') {
+          // Hinged door validation
+          if (!formData.hingedDoorSize) {
+            errors.push('سایز درب لولایی الزامی است');
+          }
+          if (!formData.hingedDoorHeight) {
+            errors.push('ارتفاع درب لولایی الزامی است');
+          }
+          if (!formData.hingedDoorBrand) {
+            errors.push('برند درب لولایی الزامی است');
+          }
+          if (!formData.hingedDoorDirection) {
+            errors.push('جهت درب لولایی الزامی است');
+          }
+          // Check if door is selected
+          if (!formData.selectedHingedDoorId) {
+            errors.push('لطفاً یک درب لولایی انتخاب کنید');
+          }
+          
+          // If combined, check hinged door count
+          if (formData.floorDoorType === 'combined') {
+            if (!formData.hingedDoorCount || formData.hingedDoorCount <= 0) {
+              errors.push('تعداد درب طبقات لولایی الزامی است');
+            }
           }
         }
       }

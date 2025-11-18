@@ -36,28 +36,21 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin, callback) => {
-      console.log('🌐 [CORS] Request from origin:', origin || 'NO ORIGIN');
-      
       // Allow requests with no origin (mobile apps, Postman, etc)
       if (!origin) {
-        console.log('✅ [CORS] Allowing request with no origin');
         return callback(null, true);
       }
       
       // Check if origin is allowed
       if (allowedOrigins.includes(origin)) {
-        console.log('✅ [CORS] Origin allowed (in whitelist):', origin);
         return callback(null, true);
       }
       
       // Check if origin matches server IP pattern (for flexibility)
       if (origin.includes('79.132.193.248')) {
-        console.log('✅ [CORS] Origin allowed (matches server IP):', origin);
         return callback(null, true);
       }
       
-      console.log('❌ [CORS] Origin BLOCKED:', origin);
-      console.log('📋 [CORS] Allowed origins:', allowedOrigins);
       callback(new Error('Not allowed by CORS'));
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],

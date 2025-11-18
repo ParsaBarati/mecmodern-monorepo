@@ -86,6 +86,16 @@ const DoorTypeDescription = styled.p`
   margin: 0;
 `;
 
+const InfoBox = styled.div`
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: #e8f4fd;
+  border-radius: 8px;
+  border: 1px solid #667eea;
+  font-size: 0.9rem;
+  color: #495057;
+`;
+
 const DoorRailStep = ({ formData, updateFormData }) => {
   const handleInputChange = (field, value) => {
     updateFormData({ [field]: value });
@@ -177,7 +187,58 @@ const DoorRailStep = ({ formData, updateFormData }) => {
       </Section>
 
       <Section>
-        <SectionTitle>مشخصات ریل</SectionTitle>
+        <SectionTitle>درب و ریل - مشخصات ریل و متعلقات</SectionTitle>
+        
+
+        <FormGrid>
+          <FormGroup>
+            <Label>ظرفیت آسانسور:</Label>
+            <Select value={formData.capacity || ''} disabled style={{ backgroundColor: '#f8f9fa', cursor: 'not-allowed' }}>
+              <option value="">{formData.capacity ? `${formData.capacity} نفر` : 'انتخاب نشده'}</option>
+            </Select>
+          </FormGroup>
+
+          <FormGroup>
+            <Label>تعداد طبقات:</Label>
+            <Select value={formData.floors || ''} disabled style={{ backgroundColor: '#f8f9fa', cursor: 'not-allowed' }}>
+              <option value="">{formData.floors ? `${formData.floors} طبقه` : 'انتخاب نشده'}</option>
+            </Select>
+          </FormGroup>
+
+          <FormGroup>
+            <Label>تعداد درب کابین:</Label>
+            <Select value={formData.totalCabinDoors || ''} disabled style={{ backgroundColor: '#f8f9fa', cursor: 'not-allowed' }}>
+              <option value="">{formData.totalCabinDoors || 'انتخاب نشده'}</option>
+            </Select>
+          </FormGroup>
+
+          <FormGroup>
+            <Label>تعداد درب طبقات:</Label>
+            <Select value={formData.totalFloorDoors || formData.stops || ''} disabled style={{ backgroundColor: '#f8f9fa', cursor: 'not-allowed' }}>
+              <option value="">{formData.totalFloorDoors || formData.stops || 'انتخاب نشده'}</option>
+            </Select>
+          </FormGroup>
+        </FormGrid>
+
+        <InfoBox>
+          بر اساس ظرفیت آسانسور، یکی از این سایزها پیشنهاد انتخاب شوند، اما باقی سایزها هم قابل انتخاب و مشاهده باشند. برای ۶ و ۸ نفره، T5T9؛ برای ۱۰ و ۱۳ نفره T5T16 و برای ۱۶ نفر و بیشتر T9T16 انتخاب شود
+        </InfoBox>
+      </Section>
+
+      <Section>
+        <SectionTitle>مشخصات ریل و متعلقات</SectionTitle>
+
+        {/* تعداد ریل مورد نیاز (حذف) */}
+        <div style={{ 
+          padding: '1rem', 
+          background: '#fff3cd', 
+          borderRadius: '8px',
+          marginBottom: '1.5rem',
+          border: '1px solid #ffc107'
+        }}>
+          <strong>نکته:</strong> تعداد ریل مورد نیاز (حذف) - عدد از فرمول (قابل ویرایش)
+        </div>
+
         <FormGrid>
           <FormGroup>
             <Label>نوع ریل *</Label>
@@ -187,28 +248,14 @@ const DoorRailStep = ({ formData, updateFormData }) => {
               required
             >
               <option value="">انتخاب کنید</option>
-              {railTypes.map(type => (
-                <option key={type} value={type}>{type}</option>
-              ))}
+              <option value="T5T9">T5T9</option>
+              <option value="T5T16">T5T16</option>
+              <option value="T9T16">T9T16</option>
             </Select>
           </FormGroup>
 
           <FormGroup>
-            <Label>رنج ریل *</Label>
-            <Select
-              value={formData.railRange}
-              onChange={(e) => handleInputChange('railRange', e.target.value)}
-              required
-            >
-              <option value="">انتخاب کنید</option>
-              {railRanges.map(range => (
-                <option key={range} value={range}>{range}</option>
-              ))}
-            </Select>
-          </FormGroup>
-
-          <FormGroup>
-            <Label>برند ریل *</Label>
+            <Label>برند *</Label>
             <Select
               value={formData.railBrand}
               onChange={(e) => handleInputChange('railBrand', e.target.value)}
@@ -220,7 +267,90 @@ const DoorRailStep = ({ formData, updateFormData }) => {
               ))}
             </Select>
           </FormGroup>
+
+          <FormGroup>
+            <Label>و غیره...</Label>
+            <Select
+              value={formData.railOther || ''}
+              onChange={(e) => handleInputChange('railOther', e.target.value)}
+            >
+              <option value="">انتخاب کنید</option>
+            </Select>
+          </FormGroup>
         </FormGrid>
+
+        <InfoBox>
+          فیلترها در صورت تمایل کاربر به نمایش در بیاید؛ فیلترها قابل ویرایش توسط ادمین باشد و یا از اکسل مشخصات ریل برداشته شود
+        </InfoBox>
+
+        {/* ریل */}
+        <div style={{ marginTop: '2rem' }}>
+          <h4 style={{ color: '#495057', marginBottom: '1rem' }}>ریل: کد کالا | شرح کالا | واحد | تعداد | قیمت | قیمت کل</h4>
+          
+          <InfoBox>
+            کالاها باید با تمام این مشخصات در یک منوی کرکره‌ای دیده شوند، قیمت کل هم بر اساس تعداد ریل مورد نیاز (که بالاتر یا فرمول محاسبه شده بود و یا کاربر دستی تعداد را تغییر داده بود) محاسبه شود و هر ریلی که کاربر انتخاب کرد، ثبت شود.
+          </InfoBox>
+        </div>
+      </Section>
+
+      {/* متعلقات */}
+      <Section>
+        <SectionTitle>متعلقات</SectionTitle>
+
+        <InfoBox style={{ marginTop: 0, marginBottom: '1.5rem' }}>
+          بر اساس ریل انتخابی کاربر (اینکه چه سایز ریلی انتخاب کرده است) متعلقات مربوط به همان سایز باید پرایش در دسترس و محاسبه شود. این متعلقات دارای تنوع نیستند و صرفاً مثلا فقط یک نوع براکت T5 داریم، اما قیمت کل داشته باشد (فقط بطل ریل نیازی به لیست کشویی که از بین ۱۰ تا براکت یکی را انتخاب کنیم نیاز ندارد).
+        </InfoBox>
+
+        <div style={{ marginTop: '1.5rem' }}>
+          <h4 style={{ color: '#495057', marginBottom: '0.5rem' }}>در صورت انتخاب ریل T5T9</h4>
+          <div style={{ padding: '1rem', background: '#f8f9fa', borderRadius: '8px' }}>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۸ (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۱۰ (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۱۲ (عدد از فرمول (قابل ویرایش))</p>
+          </div>
+        </div>
+
+        <div style={{ marginTop: '1.5rem' }}>
+          <h4 style={{ color: '#495057', marginBottom: '0.5rem' }}>در صورت انتخاب ریل T5T16</h4>
+          <div style={{ padding: '1rem', background: '#f8f9fa', borderRadius: '8px' }}>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T5 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۸ (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۱۰ (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۱۲ (عدد از فرمول (قابل ویرایش))</p>
+          </div>
+        </div>
+
+        <div style={{ marginTop: '1.5rem' }}>
+          <h4 style={{ color: '#495057', marginBottom: '0.5rem' }}>در صورت انتخاب ریل T9T16</h4>
+          <div style={{ padding: '1rem', background: '#f8f9fa', borderRadius: '8px' }}>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ براکت T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ لقمه T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T9 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پشت‌بند T16 (عدد از فرمول (قابل ویرایش))</p>
+            <p style={{ margin: '0.5rem 0' }}>◯ پیچ نمره ۱۲ (عدد از فرمول (قابل ویرایش))</p>
+          </div>
+        </div>
+
+        <InfoBox style={{ marginTop: '1.5rem' }}>
+          تعداد هر یک از متعلقات را از فرمول می‌آید اما باید قابل ویرایش و حذف توسط کاربر هم باشد. (غیر از پشت‌بندها که فقط با تعداد ریل باید قابل تغییر باشند و کاربر امکان ویرایش نداشته باشد)
+        </InfoBox>
+
+        <InfoBox style={{ marginTop: '1rem' }}>
+          قابل تغییر باشند و کاربر امکان ویرایش نداشته باشد
+        </InfoBox>
       </Section>
 
       {formData.doorType === 'auto' && (
