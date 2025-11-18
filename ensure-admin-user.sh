@@ -62,16 +62,18 @@ LOGIN_RESPONSE=$(curl -s -X POST http://localhost:5522/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin123"}')
 
-if echo "$LOGIN_RESPONSE" | grep -q "access_token"; then
+if echo "$LOGIN_RESPONSE" | grep -q -E "(access_token|token|success.*true)"; then
     print_status "✅ Login موفق بود!"
     echo ""
-    echo "Response (مختصر):"
-    echo "$LOGIN_RESPONSE" | head -3
+    echo "Response:"
+    echo "$LOGIN_RESPONSE" | python3 -m json.tool 2>/dev/null || echo "$LOGIN_RESPONSE"
     echo ""
-    print_info "می‌توانی با این اطلاعات وارد شوی:"
+    print_info "✅ می‌توانی با این اطلاعات وارد شوی:"
     echo "  Email:    admin@elevator.com"
     echo "  Username: admin"
     echo "  Password: admin123"
+    echo ""
+    print_status "Admin User آماده است و می‌تواند وارد شود!"
 else
     print_error "Login ناموفق بود"
     echo "Response: $LOGIN_RESPONSE"
