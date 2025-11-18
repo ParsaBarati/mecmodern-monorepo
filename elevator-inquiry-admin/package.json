@@ -24,9 +24,10 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "cross-env PORT=4468 craco start",
-    "build": "craco build",
-    "test": "craco test",
+    "start": "cross-env PORT=4468 react-scripts start",
+    "build": "react-scripts build",
+    "build:craco": "craco build",
+    "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
