@@ -35,34 +35,48 @@ else
     fi
 fi
 
-# Step 2: Set password using socket (no password needed)
+# Step 2: Temporarily set authentication to trust, then set password
 echo ""
-echo "Step 2: Setting password (using local socket)..."
-sudo -u postgres psql << EOF
-ALTER USER postgres WITH PASSWORD '${DB_PASSWORD}';
-\q
+echo "Step 2: Setting password..."
+
+# Backup pg_hba.conf
+sudo cp "$PG_DATA/pg_hba.conf" "$PG_DATA/pg_hba.conf.backup3"
+
+# Temporarily set to trust for local connections
+print_info "Temporarily setting authentication to 'trust' for password setup..."
+sudo bash -c "cat > $PG_DATA/pg_hba.conf" << 'EOF'
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+local   all             all                                     trust
+host    all             all             127.0.0.1/32            trust
+host    all             all             ::1/128                 trust
+local   replication     all                                     peer
+host    replication     all             127.0.0.1/32            md5
+host    replication     all             ::1/128                 md5
 EOF
+
+# Reload to apply trust authentication
+sudo systemctl reload postgresql-15
+sleep 2
+
+# Now set password (no password needed with trust)
+print_info "Setting password for postgres user..."
+sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '${DB_PASSWORD}';"
 
 if [ $? -eq 0 ]; then
     print_status "Password set successfully"
 else
     print_error "Failed to set password"
+    # Restore backup
+    sudo cp "$PG_DATA/pg_hba.conf.backup3" "$PG_DATA/pg_hba.conf"
+    sudo systemctl reload postgresql-15
     exit 1
 fi
 
-# Step 3: Verify pg_hba.conf
+# Step 3: Configure pg_hba.conf with md5 (now that password is set)
 echo ""
-echo "Step 3: Verifying pg_hba.conf..."
-if [ -f "$PG_DATA/pg_hba.conf" ]; then
-    print_status "pg_hba.conf exists"
-    
-    # Check if md5 is configured
-    if grep -q "md5" "$PG_DATA/pg_hba.conf"; then
-        print_status "md5 authentication is configured"
-    else
-        print_info "Configuring md5 authentication..."
-        sudo cp "$PG_DATA/pg_hba.conf" "$PG_DATA/pg_hba.conf.backup2"
-        sudo bash -c "cat > $PG_DATA/pg_hba.conf" << 'EOF'
+echo "Step 3: Configuring md5 authentication..."
+print_info "Setting pg_hba.conf to use md5 authentication..."
+sudo bash -c "cat > $PG_DATA/pg_hba.conf" << 'EOF'
 # TYPE  DATABASE        USER            ADDRESS                 METHOD
 local   all             all                                     md5
 host    all             all             127.0.0.1/32            md5
@@ -71,12 +85,7 @@ local   replication     all                                     peer
 host    replication     all             127.0.0.1/32            md5
 host    replication     all             ::1/128                 md5
 EOF
-        print_status "pg_hba.conf updated"
-    fi
-else
-    print_error "pg_hba.conf not found"
-    exit 1
-fi
+print_status "md5 authentication configured"
 
 # Step 4: Reload PostgreSQL configuration
 echo ""
