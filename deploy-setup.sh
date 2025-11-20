@@ -50,7 +50,7 @@ if [ -f "production.env" ]; then
     cp production.env .env
     echo -e "${GREEN}✓ Backend environment configured${NC}"
 fi
-npm install --production=false
+npm install --production=false --legacy-peer-deps
 npm run build
 echo -e "${GREEN}✓ Backend built successfully${NC}"
 
@@ -88,7 +88,7 @@ if [ -f "production.env" ]; then
     cp production.env .env
     echo -e "${GREEN}✓ Frontend environment configured${NC}"
 fi
-npm install
+npm install --legacy-peer-deps
 npm run build
 echo -e "${GREEN}✓ Frontend built successfully${NC}"
 cd ..
@@ -100,7 +100,7 @@ if [ -f "production.env" ]; then
     cp production.env .env
     echo -e "${GREEN}✓ Admin environment configured${NC}"
 fi
-npm install
+npm install --legacy-peer-deps
 npm run build
 echo -e "${GREEN}✓ Admin panel built successfully${NC}"
 cd ..

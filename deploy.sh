@@ -79,7 +79,7 @@ fi
 
 if [ ! -d "node_modules" ]; then
     print_info "Installing frontend dependencies..."
-    npm install
+    npm install --legacy-peer-deps
 else
     print_status "Frontend dependencies already installed"
 fi
@@ -112,7 +112,7 @@ fi
 
 if [ ! -d "node_modules" ]; then
     print_info "Installing admin dependencies..."
-    npm install
+    npm install --legacy-peer-deps
 else
     print_status "Admin dependencies already installed"
 fi
