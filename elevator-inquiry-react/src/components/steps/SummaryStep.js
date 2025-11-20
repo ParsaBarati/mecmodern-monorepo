@@ -410,6 +410,25 @@ const SummaryStep = ({ formData, onSubmit }) => {
           afterDiscount: totalPrice
         });
       }
+
+      // اضافه کردن روکش استیل درب طبقه (اگر انتخاب شده باشد)
+      if (formData.selectedAutomaticDoorSteelCoverId && formData.automaticDoorSteelCoverPrice) {
+        const quantity = formData.floorDoorType === 'combined' 
+          ? (formData.automaticDoorCount || 0)
+          : (formData.totalFloorDoors || formData.stops || 0);
+        const totalPrice = parseFloat(formData.automaticDoorSteelCoverPrice || 0) * quantity;
+        items.push({
+          row: rowNumber++,
+          code: formData.automaticDoorSteelCoverProductCode || 'SC001',
+          description: formData.automaticDoorSteelCoverDescription || `روکش استیل درب طبقه`,
+          unit: formData.automaticDoorSteelCoverUnit || 'عدد',
+          quantity: quantity,
+          unitPrice: parseFloat(formData.automaticDoorSteelCoverPrice || 0),
+          totalPrice: totalPrice,
+          discount: 0,
+          afterDiscount: totalPrice
+        });
+      }
     }
 
     // اضافه کردن درب لولایی

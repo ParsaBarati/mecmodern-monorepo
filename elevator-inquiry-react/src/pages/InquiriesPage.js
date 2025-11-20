@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import { ProfessionalCard, ProfessionalButton, Icon } from '../components/ui';
 import RegisterStep from '../components/steps/RegisterStep';
 
@@ -151,6 +154,39 @@ const EmptyText = styled.p`
   margin-bottom: 2rem;
 `;
 
+const DownloadButtons = styled.div`
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+`;
+
+const DownloadButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid ${props => props.bgColor || '#667eea'};
+  background: ${props => props.bgColor || '#667eea'};
+  color: white;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: ${props => props.hoverBg || '#5568d3'};
+    border-color: ${props => props.hoverBg || '#5568d3'};
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+`;
+
 // Helper functions for status colors
 const getStatusColor = (status) => {
   switch (status) {
@@ -284,6 +320,155 @@ const InquiriesPage = () => {
       hour: '2-digit',
       minute: '2-digit',
     }).format(date);
+  };
+
+  // تابع برای تبدیل فرمت تاریخ به فارسی برای Excel/PDF
+  const formatDateForExport = (dateString) => {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('fa-IR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  };
+
+  // تابع برای دریافت نوع درخواست به فارسی
+  const getInvoiceTypesText = (inquiry) => {
+    if (Array.isArray(inquiry.invoiceTypes)) {
+      return inquiry.invoiceTypes.map(type => {
+        if (type === 'door_rail') return 'درب و ریل';
+        if (type === 'mechanical') return 'مکانیک کاری';
+        if (type === 'installation') return 'نصب و راه‌اندازی';
+        return type;
+      }).join(' + ');
+    } else if (typeof inquiry.invoiceTypes === 'string') {
+      return inquiry.invoiceTypes.split(',').map(type => {
+        if (type === 'door_rail') return 'درب و ریل';
+        if (type === 'mechanical') return 'مکانیک کاری';
+        if (type === 'installation') return 'نصب و راه‌اندازی';
+        return type;
+      }).join(' + ');
+    } else if (inquiry.formData?.invoiceTypes) {
+      return Array.isArray(inquiry.formData.invoiceTypes)
+        ? inquiry.formData.invoiceTypes.map(type => {
+            if (type === 'door_rail') return 'درب و ریل';
+            if (type === 'mechanical') return 'مکانیک کاری';
+            if (type === 'installation') return 'نصب و راه‌اندازی';
+            return type;
+          }).join(' + ')
+        : '-';
+    }
+    return '-';
+  };
+
+  // تابع دانلود Excel برای یک استعلام
+  const handleDownloadExcel = (inquiry) => {
+    try {
+      // ایجاد workbook جدید
+      const workbook = XLSX.utils.book_new();
+
+      // داده‌های استعلام
+      const inquiryData = [
+        ['شماره استعلام', inquiry.inquiryNumber || inquiry.id],
+        ['وضعیت', getStatusText(inquiry.status)],
+        ['تاریخ ثبت', formatDateForExport(inquiry.createdAt)],
+        ['نوع درخواست', getInvoiceTypesText(inquiry)],
+        ['مبلغ کل (تقریبی)', inquiry.totalPrice ? `${new Intl.NumberFormat('fa-IR').format(inquiry.totalPrice)} ریال` : '-'],
+        ['یادداشت ادمین', inquiry.adminNote || '-'],
+      ];
+
+      // اضافه کردن اطلاعات کاربر اگر موجود باشد
+      if (inquiry.user) {
+        inquiryData.push(['نام کاربر', inquiry.user.fullName || '-']);
+        inquiryData.push(['شماره تماس', inquiry.user.mobile || '-']);
+      }
+
+      // ایجاد worksheet
+      const worksheet = XLSX.utils.aoa_to_sheet(inquiryData);
+
+      // تنظیم عرض ستون‌ها
+      worksheet['!cols'] = [
+        { wch: 20 }, // ستون اول
+        { wch: 30 }, // ستون دوم
+      ];
+
+      // اضافه کردن worksheet به workbook
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'استعلام');
+
+      // دانلود فایل
+      const fileName = `استعلام-${inquiry.inquiryNumber || inquiry.id}-${new Date().toISOString().split('T')[0]}.xlsx`;
+      XLSX.writeFile(workbook, fileName);
+    } catch (error) {
+      console.error('خطا در دانلود Excel:', error);
+      alert('خطا در دانلود فایل Excel');
+    }
+  };
+
+  // تابع دانلود PDF برای یک استعلام
+  const handleDownloadPDF = (inquiry) => {
+    try {
+      // ایجاد PDF جدید
+      const doc = new jsPDF('p', 'mm', 'a4');
+
+      // تنظیم فونت برای فارسی (اگر فونت فارسی نصب نشده باشد، از فونت پیش‌فرض استفاده می‌شود)
+      doc.setFontSize(16);
+      doc.setTextColor(102, 126, 234);
+      doc.text('استعلام آسانسور', 105, 20, { align: 'center' });
+
+      // اطلاعات استعلام
+      let yPos = 35;
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+
+      const addRow = (label, value) => {
+        doc.setFontSize(10);
+        doc.setTextColor(108, 117, 125);
+        doc.text(label + ':', 20, yPos);
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(11);
+        const textValue = String(value || '-');
+        // تقسیم متن طولانی به چند خط
+        const splitText = doc.splitTextToSize(textValue, 150);
+        doc.text(splitText, 60, yPos);
+        yPos += splitText.length * 7 + 3;
+      };
+
+      addRow('شماره استعلام', inquiry.inquiryNumber || inquiry.id);
+      addRow('وضعیت', getStatusText(inquiry.status));
+      addRow('تاریخ ثبت', formatDateForExport(inquiry.createdAt));
+      addRow('نوع درخواست', getInvoiceTypesText(inquiry));
+      
+      if (inquiry.totalPrice) {
+        addRow('مبلغ کل (تقریبی)', `${new Intl.NumberFormat('fa-IR').format(inquiry.totalPrice)} ریال`);
+      }
+
+      if (inquiry.user) {
+        addRow('نام کاربر', inquiry.user.fullName || '-');
+        addRow('شماره تماس', inquiry.user.mobile || '-');
+      }
+
+      if (inquiry.adminNote) {
+        addRow('یادداشت ادمین', inquiry.adminNote);
+      }
+
+      // خط جداکننده
+      doc.setDrawColor(200, 200, 200);
+      doc.line(20, yPos + 5, 190, yPos + 5);
+
+      // فوتتر
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text(`تاریخ تولید: ${new Date().toLocaleDateString('fa-IR')}`, 105, 280, { align: 'center' });
+
+      // دانلود فایل
+      const fileName = `استعلام-${inquiry.inquiryNumber || inquiry.id}-${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (error) {
+      console.error('خطا در دانلود PDF:', error);
+      alert('خطا در دانلود فایل PDF');
+    }
   };
 
   // If not logged in, show RegisterStep
@@ -442,6 +627,23 @@ const InquiriesPage = () => {
                         </p>
                       </div>
                     )}
+
+                    <DownloadButtons>
+                      <DownloadButton
+                        bgColor="#10b981"
+                        hoverBg="#0d9468"
+                        onClick={() => handleDownloadExcel(inquiry)}
+                      >
+                        📊 دانلود Excel
+                      </DownloadButton>
+                      <DownloadButton
+                        bgColor="#ef4444"
+                        hoverBg="#dc2626"
+                        onClick={() => handleDownloadPDF(inquiry)}
+                      >
+                        📄 دانلود PDF
+                      </DownloadButton>
+                    </DownloadButtons>
                   </InquiryCard>
                 ))}
               </InquiriesGrid>
