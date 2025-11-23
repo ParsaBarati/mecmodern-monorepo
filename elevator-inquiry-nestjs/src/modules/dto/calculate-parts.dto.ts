@@ -47,6 +47,10 @@ export class CalculatePartsDto {
 
   @IsString()
   @IsOptional()
+  hasEngineRoom?: string; // 'yes' | 'no' - whether building has engine room
+
+  @IsString()
+  @IsOptional()
   railType?: string; // Selected rail type (e.g., T5T9, T5T16, T9T16)
 }
 

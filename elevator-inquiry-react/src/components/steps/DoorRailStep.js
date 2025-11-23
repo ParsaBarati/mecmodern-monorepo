@@ -219,10 +219,6 @@ const DoorRailStep = ({ formData, updateFormData }) => {
             </Select>
           </FormGroup>
         </FormGrid>
-
-        <InfoBox>
-          بر اساس ظرفیت آسانسور، یکی از این سایزها پیشنهاد انتخاب شوند، اما باقی سایزها هم قابل انتخاب و مشاهده باشند. برای ۶ و ۸ نفره، T5T9؛ برای ۱۰ و ۱۳ نفره T5T16 و برای ۱۶ نفر و بیشتر T9T16 انتخاب شود
-        </InfoBox>
       </Section>
 
       <Section>

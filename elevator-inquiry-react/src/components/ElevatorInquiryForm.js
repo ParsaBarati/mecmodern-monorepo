@@ -201,16 +201,16 @@ const ElevatorInquiryForm = () => {
     installationStartDate: '',
     
     // Building Info (for calculations)
-    buildingType: '',
+    buildingType: 'مسکونی', // مقدار پیش‌فرض: مسکونی (حذف شده از UI)
     floors: 0,
     stops: 0,
-    floorHeight: 0, // ارتفاع میانگین طبقات (متر)
+    floorHeight: 3.6, // ارتفاع میانگین طبقات (متر) - مقدار پیش‌فرض: 3.6
     pitDepth: 0, // طول چاله آسانسور (متر)
     pitDepthNoMachineRoom: 0, // طول چاله بدون موتورخانه
     heights: [],
     hasEngineRoom: '', // موتورخانه: دارد/ندارد
-    hasTwoDoors: '', // کابین 2 درب: yes/no
-    totalCabinDoors: 0, // کابین 2 درب - تعداد کل درب طبقات (فقط اگر hasTwoDoors === 'yes')
+    hasTwoDoors: false, // کابین 2 درب: boolean (چک باکس)
+    totalCabinDoors: 0, // کابین 2 درب - تعداد توقف (فقط اگر hasTwoDoors === true)
     
     // Floor Doors (new step)
     floorDoorType: '', // نوع درب طبقات: automatic/hinged/combined
@@ -252,6 +252,135 @@ const ElevatorInquiryForm = () => {
   
   const { catalog, loading, error } = useElevatorData();
 
+  // Calculate pitDepth separately (only needs building info, not rail data)
+  useEffect(() => {
+    const calculatePitDepth = async () => {
+      // Only calculate if we have the required building info
+      if (!formData.buildingType || !formData.floors || !formData.capacity) {
+        console.log('⚠️ Missing required data for pitDepth calculation:', {
+          buildingType: formData.buildingType,
+          floors: formData.floors,
+          capacity: formData.capacity
+        });
+        return;
+      }
+
+      try {
+        // Map Persian building types to English for API
+        const buildingTypeMap = {
+          'مسکونی': 'residential',
+          'اداری': 'office',
+          'تجاری': 'commercial',
+          'بیمارستان': 'office'
+        };
+
+        const buildingTypeEn = buildingTypeMap[formData.buildingType] || formData.buildingType;
+
+        // Prepare heights array from floorHeight_1, floorHeight_2, etc.
+        const heights = [];
+        const floors = parseInt(formData.floors) || 0;
+        for (let i = 1; i <= floors; i++) {
+          const height = parseFloat(formData[`floorHeight_${i}`]);
+          if (height && !isNaN(height) && height > 0) {
+            heights.push({ floor: i, height: height });
+          }
+        }
+
+        const requestData = {
+          capacity: parseInt(formData.capacity) || 630,
+          floors: parseInt(formData.floors) || 0,
+          stops: parseInt(formData.stops) || parseInt(formData.floors) || 0,
+          buildingType: buildingTypeEn,
+          speed: 1.0, // Default value for pitDepth calculation
+          selectedRailUnitPrice: 0, // Not needed for pitDepth
+          railUnit: 'متر',
+        };
+
+        // Add optional fields only if they have values
+        if (formData.hasEngineRoom) {
+          requestData.hasEngineRoom = formData.hasEngineRoom;
+        }
+        if (heights.length > 0) {
+          requestData.heights = heights;
+        }
+
+        console.log('📤 PitDepth API Request:', JSON.stringify(requestData, null, 2));
+
+        const response = await axios.post(
+          `${API_BASE_URL}/api/public/formulas/calculate-parts`,
+          requestData
+        );
+
+        console.log('📦 PitDepth API Response:', JSON.stringify(response.data, null, 2));
+        
+        // Check if building_info exists (even if success is false due to other formula errors)
+        if (response.data.data && response.data.data.building_info) {
+          const buildingInfo = response.data.data.building_info;
+          const { pitDepth, pitDepthNoMachineRoom } = buildingInfo;
+
+          console.log('🔍 Building info from API:', {
+            pitDepth,
+            pitDepthNoMachineRoom,
+            hasEngineRoom: formData.hasEngineRoom,
+            floors: formData.floors
+          });
+
+          // Select the correct pitDepth based on hasEngineRoom
+          // Backend already selects the correct formula, so we use pitDepth from building_info
+          let finalPitDepth = null;
+          
+          // Backend sets pitDepth based on hasEngineRoom, so we can use it directly
+          if (pitDepth !== undefined && pitDepth !== null) {
+            finalPitDepth = pitDepth;
+          } else if (pitDepthNoMachineRoom !== undefined && pitDepthNoMachineRoom !== null) {
+            // Fallback to pitDepthNoMachineRoom if pitDepth is not available
+            finalPitDepth = pitDepthNoMachineRoom;
+          }
+
+          if (finalPitDepth !== null) {
+            const pitDepthNumber = Number(finalPitDepth);
+            if (!Number.isNaN(pitDepthNumber)) {
+              // گرد کردن به یک رقم اعشار
+              const roundedPitDepth = Math.round(pitDepthNumber * 10) / 10;
+              const currentPitDepth = Number(formData.pitDepth) || 0;
+              if (Math.abs(currentPitDepth - roundedPitDepth) > 0.01) {
+                setFormData((prev) => ({
+                  ...prev,
+                  pitDepth: roundedPitDepth,
+                }));
+                console.log('✅ PitDepth calculated and updated:', roundedPitDepth, '(original:', pitDepthNumber, ')');
+              } else {
+                console.log('⏭️ PitDepth unchanged:', roundedPitDepth);
+              }
+            }
+          } else {
+            console.warn('⚠️ No pitDepth value returned from API');
+          }
+        } else {
+          console.warn('⚠️ API response missing building_info:', response.data);
+        }
+      } catch (error) {
+        console.error('❌ Error calculating pitDepth:', error);
+      }
+    };
+
+    calculatePitDepth();
+  }, [
+    formData.buildingType,
+    formData.floors,
+    formData.stops,
+    formData.capacity,
+    formData.hasEngineRoom,
+    formData.floorHeight,
+    formData.floorHeight_1, formData.floorHeight_2, formData.floorHeight_3,
+    formData.floorHeight_4, formData.floorHeight_5, formData.floorHeight_6,
+    formData.floorHeight_7, formData.floorHeight_8, formData.floorHeight_9,
+    formData.floorHeight_10, formData.floorHeight_11, formData.floorHeight_12,
+    formData.floorHeight_13, formData.floorHeight_14, formData.floorHeight_15,
+    formData.floorHeight_16, formData.floorHeight_17, formData.floorHeight_18,
+    formData.floorHeight_19, formData.floorHeight_20,
+  ]);
+
   // Calculate rail quantities and prices using formulas API
   useEffect(() => {
     const calculateRailFormulas = async () => {
@@ -281,6 +410,16 @@ const ElevatorInquiryForm = () => {
 
         const buildingTypeEn = buildingTypeMap[formData.buildingType] || formData.buildingType;
 
+        // Prepare heights array from floorHeight_1, floorHeight_2, etc.
+        const heights = [];
+        const floors = parseInt(formData.floors) || 0;
+        for (let i = 1; i <= floors; i++) {
+          const height = parseFloat(formData[`floorHeight_${i}`]);
+          if (height && !isNaN(height) && height > 0) {
+            heights.push({ floor: i, height: height });
+          }
+        }
+
         const response = await axios.post(
           `${API_BASE_URL}/api/public/formulas/calculate-parts`,
           {
@@ -292,6 +431,8 @@ const ElevatorInquiryForm = () => {
             selectedRailUnitPrice: parseFloat(formData.selectedRailUnitPrice) || 0,
             railUnit: formData.railUnit || 'متر',
             doorType: formData.doorType || undefined, // 'auto' | 'semi'
+            hasEngineRoom: formData.hasEngineRoom || undefined, // 'yes' | 'no'
+            heights: heights.length > 0 ? heights : undefined, // Array of {floor, height}
           }
         );
 
@@ -449,6 +590,14 @@ const ElevatorInquiryForm = () => {
     formData.capacity,
     formData.selectedRailUnitPrice,
     formData.railUnit,
+    formData.hasEngineRoom,
+    formData.floorHeight_1, formData.floorHeight_2, formData.floorHeight_3,
+    formData.floorHeight_4, formData.floorHeight_5, formData.floorHeight_6,
+    formData.floorHeight_7, formData.floorHeight_8, formData.floorHeight_9,
+    formData.floorHeight_10, formData.floorHeight_11, formData.floorHeight_12,
+    formData.floorHeight_13, formData.floorHeight_14, formData.floorHeight_15,
+    formData.floorHeight_16, formData.floorHeight_17, formData.floorHeight_18,
+    formData.floorHeight_19, formData.floorHeight_20,
   ]);
 
   // Check if user is logged in, if not redirect to home

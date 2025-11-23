@@ -1,6 +1,10 @@
 import React from 'react';
 import styled from 'styled-components';
 import { formatPrice } from '../../utils/calculations';
+import jsPDF from 'jspdf';
+// Import both ways to ensure compatibility
+import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 const StepContainer = styled.div`
   max-width: 1000px;
@@ -200,20 +204,6 @@ const InvoiceHeaderItem = styled.div`
 `;
 
 const SummaryStep = ({ formData, onSubmit }) => {
-  // Debug: Log formData to see rail calculations
-  console.log('🔍 SummaryStep formData:', {
-    railQuantity: formData.railQuantity,
-    railTotalPrice: formData.railTotalPrice,
-    railType: formData.railType,
-    railVariant: formData.railVariant,
-    railCountry: formData.railCountry,
-    railPrice: formData.railPrice,
-    selectedRailUnitPrice: formData.selectedRailUnitPrice,
-    railUnit: formData.railUnit,
-    accessories: formData.accessories,
-    accessoryType: formData.accessoryType,
-    calculatedParts: formData.calculatedParts,
-  });
 
   // Calculate door price based on number of leaves
   const calculateDoorPrice = () => {
@@ -364,7 +354,6 @@ const SummaryStep = ({ formData, onSubmit }) => {
 
   // تابع برای جمع‌آوری آیتم‌های پیش‌فاکتور
   const getInvoiceItems = () => {
-    console.log('📋 getInvoiceItems called');
     const items = [];
     let rowNumber = 1;
 
@@ -468,14 +457,8 @@ const SummaryStep = ({ formData, onSubmit }) => {
     }
 
     // اضافه کردن متعلقات محاسبه شده
-    console.log('🔍 Checking calculatedParts:', {
-      hasCalculatedParts: !!formData.calculatedParts,
-      calculatedParts: formData.calculatedParts
-    });
-    
     if (formData.calculatedParts && formData.calculatedParts.parts && typeof formData.calculatedParts.parts === 'object') {
       Object.entries(formData.calculatedParts.parts).forEach(([partName, partData]) => {
-        console.log(`🔍 Calculated part ${partName}:`, partData);
         // بررسی اینکه partData یک object معتبر است
         if (partData && typeof partData === 'object') {
           const quantity = parseInt(partData.quantity) || 0;
@@ -493,19 +476,9 @@ const SummaryStep = ({ formData, onSubmit }) => {
               discount: 0,
               afterDiscount: totalPrice
             });
-            console.log(`✅ Added calculated part to invoice:`, {
-              name: partData.itemName || partData.name || partName,
-              quantity,
-              unitPrice,
-              totalPrice
-            });
-          } else {
-            console.log(`⏭️ Skipped calculated part (quantity = 0):`, partName);
           }
         }
       });
-    } else {
-      console.log('❌ No calculatedParts found or invalid format');
     }
 
     // اضافه کردن متعلقات از فیلدهای جداگانه formData
@@ -671,18 +644,9 @@ const SummaryStep = ({ formData, onSubmit }) => {
     });
     
     // اضافه کردن متعلقات دستی (از آرایه accessories)
-    console.log('🔍 Checking accessories array:', {
-      hasAccessories: !!formData.accessories,
-      isArray: Array.isArray(formData.accessories),
-      length: formData.accessories?.length,
-      accessoryType: formData.accessoryType,
-      accessories: formData.accessories
-    });
-    
     if (formData.accessories && Array.isArray(formData.accessories) && formData.accessories.length > 0) {
       // نمایش متعلقاتی که quantity > 0 دارند (بدون توجه به accessoryType)
-      formData.accessories.forEach((accessory, index) => {
-        console.log(`🔍 Accessory ${index}:`, accessory);
+      formData.accessories.forEach((accessory) => {
         // نمایش متعلقاتی که quantity > 0 دارند
         const quantity = parseInt(accessory.quantity) || 0;
         if (quantity > 0) {
@@ -700,36 +664,155 @@ const SummaryStep = ({ formData, onSubmit }) => {
             discount: 0,
             afterDiscount: totalPrice
           });
-          
-          console.log(`✅ Added accessory to invoice:`, {
-            name: accessory.name || accessory.description,
-            quantity,
-            basePrice,
-            totalPrice
-          });
-        } else {
-          console.log(`⏭️ Skipped accessory (quantity = 0):`, accessory);
         }
       });
-    } else {
-      console.log('❌ No accessories array found or invalid format');
     }
 
     return items;
   };
 
-  // تابع دانلود Excel
-  const handleDownloadExcel = () => {
-    // در اینجا باید API یا کتابخانه‌ای مثل xlsx استفاده شود
-    alert('دانلود Excel - این قابلیت به زودی اضافه می‌شود');
-    console.log('Excel Download - Invoice Items:', getInvoiceItems());
-  };
-
   // تابع دانلود PDF
   const handleDownloadPDF = () => {
-    // در اینجا باید API یا کتابخانه‌ای مثل jsPDF استفاده شود
-    alert('دانلود PDF - این قابلیت به زودی اضافه می‌شود');
-    console.log('PDF Download - Invoice Items:', getInvoiceItems());
+    try {
+      const doc = new jsPDF('p', 'mm', 'a4');
+      
+      // محاسبه مبالغ
+      const invoiceItems = getInvoiceItems();
+      const totalAfterDiscount = invoiceItems.reduce((sum, item) => sum + (item.afterDiscount || item.totalPrice), 0);
+      const totalDiscount = invoiceItems.reduce((sum, item) => sum + (item.discount || 0), 0);
+      const deductions = 0;
+      const tax = 0;
+      const payable = totalAfterDiscount - deductions + tax;
+
+      // هدر PDF
+      doc.setFontSize(18);
+      doc.setTextColor(102, 126, 234);
+      doc.text('فاکتور فروش کالا و خدمات', 105, 20, { align: 'center' });
+
+      // اطلاعات هدر
+      let yPos = 35;
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      
+      const addInfoRow = (label, value, x = 20) => {
+        doc.setFontSize(9);
+        doc.setTextColor(108, 117, 125);
+        doc.text(label + ':', x, yPos);
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(10);
+        const textValue = String(value || '-');
+        const splitText = doc.splitTextToSize(textValue, 80);
+        doc.text(splitText, x + 30, yPos);
+        yPos += splitText.length * 5 + 3;
+      };
+
+      addInfoRow('تاریخ', new Date().toLocaleDateString('fa-IR'), 20);
+      addInfoRow('شماره فاکتور', formData.invoiceNumber || '۶۵۲', 20);
+      addInfoRow('خریدار', formData.fullName || formData.customerName || 'عباسی عباس', 20);
+      addInfoRow('تلفن', formData.mobileNumber || formData.mobile || '', 20);
+      
+      yPos = 35;
+      addInfoRow('فروشنده', formData.sellerName || 'نرم افزار لیام', 110);
+      addInfoRow('آدرس', formData.sellerAddress || '', 110);
+      
+      yPos += 10;
+
+      // جدول آیتم‌ها
+      const tableData = invoiceItems.map(item => [
+        new Intl.NumberFormat('fa-IR').format(item.row),
+        item.code || '-',
+        item.description || '-',
+        new Intl.NumberFormat('fa-IR').format(item.quantity),
+        item.unit || '-',
+        new Intl.NumberFormat('fa-IR').format(item.unitPrice),
+        new Intl.NumberFormat('fa-IR').format(item.totalPrice),
+        new Intl.NumberFormat('fa-IR').format(item.discount || 0),
+        new Intl.NumberFormat('fa-IR').format(item.afterDiscount || item.totalPrice)
+      ]);
+
+      // Use autoTable function - check both methods
+      if (typeof autoTable === 'function') {
+        autoTable(doc, {
+          head: [['ردیف', 'کد کالا', 'شرح کالا یا خدمات', 'تعداد', 'واحد', 'مبلغ واحد (ریال)', 'مبلغ کل (ریال)', 'مبلغ تخفیف', 'مبلغ بعد از تخفیف (ریال)']],
+          body: tableData,
+          startY: yPos,
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [102, 126, 234], textColor: 255, fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [248, 249, 250] },
+          columnStyles: {
+            0: { cellWidth: 15 },
+            1: { cellWidth: 25 },
+            2: { cellWidth: 50 },
+            3: { cellWidth: 20 },
+            4: { cellWidth: 20 },
+            5: { cellWidth: 30 },
+            6: { cellWidth: 30 },
+            7: { cellWidth: 25 },
+            8: { cellWidth: 35 }
+          }
+        });
+      } else if (typeof doc.autoTable === 'function') {
+        doc.autoTable({
+          head: [['ردیف', 'کد کالا', 'شرح کالا یا خدمات', 'تعداد', 'واحد', 'مبلغ واحد (ریال)', 'مبلغ کل (ریال)', 'مبلغ تخفیف', 'مبلغ بعد از تخفیف (ریال)']],
+          body: tableData,
+          startY: yPos,
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [102, 126, 234], textColor: 255, fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [248, 249, 250] },
+          columnStyles: {
+            0: { cellWidth: 15 },
+            1: { cellWidth: 25 },
+            2: { cellWidth: 50 },
+            3: { cellWidth: 20 },
+            4: { cellWidth: 20 },
+            5: { cellWidth: 30 },
+            6: { cellWidth: 30 },
+            7: { cellWidth: 25 },
+            8: { cellWidth: 35 }
+          }
+        });
+      } else {
+        throw new Error('autoTable is not available. Please restart the dev server and ensure jspdf-autotable is installed.');
+      }
+
+      // خلاصه مالی - استفاده از lastAutoTable به صورت ایمن
+      let finalY = yPos + (tableData.length * 8) + 20; // محاسبه تقریبی موقعیت
+      if (doc.lastAutoTable && doc.lastAutoTable.finalY) {
+        finalY = doc.lastAutoTable.finalY + 10;
+      }
+      
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('helvetica', 'normal');
+      
+      doc.text('مبلغ بعد از تخفیف:', 140, finalY);
+      doc.text(new Intl.NumberFormat('fa-IR').format(totalAfterDiscount) + ' ریال', 170, finalY);
+      
+      doc.text('کسورات:', 140, finalY + 7);
+      doc.text(new Intl.NumberFormat('fa-IR').format(deductions) + ' ریال', 170, finalY + 7);
+      
+      doc.text('مالیات:', 140, finalY + 14);
+      doc.text(new Intl.NumberFormat('fa-IR').format(tax) + ' ریال', 170, finalY + 14);
+      
+      doc.setFontSize(12);
+      doc.setTextColor(102, 126, 234);
+      doc.setFont('helvetica', 'bold');
+      doc.text('قابل پرداخت:', 140, finalY + 21);
+      doc.text(new Intl.NumberFormat('fa-IR').format(payable) + ' ریال', 170, finalY + 21);
+
+      // فوتتر
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`تاریخ تولید: ${new Date().toLocaleDateString('fa-IR')}`, 105, 280, { align: 'center' });
+
+      // دانلود فایل
+      const fileName = `فاکتور-${formData.invoiceNumber || '652'}-${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (error) {
+      console.error('خطا در دانلود PDF:', error);
+      alert('خطا در دانلود فایل PDF: ' + (error.message || error));
+    }
   };
 
   // Helper function to render section only if it has data
@@ -996,15 +1079,7 @@ const SummaryStep = ({ formData, onSubmit }) => {
         </InvoiceHeader>
 
         {/* نکته توضیحی */}
-        <div style={{ 
-          padding: '1rem', 
-          background: '#fff3cd', 
-          borderRadius: '8px',
-          marginBottom: '1.5rem',
-          border: '1px solid #ffc107'
-        }}>
-          <strong>توضیح:</strong> در مرحله آخر باید پیش‌فاکتوری به شکل زیر (که جداگانه فایل باگذیشت‌شو هم برایتون ارسال می‌کنم) صادر شود که این پیش‌فاکتور نهایتاً در صورت زدن دکمه "ارسال استعلام" برای ادمین ارسال شود و قابل خروجی به قابل اکسل یا قرمت مورد قبول لیام برای ادمین باشد (قابل اکسل روی پرونده میدیم). پیش‌فاکتور باید شماره داشته باشد که این شماره در پنل ادمین قابل جستجو باشد. در همین صفحه باز هم تعداد اقلام بایستی قابلیت ویرایش و یا حذف داشته باشد.
-        </div>
+      
 
         {/* جدول پیش‌فاکتور */}
         <div style={{ overflowX: 'auto' }}>
@@ -1138,15 +1213,12 @@ const SummaryStep = ({ formData, onSubmit }) => {
           
           <div style={{ marginTop: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
             <div>
-              <strong>امضاء خریدار:</strong>
               <div style={{ marginTop: '2rem', borderTop: '1px solid #dee2e6', paddingTop: '0.5rem' }}></div>
             </div>
             <div>
-              <strong>امضاء حسابداری:</strong>
               <div style={{ marginTop: '2rem', borderTop: '1px solid #dee2e6', paddingTop: '0.5rem' }}></div>
             </div>
             <div>
-              <strong>امضاء فروشنده:</strong>
               <div style={{ marginTop: '2rem', borderTop: '1px solid #dee2e6', paddingTop: '0.5rem' }}></div>
             </div>
           </div>
@@ -1154,35 +1226,27 @@ const SummaryStep = ({ formData, onSubmit }) => {
 
         {/* دکمه‌های دانلود */}
         <DownloadButtonsContainer>
-          <DownloadButton variant="excel" onClick={handleDownloadExcel}>
-            <span>📊</span>
-            <span>دانلود فرمت اکسل</span>
-          </DownloadButton>
           <DownloadButton variant="pdf" onClick={handleDownloadPDF}>
             <span>📄</span>
             <span>دانلود فرمت PDF</span>
           </DownloadButton>
         </DownloadButtonsContainer>
 
-        {/* نکته نهایی */}
-        <div style={{ 
-          marginTop: '1.5rem', 
-          padding: '1rem', 
-          background: '#d4edda', 
-          borderRadius: '8px',
-          border: '1px solid #28a745'
-        }}>
-          <strong style={{ color: '#155724' }}>✓ پیش‌فاکتور میخواهد اکتفا کند.</strong><br/>
-          <p style={{ marginTop: '0.5rem', color: '#155724', marginBottom: 0 }}>
-            برای اینکه بتوانید این پیش‌فاکتور را در قرمت اکسل یا PDF دانلود کند، فقط ملزم به ساخت پروفایل با شماره تماس خود شوید. ضمناً این پیش‌فاکتور باید در همین صفحه و با همین شکل و اطلاعات، قابل دانلود با قرمت اکسل و یا PDF برای کاربر باشد.
-          </p>
-        </div>
       </Section>
 
       {/* Total Cost Section */}
       <TotalCost>
-        <TotalCostTitle>جمع کل قیمت‌ها</TotalCostTitle>
-        <TotalCostValue>{totalCost > 0 ? formatPrice(totalCost) : '0 ریال'}</TotalCostValue>
+        <TotalCostTitle>مبلغ قابل پرداخت</TotalCostTitle>
+        <TotalCostValue>
+          {(() => {
+            const invoiceItems = getInvoiceItems();
+            const totalAfterDiscount = invoiceItems.reduce((sum, item) => sum + (item.afterDiscount || item.totalPrice), 0);
+            const deductions = 0;
+            const tax = 0;
+            const payable = totalAfterDiscount - deductions + tax;
+            return payable > 0 ? formatPrice(payable) : '0 ریال';
+          })()}
+        </TotalCostValue>
       </TotalCost>
     </StepContainer>
   );

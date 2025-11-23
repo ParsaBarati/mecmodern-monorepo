@@ -132,6 +132,7 @@ const RegisterStep = ({ onRegisterComplete }) => {
     password: '',
   });
   const [otp, setOtp] = useState('');
+  const [receivedOTP, setReceivedOTP] = useState(''); // OTP received from API (for testing)
   const [timer, setTimer] = useState(120); // 2 minutes
   const [canResend, setCanResend] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -165,6 +166,7 @@ const RegisterStep = ({ onRegisterComplete }) => {
     setMode(newMode);
     setStep('form');
     setOtp('');
+    setReceivedOTP(''); // Reset received OTP
     setFormData({
       fullName: '',
       mobile: formData.mobile, // Keep mobile if already entered
@@ -209,13 +211,18 @@ const RegisterStep = ({ onRegisterComplete }) => {
         }),
       });
 
+      const data = await response.json();
+      
       if (response.ok) {
+        // Store OTP for testing (TODO: Remove in production)
+        if (data.otp) {
+          setReceivedOTP(data.otp);
+        }
         setStep('otp');
         setTimer(120);
         setCanResend(false);
       } else {
-        const errorData = await response.json();
-        alert(errorData.message || 'خطا در ارسال کد تایید. لطفاً دوباره تلاش کنید.');
+        alert(data.message || 'خطا در ارسال کد تایید. لطفاً دوباره تلاش کنید.');
       }
     } catch (error) {
       console.error('Error sending OTP:', error);
@@ -442,6 +449,29 @@ const RegisterStep = ({ onRegisterComplete }) => {
         >
           <OTPContainer>
             <OTPTitle>کد تایید 6 رقمی را وارد کنید</OTPTitle>
+            {/* Display OTP for testing - TODO: Remove in production */}
+            {receivedOTP && (
+              <div style={{
+                background: '#fff',
+                padding: '1rem',
+                borderRadius: '8px',
+                marginBottom: '1rem',
+                border: '2px dashed #667eea'
+              }}>
+                <div style={{ color: '#6c757d', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
+                  کد تایید (فقط برای تست):
+                </div>
+                <div style={{
+                  color: '#667eea',
+                  fontSize: '1.8rem',
+                  fontWeight: 'bold',
+                  letterSpacing: '0.3rem',
+                  fontFamily: 'monospace'
+                }}>
+                  {receivedOTP}
+                </div>
+              </div>
+            )}
             <OTPInput
               type="text"
               value={otp}

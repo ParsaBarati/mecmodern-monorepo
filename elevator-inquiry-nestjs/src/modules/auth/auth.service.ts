@@ -150,7 +150,8 @@ export class AuthService {
     const message = `کد تایید شما: ${otpCode}`;
     await this.sendSMS(mobile, message);
 
-    return { success: true, message: 'OTP sent successfully' };
+    // TODO: Remove OTP from response in production - this is for testing only
+    return { success: true, message: 'OTP sent successfully', otp: otpCode };
   }
 
   async verifyOTP(mobile: string, otp: string) {

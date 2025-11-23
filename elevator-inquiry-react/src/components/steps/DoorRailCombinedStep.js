@@ -1218,12 +1218,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </ProfessionalFormGroup>
         </div>
 
-        <InfoBox>
-          بر اساس ظرفیت آسانسور، یکی از این سایزها پیشنهاد می‌شود:
-          <br />• برای ۶ و ۸ نفره: <strong>T5T9</strong>
-          <br />• برای ۱۰ و ۱۳ نفره: <strong>T5T16</strong>
-          <br />• برای ۱۶ نفر و بیشتر: <strong>T9T16</strong>
-        </InfoBox>
       </ProfessionalCard>
 
       {/* مشخصات ریل */}

@@ -28,6 +28,7 @@ export interface CalculatePartsInput {
   mechanicalCategory?: string;
   doorType?: string; // 'auto' | 'semi'
   heights?: Array<{ floor: number; height: number }>;
+  hasEngineRoom?: string; // 'yes' | 'no' - whether building has engine room
   selectedRailUnitPrice?: number; // Rail unit price from category
   railUnit?: string; // Rail unit (متر، شاخه، etc.)
   railType?: string; // Rail type selection (e.g., T5T9, T5T16, T9T16)
@@ -137,6 +138,10 @@ export class FormulaEvaluatorService {
       if (inputs.doorType) {
         context.set('doorType', inputs.doorType);
         this.logger.log(`Door type: ${inputs.doorType}`);
+      }
+      if (inputs.hasEngineRoom) {
+        context.set('hasEngineRoom', inputs.hasEngineRoom);
+        this.logger.log(`Has engine room: ${inputs.hasEngineRoom}`);
       }
       
       // Add rail data for formula calculations
@@ -257,10 +262,25 @@ export class FormulaEvaluatorService {
         }
       }
 
-      // 6. Calculate totals
+      // 6. Select correct pitDepth based on hasEngineRoom
+      const hasEngineRoom = inputs.hasEngineRoom === 'yes';
+      if (hasEngineRoom && buildingInfo.pitDepth !== undefined) {
+        // Use pitDepth (with machine room)
+        buildingInfo.pitDepth = buildingInfo.pitDepth;
+        this.logger.log(`Using pitDepth (with machine room): ${buildingInfo.pitDepth}`);
+      } else if (!hasEngineRoom && buildingInfo.pitDepthNoMachineRoom !== undefined) {
+        // Use pitDepthNoMachineRoom (without machine room)
+        buildingInfo.pitDepth = buildingInfo.pitDepthNoMachineRoom;
+        this.logger.log(`Using pitDepthNoMachineRoom (without machine room): ${buildingInfo.pitDepth}`);
+      } else if (buildingInfo.pitDepth !== undefined) {
+        // Fallback to pitDepth if pitDepthNoMachineRoom is not available
+        this.logger.log(`Using pitDepth as fallback: ${buildingInfo.pitDepth}`);
+      }
+
+      // 7. Calculate totals
       const totals = this.calculateTotals(parts);
 
-      // 7. Return results
+      // 8. Return results
       const result: CalculationResult = {
         success: errors.length === 0,
         data: {
