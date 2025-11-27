@@ -969,13 +969,25 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     };
 
     // استفاده از selectedRails برای دریافت railQuantity و railType
-    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
-    const railQuantityFromSelected = currentRail ? toNumberOrNull(currentRail.quantity) : null;
-    const railTypeFromSelected = currentRail?.model || null;
+    // محاسبه مجموع تعداد ریل‌ها برای هر دو ریل
+    let totalRailQuantity = 0;
+    let railType = null;
+    
+    if (selectedRails.length > 0) {
+      // جمع تعداد ریل‌های انتخاب شده
+      selectedRails.forEach((rail) => {
+        const qty = toNumberOrNull(rail.quantity);
+        if (qty !== null) {
+          totalRailQuantity += qty;
+        }
+      });
+      // استفاده از نوع ریل اول (یا ریل دوم اگر ریل اول وجود نداشته باشد)
+      railType = selectedRails[0]?.model || null;
+    }
     
     // استفاده از formData به عنوان fallback
-    const railQuantity = railQuantityFromSelected !== null ? railQuantityFromSelected : toNumberOrNull(formData.railQuantity);
-    const railType = railTypeFromSelected || formData.railType;
+    const railQuantity = totalRailQuantity > 0 ? totalRailQuantity : toNumberOrNull(formData.railQuantity);
+    railType = railType || formData.railType;
     
     const autoCabinBracket = toNumberOrNull(formData.autoCabinBracketQuantity);
     const autoCounterweightBracket = toNumberOrNull(
@@ -1145,14 +1157,23 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   // محاسبه خودکار پشت بند براکت‌ها بر اساس تعداد ریل و نوع ریل
   // فرمول: تعداد پشت بند = تعداد ریل
   useEffect(() => {
-    // استفاده از selectedRails برای دریافت railQuantity و railType
-    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
-    const railQuantityFromSelected = currentRail ? parseInt(currentRail.quantity) || 0 : 0;
-    const railTypeFromSelected = currentRail?.model || null;
+    // محاسبه مجموع تعداد ریل‌ها برای هر دو ریل
+    let totalRailQuantity = 0;
+    let railType = null;
+    
+    if (selectedRails.length > 0) {
+      // جمع تعداد ریل‌های انتخاب شده
+      selectedRails.forEach((rail) => {
+        const qty = parseInt(rail.quantity) || 0;
+        totalRailQuantity += qty;
+      });
+      // استفاده از نوع ریل اول (یا ریل دوم اگر ریل اول وجود نداشته باشد)
+      railType = selectedRails[0]?.model || null;
+    }
     
     // استفاده از formData به عنوان fallback
-    const railQuantity = railQuantityFromSelected > 0 ? railQuantityFromSelected : parseInt(formData.railQuantity) || 0;
-    const railType = railTypeFromSelected || formData.railType;
+    const railQuantity = totalRailQuantity > 0 ? totalRailQuantity : parseInt(formData.railQuantity) || 0;
+    railType = railType || formData.railType;
     
     if (railQuantity <= 0 || !railType) {
       return;
@@ -1933,6 +1954,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               <span style={{ fontWeight: 500 }}>
                 {selectedRails.length === 1 
                   ? `ریل انتخاب شده: ${selectedRails[0].description}`
+                  : selectedRails.length === 2
+                  ? `ریل اول: ${selectedRails[0].description} | ریل دوم: ${selectedRails[1]?.description || 'انتخاب نشده'}`
                   : `${selectedRails.length} ریل انتخاب شده`}
               </span>
             </div>
@@ -2226,7 +2249,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         {/* نمایش ریل‌های انتخاب شده */}
         {selectedRails.map((rail, index) => {
           return (
-            <div key={rail.id || index} style={{ marginBottom: "2rem" }}>
+            <div key={`rail-${index}-${rail.id || rail.description || index}`} style={{ marginBottom: "2rem" }}>
               {/* هدر ریل با پس‌زمینه گرادیان */}
               <div
                 style={{
@@ -2383,7 +2406,13 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       }
                       
                       // اضافه کردن ریل دوم
-                      setSelectedRails([selectedRails[0], newRail]);
+                      const updatedRails = [selectedRails[0], newRail];
+                      console.log("✅ ریل دوم اضافه شد:", {
+                        firstRail: selectedRails[0],
+                        secondRail: newRail,
+                        allRails: updatedRails,
+                      });
+                      setSelectedRails(updatedRails);
                       setRailSecondDropdownOpen(false);
                       // Reset manual flags for second rail
                       const newFlags = new Set(railQuantityManualFlags);
