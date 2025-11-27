@@ -283,9 +283,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const lastAutoSelectedRailId = useRef(null); // Track last auto-selected rail to prevent infinite loops
   
   // Floor doors section states
-  const [selectedFloorDoors, setSelectedFloorDoors] = useState([]); // Array to support multiple floor doors
+  const [selectedFloorDoorSingle, setSelectedFloorDoorSingle] = useState(null); // Single floor door selection (similar to first rail)
   const [floorDoorDropdownOpen, setFloorDoorDropdownOpen] = useState(false);
-  const [floorDoorExpandedIndices, setFloorDoorExpandedIndices] = useState(new Set());
+  const [floorDoorFilterEnabled, setFloorDoorFilterEnabled] = useState(false);
   const [hasSteelCover, setHasSteelCover] = useState(false);
 
   // گزینه‌های نوع درب طبقات
@@ -467,6 +467,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const getRailDescription = useCallback((railRow) => {
     if (!railRow || !railRow.data) return "بدون شرح";
     return getFieldValue(railRow.data, "شرح کالا", "شرح", "description", "نام", "name") || "بدون شرح";
+  }, [getFieldValue]);
+
+  // تابع برای دریافت شرح درب طبقات
+  const getDoorDescription = useCallback((doorRow) => {
+    if (!doorRow || !doorRow.data) return "بدون شرح";
+    return getFieldValue(doorRow.data, "شرح کالا", "شرح", "description", "نام", "name") || "بدون شرح";
   }, [getFieldValue]);
 
   // Filter rails based on model, type, and country
@@ -695,6 +701,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       });
     }
   }, [selectedFloorSteelCover, getFieldValue, updateFormData]);
+
+  // حذف منطق انتخاب خودکار - درب فقط باید از dropdown یا دکمه انتخاب شود
 
   // به‌روزرسانی درب اتوماتیک انتخاب شده
   useEffect(() => {
@@ -2181,6 +2189,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
                       setFiltersManuallyChanged(false); // Reset flag when rail is selected from dropdown
+                      // Reset manual flags for accessories to allow recalculation
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -2201,6 +2212,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const newFlags = new Set(railQuantityManualFlags);
                       newFlags.delete(0); // Remove first rail flag
                       setRailQuantityManualFlags(newFlags);
+                      // Reset manual flags for accessories to allow recalculation
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -2485,6 +2499,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
                       setFiltersManuallyChanged(false); // Reset flag when rail is selected from filter button
+                      // Reset manual flags for accessories to allow recalculation
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -2505,6 +2522,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const newFlags = new Set(railQuantityManualFlags);
                       newFlags.delete(0); // Remove first rail flag
                       setRailQuantityManualFlags(newFlags);
+                      // Reset manual flags for accessories to allow recalculation
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -2590,6 +2610,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         else if (idx > index) adjustedFlags.add(idx - 1);
                       });
                       setRailQuantityManualFlags(adjustedFlags);
+                      // Reset manual flags for accessories to allow recalculation after rail removal
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                     }}
                     style={{
                       background: "rgba(255, 255, 255, 0.2)",
@@ -2890,6 +2913,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const newFlags = new Set(railQuantityManualFlags);
                       newFlags.delete(1); // Don't mark as manual, let it be calculated
                       setRailQuantityManualFlags(newFlags);
+                      // Reset manual flags for accessories to allow recalculation
+                      setIsBracketManual({ t9: false, t5: false, t16: false });
+                      setIsLocmeManual({ t9: false, t5: false, t16: false });
                       
                       // به‌روزرسانی فیلترهای ریل دوم بر اساس ریل انتخاب شده
                       updateFormData({ 
@@ -3652,8 +3678,178 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             )}
 
+            {/* منوی کرکره‌ای انتخاب درب */}
+            <DropdownContainer style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+              <DropdownButton onClick={() => setFloorDoorDropdownOpen(!floorDoorDropdownOpen)}>
+                <span>
+                  {selectedFloorDoorSingle
+                    ? `درب انتخاب شده: ${selectedFloorDoorSingle.description}`
+                    : "انتخاب درب از لیست..."}
+                </span>
+                <Icon name={floorDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+              </DropdownButton>
+              <DropdownMenu isOpen={floorDoorDropdownOpen}>
+                {floorDoorsData
+                  .filter((door) => {
+                    const doorData = door.data || door;
+                    const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                    return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال");
+                  })
+                  .map((door) => {
+                    const description = getDoorDescription(door);
+                    return (
+                      <DropdownItem
+                        key={door.id}
+                        onClick={() => {
+                          const doorData = door.data || door;
+                          const quantity = formData.floorDoorType === "combined" 
+                            ? (formData.automaticDoorCount || 0)
+                            : (formData.totalFloorDoors || formData.stops || 0);
+                          
+                          const newDoor = {
+                            id: door.id,
+                            rowData: door,
+                            description: description,
+                            price: parseFloat(
+                              (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                                .toString()
+                                .replace(/[,،]/g, "")
+                            ) || 0,
+                            quantity: quantity,
+                          };
+                          
+                          setSelectedFloorDoorSingle(newDoor);
+                          setSelectedFloorDoor(newDoor.rowData);
+                          
+                          // Update formData
+                          const totalPrice = quantity * (newDoor.price || 0);
+                          updateFormData({
+                            automaticDoorPrice: newDoor.price || 0,
+                            automaticDoorTotalPrice: totalPrice,
+                            selectedFloorDoorId: newDoor.id,
+                          });
+                          
+                          setFloorDoorDropdownOpen(false);
+                        }}
+                      >
+                        {description}
+                      </DropdownItem>
+                    );
+                  })}
+              </DropdownMenu>
+            </DropdownContainer>
+
+            {/* نمایش درب انتخاب شده */}
+            {selectedFloorDoorSingle && (
+              <div style={{ marginBottom: "2rem" }}>
+                {/* هدر درب با پس‌زمینه گرادیان */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                    color: "white",
+                    padding: "1rem 1.25rem",
+                    borderRadius: "12px",
+                    boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
+                    <Icon name="check" size="small" style={{ color: "white" }} />
+                    <span style={{ fontWeight: 600, fontSize: "1rem" }}>
+                      {selectedFloorDoorSingle.description || `درب`}
+                    </span>
+                  </div>
+                  <span 
+                    style={{ 
+                      color: "white",
+                      cursor: "pointer",
+                      fontWeight: 600,
+                      padding: "0.25rem 0.75rem",
+                      borderRadius: "6px",
+                      background: "rgba(255, 255, 255, 0.2)",
+                      transition: "all 0.2s ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.background = "rgba(255, 255, 255, 0.3)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.background = "rgba(255, 255, 255, 0.2)";
+                    }}
+                    onClick={() => {
+                      setFloorDoorDropdownOpen(true);
+                    }}
+                  >
+                    تغییر
+                  </span>
+                </div>
+                
+                {/* فیلدهای تعداد و قیمت کل */}
+                <div
+                  style={{
+                    display: "grid",
+                    gap: "1.5rem",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                    padding: "1.5rem",
+                    background: "white",
+                    borderRadius: "12px",
+                    border: "1px solid #e1e8ed",
+                    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                  }}
+                >
+                  <ProfessionalFormGroup label="تعداد">
+                    <ProfessionalNumberInput
+                      value={selectedFloorDoorSingle.quantity || formData.totalFloorDoors || formData.stops || ""}
+                      onChange={(value) => {
+                        const updatedDoor = {
+                          ...selectedFloorDoorSingle,
+                          quantity: parseFloat(value) || 0,
+                        };
+                        setSelectedFloorDoorSingle(updatedDoor);
+                        
+                        // Update formData
+                        const totalPrice = (parseFloat(value) || 0) * (selectedFloorDoorSingle.price || 0);
+                        updateFormData({
+                          automaticDoorTotalPrice: totalPrice,
+                        });
+                      }}
+                      min={0}
+                      placeholder="تعداد"
+                    />
+                  </ProfessionalFormGroup>
+
+                  <ProfessionalFormGroup label="قیمت واحد (ریال)">
+                    <PriceDisplay>{formatPrice(selectedFloorDoorSingle.price || 0)}</PriceDisplay>
+                  </ProfessionalFormGroup>
+
+                  <ProfessionalFormGroup label="قیمت کل (ریال)">
+                    <PriceDisplay highlight>
+                      {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
+                    </PriceDisplay>
+                  </ProfessionalFormGroup>
+                </div>
+              </div>
+            )}
+
+            {/* چک باکس فیلتر */}
+            <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                type="checkbox"
+                checked={floorDoorFilterEnabled}
+                onChange={(e) => setFloorDoorFilterEnabled(e.target.checked)}
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  cursor: "pointer",
+                  accentColor: "#667eea",
+                }}
+              />
+              <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر درب</span>
+            </div>
+
             {/* فیلترها */}
-            <SectionTitle>فیلتر</SectionTitle>
+            {floorDoorFilterEnabled && (
+              <>
+                <SectionTitle>فیلتر</SectionTitle>
             <div
               style={{
                 display: "grid",
@@ -3705,6 +3901,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       selectedAutomaticDoorSteelCoverId: null,
                     });
                     setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                   }}
                 />
@@ -3755,6 +3952,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       selectedAutomaticDoorSteelCoverId: null,
                     });
                     setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                   }}
                   disabled={!formData.automaticDoorSize}
@@ -3808,6 +4006,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       selectedAutomaticDoorSteelCoverId: null,
                     });
                     setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
@@ -3855,13 +4054,14 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   ]}
                   value={formData.automaticDoorLeaves || ""}
                   onChange={(value) => {
-                    updateFormData({ 
+                      updateFormData({ 
                       automaticDoorLeaves: value,
                       automaticDoorDirection: "",
                       selectedFloorDoorId: null,
                       selectedAutomaticDoorSteelCoverId: null,
                     });
                     setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight || !formData.automaticDoorBrand}
@@ -3884,6 +4084,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       selectedAutomaticDoorSteelCoverId: null,
                     });
                     setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight || !formData.automaticDoorBrand || !formData.automaticDoorLeaves}
@@ -3891,197 +4092,66 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             </div>
 
-            {/* منوی کرکره‌ای انتخاب درب */}
-            {filteredAutomaticDoors.length > 0 && (
-              <DropdownContainer style={{ marginTop: "1.5rem" }}>
-                <DropdownButton onClick={() => setFloorDoorDropdownOpen(!floorDoorDropdownOpen)}>
-                  <span>
-                    {selectedFloorDoors.length > 0
-                      ? `${selectedFloorDoors.length} درب انتخاب شده`
-                      : "انتخاب درب از لیست..."}
-                  </span>
-                  <Icon name={floorDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
-                </DropdownButton>
-                <DropdownMenu isOpen={floorDoorDropdownOpen}>
-                  {filteredAutomaticDoors.map((door) => {
+            {/* دکمه انتخاب درب از فیلتر */}
+            {floorDoorFilterEnabled && filteredAutomaticDoors.length > 0 && !selectedFloorDoorSingle && (
+              <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+                <AddButton
+                  onClick={() => {
+                    // انتخاب اولین درب از فیلتر شده‌ها
+                    const door = filteredAutomaticDoors[0];
+                    if (!door) return;
+
                     const doorData = door.data || door;
-                    const description = getFieldValue(doorData, "شرح کالا", "description", "نام", "name") || `درب ${door.id}`;
-                    return (
-                      <DropdownItem
-                        key={door.id}
-                        onClick={() => {
-                          const newDoor = {
-                            id: door.id,
-                            rowData: door,
-                            description: description,
-                            quantity: formData.totalFloorDoors || formData.stops || 0,
-                            price: parseFloat(
-                              (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
-                                .toString()
-                                .replace(/[,،]/g, "")
-                            ) || 0,
-                          };
-                          setSelectedFloorDoors([...selectedFloorDoors, newDoor]);
-                          setFloorDoorDropdownOpen(false);
-                        }}
-                      >
-                        {description}
-                      </DropdownItem>
-                    );
-                  })}
-                </DropdownMenu>
-              </DropdownContainer>
+                    const description = getDoorDescription(door);
+                    const quantity = formData.floorDoorType === "combined" 
+                      ? (formData.automaticDoorCount || 0)
+                      : (formData.totalFloorDoors || formData.stops || 0);
+                    
+                    const newDoor = {
+                      id: door.id,
+                      rowData: door,
+                      description: description,
+                      price: parseFloat(
+                        (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                          .toString()
+                          .replace(/[,،]/g, "")
+                      ) || 0,
+                      quantity: quantity,
+                    };
+                    
+                    setSelectedFloorDoorSingle(newDoor);
+                    setSelectedFloorDoor(door);
+                    
+                    // Update formData
+                    const totalPrice = quantity * (newDoor.price || 0);
+                    updateFormData({
+                      automaticDoorPrice: newDoor.price || 0,
+                      automaticDoorTotalPrice: totalPrice,
+                      selectedFloorDoorId: newDoor.id,
+                    });
+                    
+                    console.log("✅ درب از فیلتر انتخاب شد:", {
+                      door: newDoor,
+                      filteredCount: filteredAutomaticDoors.length,
+                    });
+                  }}
+                  style={{
+                    width: "100%",
+                    justifyContent: "center",
+                    background: filteredAutomaticDoors.length === 1 
+                      ? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+                      : "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+                  }}
+                >
+                  <Icon name="check" size="small" />
+                  {filteredAutomaticDoors.length === 1 
+                    ? `انتخاب درب: ${getDoorDescription(filteredAutomaticDoors[0])}`
+                    : `انتخاب درب (${filteredAutomaticDoors.length} درب یافت شد)`}
+                </AddButton>
+              </div>
             )}
-
-            {/* نمایش درب‌های انتخاب شده */}
-            {selectedFloorDoors.map((door, index) => {
-              const isExpanded = floorDoorExpandedIndices.has(index);
-              const doorData = door.rowData.data || door.rowData;
-              return (
-                <div key={door.id || index} style={{ marginTop: "1rem" }}>
-                  <CollapsibleHeader
-                    isOpen={isExpanded}
-                    onClick={() => {
-                      const newSet = new Set(floorDoorExpandedIndices);
-                      if (isExpanded) {
-                        newSet.delete(index);
-                      } else {
-                        newSet.add(index);
-                      }
-                      setFloorDoorExpandedIndices(newSet);
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "1rem", flex: 1 }}>
-                      <Icon name={isExpanded ? "chevronDown" : "chevronRight"} size="small" />
-                      <span style={{ fontWeight: 600, fontSize: "1rem" }}>
-                        {door.description || `درب ${index + 1}`}
-                      </span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                      <span style={{ color: "#6c757d", fontSize: "0.9rem" }}>
-                        قیمت کل: {formatPrice(door.quantity * door.price)} ریال
-                      </span>
-                      {selectedFloorDoors.length > 1 && (
-                        <RemoveButton
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedFloorDoors(selectedFloorDoors.filter((_, i) => i !== index));
-                            const newSet = new Set(floorDoorExpandedIndices);
-                            newSet.delete(index);
-                            const adjustedSet = new Set();
-                            floorDoorExpandedIndices.forEach((idx) => {
-                              if (idx < index) adjustedSet.add(idx);
-                              else if (idx > index) adjustedSet.add(idx - 1);
-                            });
-                            setFloorDoorExpandedIndices(adjustedSet);
-                          }}
-                        >
-                          حذف
-                        </RemoveButton>
-                      )}
-                    </div>
-                  </CollapsibleHeader>
-                  <CollapsibleContent isOpen={isExpanded}>
-                    <div
-                      style={{
-                        display: "grid",
-                        gap: "1rem",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                      }}
-                    >
-                      <ProfessionalFormGroup label="تعداد">
-                        <ProfessionalNumberInput
-                          value={door.quantity || ""}
-                          onChange={(value) => {
-                            const updatedDoors = [...selectedFloorDoors];
-                            updatedDoors[index].quantity = parseFloat(value) || 0;
-                            setSelectedFloorDoors(updatedDoors);
-                          }}
-                          min={0}
-                          placeholder="تعداد"
-                        />
-                      </ProfessionalFormGroup>
-
-                      <ProfessionalFormGroup label="قیمت واحد (ریال)">
-                        <PriceDisplay>{formatPrice(door.price || 0)}</PriceDisplay>
-                      </ProfessionalFormGroup>
-
-                      <ProfessionalFormGroup label="قیمت کل (ریال)">
-                        <PriceDisplay highlight>
-                          {formatPrice((door.quantity || 0) * (door.price || 0))}
-                        </PriceDisplay>
-                      </ProfessionalFormGroup>
-                    </div>
-
-                    {/* چک باکس روکش استیل */}
-                    <div style={{ marginTop: "1.5rem", display: "flex", alignItems: "center", gap: "8px" }}>
-                      <input
-                        type="checkbox"
-                        checked={hasSteelCover}
-                        onChange={(e) => {
-                          setHasSteelCover(e.target.checked);
-                          if (!e.target.checked) {
-                            setSelectedFloorSteelCover(null);
-                          }
-                        }}
-                        style={{
-                          width: "20px",
-                          height: "20px",
-                          cursor: "pointer",
-                          accentColor: "#667eea",
-                        }}
-                      />
-                      <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>روکش استیل</span>
-                    </div>
-
-                    {/* نمایش روکش استیل */}
-                    {hasSteelCover && filteredFloorSteelCovers.length > 0 && (
-                      <div style={{ marginTop: "1rem" }}>
-                        <ProfessionalFormGroup label="انتخاب روکش استیل">
-                          <ProfessionalSelect
-                            options={[
-                              { value: "", label: "انتخاب کنید..." },
-                              ...filteredFloorSteelCovers.map((cover) => {
-                                const coverData = cover.data || cover;
-                                const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name") || `روکش ${cover.id}`;
-                                return {
-                                  value: String(cover.id),
-                                  label: description,
-                                };
-                              }),
-                            ]}
-                            value={selectedFloorSteelCover ? String(selectedFloorSteelCover.id) : ""}
-                            onChange={(value) => {
-                              if (value) {
-                                const cover = filteredFloorSteelCovers.find((c) => String(c.id) === value);
-                                if (cover) {
-                                  setSelectedFloorSteelCover(cover);
-                                }
-                              } else {
-                                setSelectedFloorSteelCover(null);
-                              }
-                            }}
-                          />
-                        </ProfessionalFormGroup>
-
-                        {selectedFloorSteelCover && (
-                          <div style={{ marginTop: "1rem" }}>
-                            <ProfessionalFormGroup label="تعداد روکش استیل">
-                              <ProfessionalNumberInput
-                                value={formData.steelCoverQuantity || door.quantity || ""}
-                                onChange={(value) => updateFormData({ steelCoverQuantity: parseFloat(value) || 0 })}
-                                min={0}
-                                placeholder="تعداد"
-                              />
-                            </ProfessionalFormGroup>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </CollapsibleContent>
-                </div>
-              );
-            })}
+              </>
+            )}
 
             {/* انتخاب روکش استیل درب طبقه */}
             {selectedFloorDoor && filteredFloorSteelCovers.length > 0 && (
