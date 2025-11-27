@@ -567,16 +567,6 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
         </ProfessionalCard>
       )}
 
-      {/* دکمه ویرایش برای نمایش بخش ارتفاع طبقات - نسخه پشتیبان */}
-      {formData.invoiceTypes && formData.invoiceTypes.length > 0 && formData.floors > 0 && !showFloorHeights && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.5rem' }}>
-          <EditButton onClick={() => setShowFloorHeights(true)}>
-            <Icon name="settings" size="small" />
-            ویرایش ارتفاع طبقات
-          </EditButton>
-        </div>
-      )}
-
       {/* ارتفاع طبقات - نمایش بر اساس تعداد طبقات انتخاب شده */}
       {formData.invoiceTypes && formData.invoiceTypes.length > 0 && formData.floors > 0 && showFloorHeights && (
         <>
