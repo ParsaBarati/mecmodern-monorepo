@@ -272,12 +272,14 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   // Rail section states
   const [railsData, setRailsData] = useState([]);
   const [railFilterEnabled, setRailFilterEnabled] = useState(false);
+  const [railSecondFilterEnabled, setRailSecondFilterEnabled] = useState(false); // Filter for second rail
   const [selectedRails, setSelectedRails] = useState([]); // Array to support multiple rails
   const [railDropdownOpen, setRailDropdownOpen] = useState(false);
   const [railSecondDropdownOpen, setRailSecondDropdownOpen] = useState(false); // Dropdown for second rail
   const [railExpandedIndices, setRailExpandedIndices] = useState(new Set()); // Track which rails are expanded
   const [railQuantityManualFlags, setRailQuantityManualFlags] = useState(new Set()); // Track which rails have manual quantity
   const [filtersManuallyChanged, setFiltersManuallyChanged] = useState(false); // Track if filters were manually changed
+  const [filtersSecondManuallyChanged, setFiltersSecondManuallyChanged] = useState(false); // Track if second rail filters were manually changed
   const lastAutoSelectedRailId = useRef(null); // Track last auto-selected rail to prevent infinite loops
   
   // Floor doors section states
@@ -1354,6 +1356,20 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     }
   }, [formData.capacity, formData.railFilterModel, getDefaultRailModel, updateFormData]);
 
+  // Get available models from railsData
+  const availableModels = useMemo(() => {
+    return Array.from(
+      new Set(
+        railsData
+          .map((rail) => {
+            const railData = rail.data || rail;
+            return getFieldValue(railData, "مدل", "model")?.toString().trim();
+          })
+          .filter(Boolean)
+      )
+    ).sort();
+  }, [railsData, getFieldValue]);
+
   // Get available types based on selected model
   const availableTypes = useMemo(() => {
     if (!formData.railFilterModel) {
@@ -1493,6 +1509,80 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     );
   }, [railsData, railFilterEnabled, formData.railFilterModel, formData.railFilterType, formData.railFilterCountry, filterRails]);
 
+  // Filter rails for second rail based on filter settings
+  const filteredRailsSecond = useMemo(() => {
+    if (!railSecondFilterEnabled) return railsData;
+    return filterRails(
+      railsData,
+      formData.railSecondFilterModel || "",
+      formData.railSecondFilterType || "",
+      formData.railSecondFilterCountry || ""
+    );
+  }, [railsData, railSecondFilterEnabled, formData.railSecondFilterModel, formData.railSecondFilterType, formData.railSecondFilterCountry, filterRails]);
+
+  // Get available types for second rail based on selected model
+  const availableTypesSecond = useMemo(() => {
+    if (!formData.railSecondFilterModel) {
+      // If no model selected, return all types
+      return Array.from(
+        new Set(
+          railsData
+            .map((r) => getFieldValue(r.data, "نوع", "type"))
+            .filter(Boolean)
+        )
+      );
+    }
+    // Filter types that exist for the selected model
+    return Array.from(
+      new Set(
+        railsData
+          .filter((rail) => {
+            const railData = rail.data || rail;
+            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+            return railModel === formData.railSecondFilterModel;
+          })
+          .map((r) => getFieldValue(r.data, "نوع", "type"))
+          .filter(Boolean)
+      )
+    );
+  }, [railsData, formData.railSecondFilterModel, getFieldValue]);
+
+  // Get available countries for second rail based on selected model and type
+  const availableCountriesSecond = useMemo(() => {
+    if (!formData.railSecondFilterModel) {
+      // If no model selected, return all countries
+      return Array.from(
+        new Set(
+          railsData
+            .flatMap((r) => {
+              const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+              return country ? [country] : [];
+            })
+            .filter(Boolean)
+        )
+      );
+    }
+    // Filter countries that exist for the selected model and type
+    return Array.from(
+      new Set(
+        railsData
+          .filter((rail) => {
+            const railData = rail.data || rail;
+            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+            const modelMatch = railModel === formData.railSecondFilterModel;
+            const typeMatch = !formData.railSecondFilterType || railType === formData.railSecondFilterType;
+            return modelMatch && typeMatch;
+          })
+          .flatMap((r) => {
+            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+            return country ? [country] : [];
+          })
+          .filter(Boolean)
+      )
+    );
+  }, [railsData, formData.railSecondFilterModel, formData.railSecondFilterType, getFieldValue]);
+
   // حذف ریل‌های تکراری بر اساس ID
   useEffect(() => {
     if (selectedRails.length <= 1) return;
@@ -1548,6 +1638,95 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     // فقط زمانی اجرا می‌شود که selectedRails یا railFilterEnabled یا filtersManuallyChanged تغییر کند
     // فیلترها را از dependencies حذف کردیم تا با تغییر دستی فیلترها، این effect دوباره اجرا نشود
   }, [selectedRails, railFilterEnabled, filtersManuallyChanged, updateFormData]);
+
+  // به‌روزرسانی فیلترهای ریل دوم بر اساس ریل دوم انتخاب شده (فقط اگر فیلترها به صورت دستی تغییر نکرده باشند)
+  useEffect(() => {
+    if (selectedRails.length > 1 && railSecondFilterEnabled && !filtersSecondManuallyChanged) {
+      const secondRail = selectedRails[1];
+      const updates = {};
+      
+      // به‌روزرسانی فیلترهای ریل دوم فقط اگر با ریل انتخاب شده متفاوت باشند
+      if (formData.railSecondFilterModel !== secondRail.model) {
+        updates.railSecondFilterModel = secondRail.model;
+      }
+      if (formData.railSecondFilterType !== secondRail.type) {
+        updates.railSecondFilterType = secondRail.type;
+      }
+      if (formData.railSecondFilterCountry !== secondRail.country) {
+        updates.railSecondFilterCountry = secondRail.country;
+      }
+      
+      if (Object.keys(updates).length > 0) {
+        console.log("🔄 به‌روزرسانی فیلترهای ریل دوم بر اساس ریل انتخاب شده:", updates);
+        updateFormData(updates);
+      }
+    }
+  }, [selectedRails, railSecondFilterEnabled, filtersSecondManuallyChanged, updateFormData]);
+
+  // Reset type and country for second rail if they don't match the selected model
+  useEffect(() => {
+    if (!formData.railSecondFilterModel) {
+      // If model is cleared, clear type and country
+      if (formData.railSecondFilterType || formData.railSecondFilterCountry) {
+        updateFormData({ railSecondFilterType: "", railSecondFilterCountry: "" });
+      }
+      return;
+    }
+
+    const updates = {};
+    
+    // Check if selected type exists for the selected model
+    const currentAvailableTypes = formData.railSecondFilterModel
+      ? Array.from(
+          new Set(
+            railsData
+              .filter((rail) => {
+                const railData = rail.data || rail;
+                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                return railModel === formData.railSecondFilterModel;
+              })
+              .map((r) => getFieldValue(r.data, "نوع", "type"))
+              .filter(Boolean)
+          )
+        )
+      : [];
+    
+    if (formData.railSecondFilterType && !currentAvailableTypes.includes(formData.railSecondFilterType)) {
+      updates.railSecondFilterType = "";
+      console.log(`⚠️ Type "${formData.railSecondFilterType}" does not exist for model "${formData.railSecondFilterModel}", clearing type.`);
+    }
+    
+    // Check if selected country exists for the selected model and type
+    const currentAvailableCountries = formData.railSecondFilterModel
+      ? Array.from(
+          new Set(
+            railsData
+              .filter((rail) => {
+                const railData = rail.data || rail;
+                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                const modelMatch = railModel === formData.railSecondFilterModel;
+                const typeMatch = !formData.railSecondFilterType || railType === formData.railSecondFilterType;
+                return modelMatch && typeMatch;
+              })
+              .flatMap((r) => {
+                const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                return country ? [country] : [];
+              })
+              .filter(Boolean)
+          )
+        )
+      : [];
+    
+    if (formData.railSecondFilterCountry && !currentAvailableCountries.includes(formData.railSecondFilterCountry)) {
+      updates.railSecondFilterCountry = "";
+      console.log(`⚠️ Country "${formData.railSecondFilterCountry}" does not exist for model "${formData.railSecondFilterModel}" and type "${formData.railSecondFilterType || 'all'}", clearing country.`);
+    }
+
+    if (Object.keys(updates).length > 0) {
+      updateFormData(updates);
+    }
+  }, [formData.railSecondFilterModel, formData.railSecondFilterType, formData.railSecondFilterCountry, railsData, getFieldValue, updateFormData]);
 
   // انتخاب خودکار ریل وقتی فیلترها تغییر می‌کند و فقط یک ریل باقی می‌ماند
   useEffect(() => {
@@ -2018,9 +2197,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               <ProfessionalSelect
                 options={[
                   { value: "", label: "همه" },
-                  { value: "T5T9", label: "T5T9" },
-                  { value: "T5T16", label: "T5T16" },
-                  { value: "T9T16", label: "T9T16" },
+                  ...availableModels.map((model) => ({ value: model, label: model })),
                 ]}
                 value={formData.railFilterModel || ""}
                 onChange={(value) => {
@@ -2353,7 +2530,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         {selectedRails.length < 2 && (
           <AddButton
             onClick={() => {
-              setRailFilterEnabled(true); // فعال کردن فیلترها
+              setRailSecondFilterEnabled(true); // فعال کردن فیلترهای ریل دوم
               setRailSecondDropdownOpen(true); // باز کردن dropdown ریل دوم
             }}
           >
@@ -2362,15 +2539,179 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </AddButton>
         )}
 
-        {/* منوی کرکره‌ای انتخاب ریل دوم */}
+        {/* فیلترهای ریل دوم */}
         {selectedRails.length === 1 && (
-          <DropdownContainer style={{ marginTop: "1.5rem" }}>
-            <DropdownButton onClick={() => setRailSecondDropdownOpen(!railSecondDropdownOpen)}>
-              <span>انتخاب ریل دوم از لیست...</span>
-              <Icon name={railSecondDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
-            </DropdownButton>
-            <DropdownMenu isOpen={railSecondDropdownOpen}>
-              {(railFilterEnabled ? filteredRails : railsData).map((rail) => {
+          <div style={{ marginTop: "1.5rem" }}>
+            {/* چک باکس فیلتر ریل دوم */}
+            <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                type="checkbox"
+                checked={railSecondFilterEnabled}
+                onChange={(e) => setRailSecondFilterEnabled(e.target.checked)}
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  cursor: "pointer",
+                  accentColor: "#667eea",
+                }}
+              />
+              <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر ریل دوم</span>
+            </div>
+
+            {/* فیلدهای فیلتر ریل دوم */}
+            {railSecondFilterEnabled && (
+              <div
+                style={{
+                  display: "grid",
+                  gap: "1rem",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  marginBottom: "1rem",
+                  position: "relative",
+                  zIndex: 10,
+                  overflow: "visible",
+                }}
+              >
+                {/* مدل ریل دوم */}
+                <ProfessionalFormGroup label="مدل">
+                  <ProfessionalSelect
+                    options={[
+                      { value: "", label: "همه" },
+                      ...availableModels.map((model) => ({ value: model, label: model })),
+                    ]}
+                    value={formData.railSecondFilterModel || ""}
+                    onChange={(value) => {
+                      console.log("🔵 مدل ریل دوم تغییر کرد:", value);
+                      setFiltersSecondManuallyChanged(true);
+                      const updates = { railSecondFilterModel: value };
+                      
+                      // If model is changed, check if type and country are still valid
+                      if (value) {
+                        // Get valid types for the new model
+                        const validTypes = Array.from(
+                          new Set(
+                            railsData
+                              .filter((rail) => {
+                                const railData = rail.data || rail;
+                                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                                return railModel === value;
+                              })
+                              .map((r) => getFieldValue(r.data, "نوع", "type"))
+                              .filter(Boolean)
+                          )
+                        );
+                        
+                        // Clear type if it doesn't exist for the new model
+                        if (formData.railSecondFilterType && !validTypes.includes(formData.railSecondFilterType)) {
+                          updates.railSecondFilterType = "";
+                        }
+                        
+                        // Get valid countries for the new model and type (if type is still valid)
+                        const currentType = updates.railSecondFilterType !== undefined ? updates.railSecondFilterType : formData.railSecondFilterType;
+                        const validCountries = Array.from(
+                          new Set(
+                            railsData
+                              .filter((rail) => {
+                                const railData = rail.data || rail;
+                                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                                const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                                const modelMatch = railModel === value;
+                                const typeMatch = !currentType || railType === currentType;
+                                return modelMatch && typeMatch;
+                              })
+                              .flatMap((r) => {
+                                const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                                return country ? [country] : [];
+                              })
+                              .filter(Boolean)
+                          )
+                        );
+                        
+                        // Clear country if it doesn't exist for the new model and type
+                        if (formData.railSecondFilterCountry && !validCountries.includes(formData.railSecondFilterCountry)) {
+                          updates.railSecondFilterCountry = "";
+                        }
+                      } else {
+                        // If model is cleared, clear type and country
+                        updates.railSecondFilterType = "";
+                        updates.railSecondFilterCountry = "";
+                      }
+                      
+                      updateFormData(updates);
+                    }}
+                  />
+                </ProfessionalFormGroup>
+
+                {/* نوع ریل دوم */}
+                <ProfessionalFormGroup label="نوع">
+                  <ProfessionalSelect
+                    options={[
+                      { value: "", label: "همه" },
+                      ...availableTypesSecond.map((type) => ({ value: type, label: type })),
+                    ]}
+                    value={formData.railSecondFilterType || ""}
+                    onChange={(value) => {
+                      console.log("🔵 نوع ریل دوم تغییر کرد:", value);
+                      setFiltersSecondManuallyChanged(true);
+                      const updates = { railSecondFilterType: value };
+                      
+                      // Clear country if it doesn't match the new type
+                      if (value && formData.railSecondFilterCountry && formData.railSecondFilterModel) {
+                        // Check if country exists for the new type
+                        const validCountries = Array.from(
+                          new Set(
+                            railsData
+                              .filter((rail) => {
+                                const railData = rail.data || rail;
+                                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                                const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                                return railModel === formData.railSecondFilterModel && railType === value;
+                              })
+                              .flatMap((r) => {
+                                const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                                return country ? [country] : [];
+                              })
+                              .filter(Boolean)
+                          )
+                        );
+                        if (!validCountries.includes(formData.railSecondFilterCountry)) {
+                          updates.railSecondFilterCountry = "";
+                        }
+                      } else if (!value) {
+                        // If type is cleared, clear country too
+                        updates.railSecondFilterCountry = "";
+                      }
+                      
+                      updateFormData(updates);
+                    }}
+                  />
+                </ProfessionalFormGroup>
+
+                {/* کشور ریل دوم */}
+                <ProfessionalFormGroup label="کشور">
+                  <ProfessionalSelect
+                    options={[
+                      { value: "", label: "همه" },
+                      ...availableCountriesSecond.map((country) => ({ value: country, label: country })),
+                    ]}
+                    value={formData.railSecondFilterCountry || ""}
+                    onChange={(value) => {
+                      console.log("🔵 کشور ریل دوم تغییر کرد:", value);
+                      setFiltersSecondManuallyChanged(true);
+                      updateFormData({ railSecondFilterCountry: value });
+                    }}
+                  />
+                </ProfessionalFormGroup>
+              </div>
+            )}
+
+            {/* منوی کرکره‌ای انتخاب ریل دوم */}
+            <DropdownContainer style={{ marginTop: "1rem" }}>
+              <DropdownButton onClick={() => setRailSecondDropdownOpen(!railSecondDropdownOpen)}>
+                <span>انتخاب ریل دوم از لیست...</span>
+                <Icon name={railSecondDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+              </DropdownButton>
+              <DropdownMenu isOpen={railSecondDropdownOpen}>
+                {(railSecondFilterEnabled ? filteredRailsSecond : railsData).map((rail) => {
                 const description = getRailDescription(rail);
                 return (
                   <DropdownItem
@@ -2396,28 +2737,44 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         quantity: calculatedQuantity,
                       };
                       
-                      // بررسی اینکه آیا ریل انتخاب شده همان ریل اول است
-                      const isSameAsFirst = selectedRails[0].id === newRail.id;
-                      
-                      if (isSameAsFirst) {
-                        // اگر همان ریل اول است، فقط dropdown را ببند
-                        setRailSecondDropdownOpen(false);
-                        return;
-                      }
-                      
-                      // اضافه کردن ریل دوم
-                      const updatedRails = [selectedRails[0], newRail];
-                      console.log("✅ ریل دوم اضافه شد:", {
-                        firstRail: selectedRails[0],
-                        secondRail: newRail,
-                        allRails: updatedRails,
+                      // استفاده از functional update برای اطمینان از استفاده از آخرین state
+                      setSelectedRails((prevRails) => {
+                        // بررسی اینکه آیا ریل انتخاب شده همان ریل اول است
+                        if (prevRails.length === 0) {
+                          return [newRail];
+                        }
+                        
+                        const isSameAsFirst = prevRails[0].id === newRail.id;
+                        
+                        if (isSameAsFirst) {
+                          // اگر همان ریل اول است، فقط dropdown را ببند
+                          setRailSecondDropdownOpen(false);
+                          return prevRails;
+                        }
+                        
+                        // اضافه کردن ریل دوم
+                        const updatedRails = [prevRails[0], newRail];
+                        console.log("✅ ریل دوم اضافه شد:", {
+                          firstRail: prevRails[0],
+                          secondRail: newRail,
+                          allRails: updatedRails,
+                        });
+                        return updatedRails;
                       });
-                      setSelectedRails(updatedRails);
+                      
                       setRailSecondDropdownOpen(false);
+                      setFiltersSecondManuallyChanged(false); // Reset flag when rail is selected
                       // Reset manual flags for second rail
                       const newFlags = new Set(railQuantityManualFlags);
                       newFlags.add(1); // Mark second rail as manual (if needed)
                       setRailQuantityManualFlags(newFlags);
+                      
+                      // به‌روزرسانی فیلترهای ریل دوم بر اساس ریل انتخاب شده
+                      updateFormData({ 
+                        railSecondFilterModel: newRail.model,
+                        railSecondFilterType: newRail.type,
+                        railSecondFilterCountry: newRail.country,
+                      });
                     }}
                   >
                     {description}
@@ -2426,6 +2783,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               })}
             </DropdownMenu>
           </DropdownContainer>
+          </div>
         )}
       </ProfessionalCard>
 
