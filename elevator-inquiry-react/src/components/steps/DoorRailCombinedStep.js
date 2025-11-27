@@ -2764,9 +2764,10 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       
                       setRailSecondDropdownOpen(false);
                       setFiltersSecondManuallyChanged(false); // Reset flag when rail is selected
-                      // Reset manual flags for second rail
+                      // Don't mark as manual - let the useEffect calculate quantity automatically
+                      // Reset manual flags for second rail - remove index 1 if exists
                       const newFlags = new Set(railQuantityManualFlags);
-                      newFlags.add(1); // Mark second rail as manual (if needed)
+                      newFlags.delete(1); // Don't mark as manual, let it be calculated
                       setRailQuantityManualFlags(newFlags);
                       
                       // به‌روزرسانی فیلترهای ریل دوم بر اساس ریل انتخاب شده
