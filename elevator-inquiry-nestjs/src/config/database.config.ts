@@ -35,6 +35,7 @@ export const DatabaseConfig: TypeOrmModuleOptions = {
   database: process.env.DATABASE_PG_DB || 'Elevator',
   
   entities: [User, Inquiry, Category, CategoryRow, Formula, Component, LookupTable],
+  migrations: ['dist/migrations/*.js'],
   synchronize: true, // Auto-create tables - Only for development! Set to false in production
   dropSchema: false, // ✅ DISABLED: Keeps existing data safe
   logging: false, // Disabled for cleaner logs

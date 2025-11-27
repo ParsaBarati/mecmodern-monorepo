@@ -57,6 +57,8 @@ const CardContent = styled.div`
   padding: ${props => props.noPadding ? '0' : '24px'};
   color: #495057;
   line-height: 1.6;
+  overflow: visible;
+  position: relative;
 `;
 
 const CardFooter = styled.div`

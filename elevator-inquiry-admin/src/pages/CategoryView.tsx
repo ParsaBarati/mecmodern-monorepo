@@ -366,11 +366,14 @@ interface Category {
   name: string;
   description: string;
   columns: Column[];
+  displaySection?: string;
 }
 
 interface Row {
   id: number;
   data: Record<string, any>;
+  defaultPriority?: number | null;
+  defaultModel?: string | null;
 }
 
 const CategoryView: React.FC = () => {
@@ -434,7 +437,11 @@ const CategoryView: React.FC = () => {
     if (!editingRow) return;
 
     try {
-      await api.put(`/admin/categories/${id}/rows/${editingRow.id}`, { data: editingRow.data });
+      await api.put(`/admin/categories/${id}/rows/${editingRow.id}`, { 
+        data: editingRow.data,
+        defaultPriority: editingRow.defaultPriority,
+        defaultModel: editingRow.defaultModel,
+      });
       setShowEditModal(false);
       setEditingRow(null);
       fetchRows();
@@ -752,6 +759,49 @@ const CategoryView: React.FC = () => {
                   )}
                 </FormGroup>
               ))}
+              
+              {/* Default Priority Selection */}
+              <FormGroup>
+                <Label>پیش‌فرض (اولویت):</Label>
+                <Select
+                  value={editingRow?.defaultPriority || ''}
+                  onChange={(e) =>
+                    setEditingRow({
+                      ...editingRow!,
+                      defaultPriority: e.target.value ? parseInt(e.target.value) : null,
+                    })
+                  }
+                >
+                  <option value="">بدون پیش‌فرض</option>
+                  <option value="1">پیش‌فرض 1</option>
+                  <option value="2">پیش‌فرض 2</option>
+                  <option value="3">پیش‌فرض 3</option>
+                </Select>
+              </FormGroup>
+
+              {/* Default Model for Rail Category */}
+              {category?.displaySection === 'rails' && (
+                <FormGroup>
+                  <Label>مدل (برای ریل):</Label>
+                  <Select
+                    value={editingRow?.defaultModel || ''}
+                    onChange={(e) =>
+                      setEditingRow({
+                        ...editingRow!,
+                        defaultModel: e.target.value || null,
+                      })
+                    }
+                  >
+                    <option value="">بدون مدل</option>
+                    <option value="T5T9">T5T9</option>
+                    <option value="T5T16">T5T16</option>
+                    <option value="T9T16">T9T16</option>
+                  </Select>
+                  <div style={{ fontSize: '0.85rem', color: '#6c757d', marginTop: '5px' }}>
+                    برای دسته‌بندی ریل، می‌توانید برای هر مدل سه پیش‌فرض انتخاب کنید
+                  </div>
+                </FormGroup>
+              )}
             </FormGrid>
           </ModalBody>
           <ModalFooter>

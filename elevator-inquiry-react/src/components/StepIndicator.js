@@ -31,12 +31,12 @@ const StepCircle = styled.div`
   height: 60px;
   border-radius: 50%;
   background: ${props => {
-    if (props.completed) return 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
-    if (props.active) return 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+    if (props.$completed) return 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
+    if (props.$active) return 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
     return '#e9ecef';
   }};
   color: ${props => {
-    if (props.completed || props.active) return 'white';
+    if (props.$completed || props.$active) return 'white';
     return '#6c757d';
   }};
   display: flex;
@@ -47,13 +47,13 @@ const StepCircle = styled.div`
   margin-bottom: 0.75rem;
   transition: all 0.3s ease;
   box-shadow: ${props => {
-    if (props.active) return '0 8px 24px rgba(102, 126, 234, 0.4)';
-    if (props.completed) return '0 4px 16px rgba(40, 167, 69, 0.3)';
+    if (props.$active) return '0 8px 24px rgba(102, 126, 234, 0.4)';
+    if (props.$completed) return '0 4px 16px rgba(40, 167, 69, 0.3)';
     return '0 2px 8px rgba(0,0,0,0.1)';
   }};
   border: 3px solid ${props => {
-    if (props.completed) return '#28a745';
-    if (props.active) return '#667eea';
+    if (props.$completed) return '#28a745';
+    if (props.$active) return '#667eea';
     return 'transparent';
   }};
 `;
@@ -62,8 +62,8 @@ const StepTitle = styled.span`
   font-size: 1rem;
   font-weight: 600;
   color: ${props => {
-    if (props.completed) return '#28a745';
-    if (props.active) return '#667eea';
+    if (props.$completed) return '#28a745';
+    if (props.$active) return '#667eea';
     return '#6c757d';
   }};
   text-align: center;
@@ -75,12 +75,12 @@ const StepTitle = styled.span`
 const Connector = styled.div`
   width: 50px;
   height: 3px;
-  background: ${props => props.completed ? 'linear-gradient(90deg, #28a745 0%, #20c997 100%)' : '#e9ecef'};
+  background: ${props => props.$completed ? 'linear-gradient(90deg, #28a745 0%, #20c997 100%)' : '#e9ecef'};
   margin: 0 15px;
   align-self: center;
   transition: all 0.3s ease;
   border-radius: 2px;
-  box-shadow: ${props => props.completed ? '0 2px 8px rgba(40, 167, 69, 0.3)' : 'none'};
+  box-shadow: ${props => props.$completed ? '0 2px 8px rgba(40, 167, 69, 0.3)' : 'none'};
 `;
 
 const StepIndicator = ({ steps, currentStep, onStepClick }) => {
@@ -95,20 +95,20 @@ const StepIndicator = ({ steps, currentStep, onStepClick }) => {
           <React.Fragment key={step.id}>
             <Step onClick={() => onStepClick(stepNumber)}>
               <StepCircle 
-                active={isActive}
-                completed={isCompleted}
+                $active={isActive}
+                $completed={isCompleted}
               >
                 {isCompleted ? '✓' : stepNumber}
               </StepCircle>
               <StepTitle 
-                active={isActive}
-                completed={isCompleted}
+                $active={isActive}
+                $completed={isCompleted}
               >
                 {step.title}
               </StepTitle>
             </Step>
             {index < steps.length - 1 && (
-              <Connector completed={isCompleted} />
+              <Connector $completed={isCompleted} />
             )}
           </React.Fragment>
         );

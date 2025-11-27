@@ -2,22 +2,26 @@ import React, { useState, useRef, useEffect, useContext, useMemo } from 'react';
 import styled from 'styled-components';
 import { ValidationContext } from './ProfessionalValidator';
 
+// Global z-index counter for managing dropdown layering
+// Start from a very high z-index to ensure dropdowns appear above all other content
+let zIndexCounter = 9999999;
+
 const SelectContainer = styled.div`
   position: relative;
   width: 100%;
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
-  z-index: ${props => props.isOpen ? 10000 : 'auto'};
   overflow: visible;
+  z-index: ${props => props.$isOpen ? (props.$zIndex || 9999999) : 'auto'};
 `;
 
 const SelectButton = styled.button`
   width: 100%;
   padding: 14px 16px;
   border: 2px solid ${props => {
-    if (props.validationStatus === 'error') return '#dc2626';
-    if (props.validationStatus === 'warning') return '#d97706';
-    if (props.validationStatus === 'success') return '#16a34a';
-    if (props.isOpen) return '#667eea';
+    if (props.$validationStatus === 'error') return '#dc2626';
+    if (props.$validationStatus === 'warning') return '#d97706';
+    if (props.$validationStatus === 'success') return '#16a34a';
+    if (props.$isOpen) return '#667eea';
     return '#e1e5e9';
   }};
   border-radius: 12px;
@@ -27,28 +31,28 @@ const SelectButton = styled.button`
   transition: all 0.3s ease;
   font-size: 1rem;
   font-weight: 500;
-  color: ${props => props.hasValue ? '#2c3e50' : '#6c757d'};
+  color: ${props => props.$hasValue ? '#2c3e50' : '#6c757d'};
   display: flex;
   align-items: center;
   justify-content: space-between;
   box-shadow: ${props => {
-    if (props.validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.15)';
-    if (props.validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.15)';
-    if (props.validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.15)';
-    return props.isOpen ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)';
+    if (props.$validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.15)';
+    if (props.$validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.15)';
+    if (props.$validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.15)';
+    return props.$isOpen ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)';
   }};
   
   &:hover {
     border-color: ${props => {
-      if (props.validationStatus === 'error') return '#dc2626';
-      if (props.validationStatus === 'warning') return '#d97706';
-      if (props.validationStatus === 'success') return '#16a34a';
+      if (props.$validationStatus === 'error') return '#dc2626';
+      if (props.$validationStatus === 'warning') return '#d97706';
+      if (props.$validationStatus === 'success') return '#16a34a';
       return '#667eea';
     }};
     box-shadow: ${props => {
-      if (props.validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.2)';
-      if (props.validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.2)';
-      if (props.validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.2)';
+      if (props.$validationStatus === 'error') return '0 4px 20px rgba(220, 38, 38, 0.2)';
+      if (props.$validationStatus === 'warning') return '0 4px 20px rgba(217, 119, 6, 0.2)';
+      if (props.$validationStatus === 'success') return '0 4px 20px rgba(22, 163, 74, 0.2)';
       return '0 4px 20px rgba(102, 126, 234, 0.1)';
     }};
   }
@@ -56,15 +60,15 @@ const SelectButton = styled.button`
   &:focus {
     outline: none;
     border-color: ${props => {
-      if (props.validationStatus === 'error') return '#dc2626';
-      if (props.validationStatus === 'warning') return '#d97706';
-      if (props.validationStatus === 'success') return '#16a34a';
+      if (props.$validationStatus === 'error') return '#dc2626';
+      if (props.$validationStatus === 'warning') return '#d97706';
+      if (props.$validationStatus === 'success') return '#16a34a';
       return '#667eea';
     }};
     box-shadow: ${props => {
-      if (props.validationStatus === 'error') return '0 0 0 4px rgba(220, 38, 38, 0.1)';
-      if (props.validationStatus === 'warning') return '0 0 0 4px rgba(217, 119, 6, 0.1)';
-      if (props.validationStatus === 'success') return '0 0 0 4px rgba(22, 163, 74, 0.1)';
+      if (props.$validationStatus === 'error') return '0 0 0 4px rgba(220, 38, 38, 0.1)';
+      if (props.$validationStatus === 'warning') return '0 0 0 4px rgba(217, 119, 6, 0.1)';
+      if (props.$validationStatus === 'success') return '0 0 0 4px rgba(22, 163, 74, 0.1)';
       return '0 0 0 4px rgba(102, 126, 234, 0.1)';
     }};
   }
@@ -82,7 +86,7 @@ const SelectIcon = styled.div`
   align-items: center;
   justify-content: center;
   transition: transform 0.3s ease;
-  transform: ${props => props.isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};
+  transform: ${props => props.$isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};
   
   &::after {
     content: '';
@@ -101,22 +105,18 @@ const Dropdown = styled.div`
   right: 0;
   background: white;
   border: 2px solid ${props => {
-    if (props.validationStatus === 'error') return '#dc2626';
-    if (props.validationStatus === 'warning') return '#d97706';
-    if (props.validationStatus === 'success') return '#16a34a';
+    if (props.$validationStatus === 'error') return '#dc2626';
+    if (props.$validationStatus === 'warning') return '#d97706';
+    if (props.$validationStatus === 'success') return '#16a34a';
     return '#e1e5e9';
   }};
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.12);
-  z-index: 9999;
+  z-index: ${props => props.$zIndex ? props.$zIndex + 1 : 99999999};
   max-height: 300px;
   overflow-y: auto;
   margin-top: 4px;
-  opacity: ${props => props.isOpen ? 1 : 0};
-  visibility: ${props => props.isOpen ? 'visible' : 'hidden'};
-  transform: ${props => props.isOpen ? 'translateY(0)' : 'translateY(-10px)'};
-  transition: all 0.3s ease;
-  overflow: visible;
+  display: ${props => props.$isOpen ? 'block' : 'none'};
 `;
 
 const SearchInput = styled.input`
@@ -188,8 +188,10 @@ const ProfessionalSelect = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [zIndex, setZIndex] = useState(null);
   const selectRef = useRef(null);
   const searchRef = useRef(null);
+  const dropdownRef = useRef(null);
   const validation = useContext(ValidationContext);
 
   const filteredOptions = options.filter(option =>
@@ -199,16 +201,30 @@ const ProfessionalSelect = ({
   const selectedOption = options.find(option => option.value === value);
 
   useEffect(() => {
+    if (isOpen) {
+      // Increment z-index counter and assign it to this dropdown
+      zIndexCounter += 1;
+      setZIndex(zIndexCounter);
+    } else {
+      // Reset z-index when closed
+      setZIndex(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
-      if (selectRef.current && !selectRef.current.contains(event.target)) {
+      if (selectRef.current && !selectRef.current.contains(event.target) &&
+          dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
         setSearchTerm('');
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && searchable && searchRef.current) {
@@ -238,23 +254,28 @@ const ProfessionalSelect = ({
   }, [validation, value]);
 
   return (
-    <SelectContainer ref={selectRef} className={className} isOpen={isOpen}>
+    <SelectContainer ref={selectRef} className={className} $isOpen={isOpen} $zIndex={zIndex}>
       <SelectButton
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        isOpen={isOpen}
-        hasValue={!!selectedOption}
+        $isOpen={isOpen}
+        $hasValue={!!selectedOption}
         disabled={disabled}
         onKeyDown={handleKeyDown}
-        validationStatus={validationStatus}
+        $validationStatus={validationStatus}
       >
         <SelectText>
           {selectedOption ? selectedOption.label : placeholder}
         </SelectText>
-        {!hideArrow && <SelectIcon isOpen={isOpen} />}
+        {!hideArrow && <SelectIcon $isOpen={isOpen} />}
       </SelectButton>
       
-      <Dropdown isOpen={isOpen} validationStatus={validationStatus}>
+      <Dropdown 
+        ref={dropdownRef}
+        $isOpen={isOpen} 
+        $validationStatus={validationStatus}
+        $zIndex={zIndex || 9999999}
+      >
         {searchable && (
           <SearchInput
             ref={searchRef}

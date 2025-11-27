@@ -54,6 +54,7 @@ const SuccessMessage = styled.div`
 
 const InputWrapper = styled.div`
   position: relative;
+  overflow: visible;
 `;
 
 const ProfessionalFormGroup = ({

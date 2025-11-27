@@ -155,8 +155,20 @@ export class DynamicCategoryService {
     await this.rowRepository.delete({ categoryId });
   }
 
-  async updateRow(rowId: number, rowData: Record<string, any>): Promise<CategoryRow> {
-    await this.rowRepository.update(rowId, { data: rowData });
+  async updateRow(
+    rowId: number, 
+    rowData: Record<string, any>,
+    defaultPriority?: number | null,
+    defaultModel?: string | null
+  ): Promise<CategoryRow> {
+    const updateData: any = { data: rowData };
+    if (defaultPriority !== undefined) {
+      updateData.defaultPriority = defaultPriority;
+    }
+    if (defaultModel !== undefined) {
+      updateData.defaultModel = defaultModel;
+    }
+    await this.rowRepository.update(rowId, updateData);
     const updatedRow = await this.rowRepository.findOne({ where: { id: rowId } });
     if (!updatedRow) {
       throw new NotFoundException(`Row with ID ${rowId} not found`);

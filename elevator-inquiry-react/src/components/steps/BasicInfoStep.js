@@ -14,6 +14,8 @@ const StepContainer = styled.div`
   max-width: 900px;
   margin: 0 auto;
   padding: 1rem;
+  overflow: visible;
+  position: relative;
 `;
 
 const OptionGrid = styled.div`
@@ -150,6 +152,29 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
     }
   }, []);
 
+  // محاسبه خودکار تعداد درب کابین بر اساس hasTwoDoors
+  useEffect(() => {
+    const cabinDoorsCount = formData.hasTwoDoors ? 2 : 1;
+    if (formData.cabinDoorsCount !== cabinDoorsCount) {
+      updateFormData({ cabinDoorsCount });
+    }
+  }, [formData.hasTwoDoors]);
+
+  // محاسبه خودکار تعداد درب طبقات بر اساس hasTwoDoors
+  useEffect(() => {
+    let floorDoorsCount = 0;
+    if (formData.hasTwoDoors) {
+      // اگر کابین 2 درب باشد، تعداد درب طبقات برابر با تعداد توقف
+      floorDoorsCount = parseInt(formData.stops) || 0;
+    } else {
+      // در غیر اینصورت برابر با تعداد طبقات
+      floorDoorsCount = parseInt(formData.floors) || 0;
+    }
+    if (formData.floorDoorsCount !== floorDoorsCount) {
+      updateFormData({ floorDoorsCount });
+    }
+  }, [formData.hasTwoDoors, formData.stops, formData.floors]);
+
   // تنظیم مقدار پیش‌فرض stops برابر floors (اگر stops صفر باشد)
   useEffect(() => {
     const floors = parseInt(formData.floors) || 0;
@@ -280,7 +305,13 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
           style={{ marginTop: '2rem' }}
           subtitle="اطلاعات پایه ساختمان برای محاسبات"
         >
-          <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          <div style={{ 
+            display: 'grid', 
+            gap: '1.5rem', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            position: 'relative',
+            overflow: 'visible'
+          }}>
             <ProfessionalValidator
               value={formData.floors}
               rules={validationRules.floors}
@@ -302,8 +333,15 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
                     { value: '8', label: '8 طبقه' },
                     { value: '9', label: '9 طبقه' },
                     { value: '10', label: '10 طبقه' },
+                    { value: '11', label: '11 طبقه' },
                     { value: '12', label: '12 طبقه' },
+                    { value: '13', label: '13 طبقه' },
+                    { value: '14', label: '14 طبقه' },
                     { value: '15', label: '15 طبقه' },
+                    { value: '16', label: '16 طبقه' },
+                    { value: '17', label: '17 طبقه' },
+                    { value: '18', label: '18 طبقه' },
+                    { value: '19', label: '19 طبقه' },
                     { value: '20', label: '20 طبقه' }
                   ]}
                   value={formData.floors?.toString() || ''}
@@ -434,51 +472,102 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             )}
 
-            {/* فیلد قابل ویرایش: ارتفاع میانگین طبقات */}
-            <ProfessionalFormGroup 
-              label="ارتفاع میانگین طبقات (متر)"
-              helpText="ارتفاع میانگین طبقات را وارد کنید (پیش‌فرض: 3.6 متر)"
-            >
-              <ProfessionalNumberInput
-                value={formData.floorHeight || 3.6}
-                onChange={(value) => updateFormData({ floorHeight: parseFloat(value) || 3.6 })}
-                min={0}
-                step={0.1}
-                precision={1}
-                placeholder="3.6"
-              />
-            </ProfessionalFormGroup>
-
             {/* فیلد محاسبه شده: طول چاله آسانسور */}
             <ProfessionalFormGroup 
               label="طول چاله آسانسور (متر)"
-              helpText="محاسبه خودکار بر اساس تعداد و ارتفاع طبقات"
+              helpText={formData.manualPitDepth ? "ورود دستی طول چاله آسانسور" : "محاسبه خودکار بر اساس تعداد و ارتفاع طبقات (پیش‌فرض ارتفاع: 3.6 متر)"}
             >
-              <ReadOnlyInput>
-                <ProfessionalNumberInput
-                  value={formData.pitDepth ? Number(formData.pitDepth).toFixed(1) : ''}
-                  disabled
-                  readOnly
-                  hideArrows={true}
-                  min={0}
-                  step={0.1}
-                  precision={1}
-                  placeholder="محاسبه خودکار"
-                  unit="متر"
-                  style={{ 
-                    backgroundColor: '#f8f9fa', 
-                    cursor: 'not-allowed',
-                    opacity: 0.8,
-                    MozAppearance: 'textfield'
-                  }}
-                />
-              </ReadOnlyInput>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.manualPitDepth || false}
+                    onChange={(e) => {
+                      updateFormData({ 
+                        manualPitDepth: e.target.checked,
+                        // اگر چک باکس برداشته شد، pitDepth را صفر کن تا دوباره محاسبه شود
+                        pitDepth: e.target.checked ? formData.pitDepth : 0
+                      });
+                    }}
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      cursor: 'pointer',
+                      accentColor: '#667eea'
+                    }}
+                  />
+                  <span style={{ 
+                    color: '#495057',
+                    fontSize: '0.9rem',
+                    fontWeight: 500
+                  }}>
+                    ورود دستی
+                  </span>
+                </div>
+                {formData.manualPitDepth ? (
+                  <ProfessionalNumberInput
+                    value={formData.pitDepth || ''}
+                    onChange={(value) => updateFormData({ pitDepth: parseFloat(value) || 0 })}
+                    min={0}
+                    step={0.1}
+                    precision={1}
+                    placeholder="طول چاله (متر)"
+                    unit="متر"
+                    style={{ flex: 1 }}
+                  />
+                ) : (
+                  <ReadOnlyInput style={{ flex: 1 }}>
+                    <ProfessionalNumberInput
+                      value={formData.pitDepth ? Number(formData.pitDepth).toFixed(1) : ''}
+                      disabled
+                      readOnly
+                      hideArrows={true}
+                      min={0}
+                      step={0.1}
+                      precision={1}
+                      placeholder="محاسبه خودکار"
+                      unit="متر"
+                      style={{ 
+                        backgroundColor: '#f8f9fa', 
+                        cursor: 'not-allowed',
+                        opacity: 0.8,
+                        MozAppearance: 'textfield'
+                      }}
+                    />
+                  </ReadOnlyInput>
+                )}
+              </div>
+              {!formData.manualPitDepth && (
+                <div style={{ 
+                  marginTop: '8px', 
+                  fontSize: '0.85rem', 
+                  color: '#6c757d',
+                  fontStyle: 'italic'
+                }}>
+                  مقدار پیش‌فرض ارتفاع میانگین طبقات: 3.6 متر
+                </div>
+              )}
             </ProfessionalFormGroup>
+
+            {/* دکمه ویرایش ارتفاع طبقات */}
+            {formData.floors > 0 && !showFloorHeights && (
+              <div style={{ 
+                gridColumn: '1 / -1',
+                display: 'flex', 
+                justifyContent: 'center', 
+                marginTop: '1rem'
+              }}>
+                <EditButton onClick={() => setShowFloorHeights(true)}>
+                  <Icon name="settings" size="small" />
+                  ویرایش ارتفاع طبقات
+                </EditButton>
+              </div>
+            )}
           </div>
         </ProfessionalCard>
       )}
 
-      {/* دکمه ویرایش برای نمایش بخش ارتفاع طبقات */}
+      {/* دکمه ویرایش برای نمایش بخش ارتفاع طبقات - نسخه پشتیبان */}
       {formData.invoiceTypes && formData.invoiceTypes.length > 0 && formData.floors > 0 && !showFloorHeights && (
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.5rem' }}>
           <EditButton onClick={() => setShowFloorHeights(true)}>
@@ -497,7 +586,14 @@ const BasicInfoStep = ({ formData, updateFormData }) => {
             elevation={2}
             style={{ marginTop: '2rem' }}
           >
-            <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+            <div style={{ 
+              display: 'grid', 
+              gap: '1.5rem', 
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              position: 'relative',
+              overflow: 'visible',
+              zIndex: 1
+            }}>
               {Array.from({ length: parseInt(formData.floors) || 0 }, (_, index) => {
                 const floorNumber = index + 1;
                 return (

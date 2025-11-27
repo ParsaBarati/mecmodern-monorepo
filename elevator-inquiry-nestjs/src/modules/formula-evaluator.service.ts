@@ -238,6 +238,11 @@ export class FormulaEvaluatorService {
           if (formula.targetField && formula.targetField !== formula.name) {
             context.set(formula.targetField, result);
             this.logger.debug(`  → Stored as both "${formula.name}" and "${formula.targetField}": ${result}`);
+            
+            // Special logging for important calculated values
+            if (formula.targetField === 'railQuantity') {
+              this.logger.log(`  ✓ railQuantity calculated and stored: ${result}`);
+            }
           } else {
             this.logger.debug(`  → Stored as "${formula.name}": ${result}`);
           }
@@ -389,6 +394,16 @@ export class FormulaEvaluatorService {
           if (mapping.source === 'calculated' && mapping.sourceField) {
             englishVarName = mapping.sourceField;
             value = context.get(mapping.sourceField) || context.get(persianVarName);
+            
+            // If calculated variable is missing, log warning and use 0 as default
+            // This allows formulas with conditional checks (e.g., if(railQuantity > 0, ...)) to work
+            if (value === undefined) {
+              this.logger.warn(
+                `Calculated variable "${englishVarName}" (${persianVarName}) not found in context for formula "${formula.name}". ` +
+                `Available context keys: ${Array.from(context.keys()).join(', ')}. Using default value 0.`
+              );
+              value = 0;
+            }
           } else if (mapping.source === 'userInput') {
             const englishMappings: Record<string, string> = {
               'نوع درب': 'doorType',
@@ -401,19 +416,32 @@ export class FormulaEvaluatorService {
             };
             englishVarName = englishMappings[persianVarName] || persianVarName;
             value = context.get(englishVarName);
+            
+            // Log warning if userInput variable is missing
+            if (value === undefined) {
+              this.logger.warn(
+                `User input variable "${englishVarName}" (${persianVarName}) not found in context for formula "${formula.name}"`
+              );
+            }
           } else if (mapping.source === 'category' && mapping.sourceField) {
             englishVarName = mapping.sourceField;
             value = context.get(mapping.sourceField);
+            
+            if (value === undefined) {
+              this.logger.warn(
+                `Category variable "${englishVarName}" (${persianVarName}) not found in context for formula "${formula.name}"`
+              );
+            }
           } else {
             englishVarName = persianVarName;
             value = context.get(persianVarName);
           }
           
           // Set the value in context using the English name (for formula evaluation)
-          if (value !== undefined) {
-            contextForFormula.set(englishVarName, value);
-            this.logger.debug(`Variable ${englishVarName} = ${value} (mapped from "${persianVarName}")`);
-          }
+          // Always set the value, even if undefined, to ensure the variable exists in the context
+          // This prevents "variable is not defined" errors during evaluation
+          contextForFormula.set(englishVarName, value !== undefined ? value : 0);
+          this.logger.debug(`Variable ${englishVarName} = ${value !== undefined ? value : 0} (mapped from "${persianVarName}", source: ${mapping.source})`);
         }
         
         return this.formulaParser.parseAndEvaluate(

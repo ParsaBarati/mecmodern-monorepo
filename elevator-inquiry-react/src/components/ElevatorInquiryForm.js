@@ -211,6 +211,13 @@ const ElevatorInquiryForm = () => {
     hasEngineRoom: '', // موتورخانه: دارد/ندارد
     hasTwoDoors: false, // کابین 2 درب: boolean (چک باکس)
     totalCabinDoors: 0, // کابین 2 درب - تعداد توقف (فقط اگر hasTwoDoors === true)
+    manualPitDepth: false, // چک باکس برای ورود دستی طول چاله
+    cabinDoorsCount: 1, // تعداد درب کابین (محاسبه خودکار: 1 یا 2)
+    floorDoorsCount: 0, // تعداد درب طبقات (محاسبه خودکار)
+    // Rail filter fields
+    railFilterModel: '', // مدل ریل برای فیلتر
+    railFilterType: '', // نوع ریل برای فیلتر
+    railFilterCountry: '', // کشور ریل برای فیلتر
     
     // Floor Doors (new step)
     floorDoorType: '', // نوع درب طبقات: automatic/hinged/combined
@@ -246,6 +253,23 @@ const ElevatorInquiryForm = () => {
     autoBoltSize8Quantity: null,
     autoBoltSize10Quantity: null,
     autoBoltSize12Quantity: null,
+    
+    // Accessories quantities (for DoorRailCombinedStep)
+    bracket_t9: 0,
+    bracket_t5: 0,
+    bracket_t16: 0,
+    loghme_t9: 0,
+    loghme_t5: 0,
+    loghme_t16: 0,
+    pashtband_t9: 0,
+    pashtband_t5: 0,
+    pashtband_t16: 0,
+    pashtbandT9Price: 0,
+    pashtbandT5Price: 0,
+    pashtbandT16Price: 0,
+    screw_8: 0,
+    screw_10: 0,
+    screw_12: 0,
   });
 
   console.log('formData', formData);
@@ -255,6 +279,12 @@ const ElevatorInquiryForm = () => {
   // Calculate pitDepth separately (only needs building info, not rail data)
   useEffect(() => {
     const calculatePitDepth = async () => {
+      // اگر کاربر چک باکس ورود دستی را زده باشد، محاسبه نکن
+      if (formData.manualPitDepth) {
+        console.log('📝 Manual pit depth mode - skipping calculation');
+        return;
+      }
+
       // Only calculate if we have the required building info
       if (!formData.buildingType || !formData.floors || !formData.capacity) {
         console.log('⚠️ Missing required data for pitDepth calculation:', {
@@ -337,7 +367,7 @@ const ElevatorInquiryForm = () => {
             finalPitDepth = pitDepthNoMachineRoom;
           }
 
-          if (finalPitDepth !== null) {
+          if (finalPitDepth !== null && !formData.manualPitDepth) {
             const pitDepthNumber = Number(finalPitDepth);
             if (!Number.isNaN(pitDepthNumber)) {
               // گرد کردن به یک رقم اعشار
@@ -372,6 +402,7 @@ const ElevatorInquiryForm = () => {
     formData.capacity,
     formData.hasEngineRoom,
     formData.floorHeight,
+    formData.manualPitDepth,
     formData.floorHeight_1, formData.floorHeight_2, formData.floorHeight_3,
     formData.floorHeight_4, formData.floorHeight_5, formData.floorHeight_6,
     formData.floorHeight_7, formData.floorHeight_8, formData.floorHeight_9,

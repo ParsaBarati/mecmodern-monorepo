@@ -121,9 +121,18 @@ export class DynamicCategoryController {
   async updateRow(
     @Param('categoryId') categoryId: number,
     @Param('rowId') rowId: number,
-    @Body() body: { data: Record<string, any> },
+    @Body() body: { 
+      data: Record<string, any>;
+      defaultPriority?: number | null;
+      defaultModel?: string | null;
+    },
   ) {
-    return this.categoryService.updateRow(rowId, body.data);
+    return this.categoryService.updateRow(
+      rowId, 
+      body.data,
+      body.defaultPriority,
+      body.defaultModel
+    );
   }
 
   @Delete(':categoryId/rows/:rowId')

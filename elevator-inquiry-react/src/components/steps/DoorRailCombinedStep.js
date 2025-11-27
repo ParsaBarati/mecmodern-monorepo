@@ -127,6 +127,128 @@ const PriceDisplay = styled.div`
   direction: ltr;
 `;
 
+const CollapsibleHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: ${(props) => (props.isOpen ? "#f0f4ff" : "#f8f9fa")};
+  border: 2px solid ${(props) => (props.isOpen ? "#667eea" : "#e1e5e9")};
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: ${(props) => (props.isOpen ? "1rem" : "0")};
+
+  &:hover {
+    border-color: #667eea;
+    background: #f0f4ff;
+  }
+`;
+
+const CollapsibleContent = styled.div`
+  padding: 1.5rem;
+  background: white;
+  border: 2px solid #e1e5e9;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  margin-top: -1rem;
+  margin-bottom: 1rem;
+  display: ${(props) => (props.isOpen ? "block" : "none")};
+`;
+
+const DropdownContainer = styled.div`
+  position: relative;
+  margin-bottom: 1rem;
+`;
+
+const DropdownButton = styled.button`
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 2px solid #e1e5e9;
+  border-radius: 8px;
+  text-align: right;
+  cursor: pointer;
+  font-family: 'Yekan Bakh', sans-serif;
+  font-size: 0.95rem;
+  color: #495057;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.3s ease;
+
+  &:hover {
+    border-color: #667eea;
+  }
+`;
+
+const DropdownMenu = styled.div`
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 2px solid #667eea;
+  border-radius: 8px;
+  margin-top: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: ${(props) => (props.isOpen ? "block" : "none")};
+`;
+
+const DropdownItem = styled.div`
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border-bottom: 1px solid #f0f0f0;
+
+  &:hover {
+    background: #f0f4ff;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const AddButton = styled.button`
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Yekan Bakh', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 1rem;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+`;
+
+const RemoveButton = styled.button`
+  padding: 0.5rem 1rem;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Yekan Bakh', sans-serif;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: #c82333;
+    transform: translateY(-1px);
+  }
+`;
+
 const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [expandedSection, setExpandedSection] = useState("rail");
   const [isRailQuantityManual, setIsRailQuantityManual] = useState(false);
@@ -146,6 +268,20 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [selectedHingedDoor, setSelectedHingedDoor] = useState(null);
   const [floorSteelCoverData, setFloorSteelCoverData] = useState([]);
   const [selectedFloorSteelCover, setSelectedFloorSteelCover] = useState(null);
+  
+  // Rail section states
+  const [railsData, setRailsData] = useState([]);
+  const [railFilterEnabled, setRailFilterEnabled] = useState(false);
+  const [selectedRails, setSelectedRails] = useState([]); // Array to support multiple rails
+  const [railDropdownOpen, setRailDropdownOpen] = useState(false);
+  const [railExpandedIndices, setRailExpandedIndices] = useState(new Set()); // Track which rails are expanded
+  const [railQuantityManualFlags, setRailQuantityManualFlags] = useState(new Set()); // Track which rails have manual quantity
+  
+  // Floor doors section states
+  const [selectedFloorDoors, setSelectedFloorDoors] = useState([]); // Array to support multiple floor doors
+  const [floorDoorDropdownOpen, setFloorDoorDropdownOpen] = useState(false);
+  const [floorDoorExpandedIndices, setFloorDoorExpandedIndices] = useState(new Set());
+  const [hasSteelCover, setHasSteelCover] = useState(false);
 
   // گزینه‌های نوع درب طبقات
   const floorDoorTypeOptions = [
@@ -260,6 +396,34 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     fetchFloorSteelCover();
   }, []);
 
+  // دریافت داده‌های ریل از API
+  useEffect(() => {
+    const fetchRails = async () => {
+      try {
+        // دریافت دسته‌بندی ریل
+        const categoryResponse = await axios.get(
+          `${API_BASE_URL}/api/categories/by-section/rails`
+        );
+        if (!categoryResponse.data || !categoryResponse.data.id) {
+          console.warn("دسته‌بندی ریل یافت نشد");
+          return;
+        }
+
+        // دریافت ردیف‌های دسته‌بندی
+        const rowsResponse = await axios.get(
+          `${API_BASE_URL}/api/categories/${categoryResponse.data.id}/rows`
+        );
+        if (rowsResponse.data) {
+          setRailsData(rowsResponse.data);
+          console.log("✅ Rails data loaded:", rowsResponse.data.length, "items");
+        }
+      } catch (error) {
+        console.error("❌ Error fetching rails:", error);
+      }
+    };
+    fetchRails();
+  }, []);
+
   // Helper function to get field value with flexible key matching
   const getFieldValue = useCallback((data, ...possibleKeys) => {
     // First try exact match
@@ -284,6 +448,38 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     }
     return null;
   }, []);
+
+  // Get default rail model based on capacity
+  const getDefaultRailModel = useCallback((capacity) => {
+    const cap = parseInt(capacity) || 0;
+    if (cap === 6 || cap === 8) return "T5T9";
+    if (cap === 10 || cap === 13) return "T5T16";
+    if (cap >= 16) return "T9T16";
+    return "T5T9"; // Default fallback
+  }, []);
+
+  // Get rail description from category row data
+  const getRailDescription = useCallback((railRow) => {
+    if (!railRow || !railRow.data) return "بدون شرح";
+    return getFieldValue(railRow.data, "شرح کالا", "شرح", "description", "نام", "name") || "بدون شرح";
+  }, [getFieldValue]);
+
+  // Filter rails based on model, type, and country
+  const filterRails = useCallback((rails, model, type, country) => {
+    if (!rails || rails.length === 0) return [];
+    return rails.filter((rail) => {
+      const railData = rail.data || rail;
+      const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+      const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+      const railCountry = getFieldValue(railData, "کشور", "کشورها", "countries", "country")?.toString().trim();
+      
+      const modelMatch = !model || railModel === model;
+      const typeMatch = !type || railType === type;
+      const countryMatch = !country || railCountry === country;
+      
+      return modelMatch && typeMatch && countryMatch;
+    });
+  }, [getFieldValue]);
 
   // فیلتر کردن داده‌های درب اتوماتیک بر اساس انتخاب‌های کاربر
   const filteredAutomaticDoors = useMemo(() => {
@@ -769,7 +965,15 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       return Number.isNaN(num) ? null : num;
     };
 
-    const railQuantity = toNumberOrNull(formData.railQuantity);
+    // استفاده از selectedRails برای دریافت railQuantity و railType
+    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
+    const railQuantityFromSelected = currentRail ? toNumberOrNull(currentRail.quantity) : null;
+    const railTypeFromSelected = currentRail?.model || null;
+    
+    // استفاده از formData به عنوان fallback
+    const railQuantity = railQuantityFromSelected !== null ? railQuantityFromSelected : toNumberOrNull(formData.railQuantity);
+    const railType = railTypeFromSelected || formData.railType;
+    
     const autoCabinBracket = toNumberOrNull(formData.autoCabinBracketQuantity);
     const autoCounterweightBracket = toNumberOrNull(
       formData.autoCounterweightBracketQuantity
@@ -790,26 +994,26 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     if (
       baseCabinBracket === null ||
       baseCounterweightBracket === null ||
-      !formData.railType
+      !railType
     ) {
       return;
     }
 
-    if (formData.railType === "T5T9") {
+    if (railType === "T5T9") {
       if (!isBracketManual.t9 && Number(formData.bracket_t9) !== baseCabinBracket) {
         updateFormData({ bracket_t9: baseCabinBracket });
       }
       if (!isBracketManual.t5 && Number(formData.bracket_t5) !== baseCounterweightBracket) {
         updateFormData({ bracket_t5: baseCounterweightBracket });
       }
-    } else if (formData.railType === "T5T16") {
+    } else if (railType === "T5T16") {
       if (!isBracketManual.t16 && Number(formData.bracket_t16) !== baseCabinBracket) {
         updateFormData({ bracket_t16: baseCabinBracket });
       }
       if (!isBracketManual.t5 && Number(formData.bracket_t5) !== baseCounterweightBracket) {
         updateFormData({ bracket_t5: baseCounterweightBracket });
       }
-    } else if (formData.railType === "T9T16") {
+    } else if (railType === "T9T16") {
       if (!isBracketManual.t16 && Number(formData.bracket_t16) !== baseCabinBracket) {
         updateFormData({ bracket_t16: baseCabinBracket });
       }
@@ -820,13 +1024,15 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
 
     console.log("محاسبه براکت‌ها:", {
       railQuantity,
-      railType: formData.railType,
+      railType,
       baseCabinBracket,
       baseCounterweightBracket,
       isBracketManual,
       source: autoCabinBracket !== null ? "formula" : "fallback",
+      selectedRailsCount: selectedRails.length,
     });
   }, [
+    selectedRails,
     formData.autoCabinBracketQuantity,
     formData.autoCounterweightBracketQuantity,
     formData.railQuantity,
@@ -841,8 +1047,16 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   // محاسبه خودکار لقمه‌ها بر اساس براکت‌ها
   // فرمول لقمه: تعداد براکت × 2
   useEffect(() => {
+    // استفاده از selectedRails برای دریافت railType
+    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
+    const railType = currentRail?.model || formData.railType;
+    
+    if (!railType) {
+      return;
+    }
+    
     // بر اساس نوع ریل، لقمه‌ها را محاسبه می‌کنیم
-    if (formData.railType === "T5T9") {
+    if (railType === "T5T9") {
       // لقمه T9 (سومین) = براکت T9 × 2
       const bracket_t9 = parseInt(formData.bracket_t9) || 0;
       if (bracket_t9 > 0 && !isLocmeManual.t9) {
@@ -860,7 +1074,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           updateFormData({ loghme_t5: locmeT5Quantity });
         }
       }
-    } else if (formData.railType === "T5T16") {
+    } else if (railType === "T5T16") {
       // لقمه T16 (سومین) = براکت T16 × 2
       const bracket_t16 = parseInt(formData.bracket_t16) || 0;
       if (bracket_t16 > 0 && !isLocmeManual.t16) {
@@ -878,7 +1092,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           updateFormData({ loghme_t5: locmeT5Quantity });
         }
       }
-    } else if (formData.railType === "T9T16") {
+    } else if (railType === "T9T16") {
       // لقمه T16 (سومین) = براکت T16 × 2
       const bracket_t16 = parseInt(formData.bracket_t16) || 0;
       if (bracket_t16 > 0 && !isLocmeManual.t16) {
@@ -913,19 +1127,29 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       isLocmeManual,
     });
   }, [
+    selectedRails,
     formData.bracket_t9,
     formData.bracket_t5,
     formData.bracket_t16,
     formData.railType,
     updateFormData,
     isLocmeManual,
+    formData.loghme_t9,
+    formData.loghme_t5,
+    formData.loghme_t16,
   ]);
 
   // محاسبه خودکار پشت بند براکت‌ها بر اساس تعداد ریل و نوع ریل
   // فرمول: تعداد پشت بند = تعداد ریل
   useEffect(() => {
-    const railQuantity = parseInt(formData.railQuantity) || 0;
-    const railType = formData.railType;
+    // استفاده از selectedRails برای دریافت railQuantity و railType
+    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
+    const railQuantityFromSelected = currentRail ? parseInt(currentRail.quantity) || 0 : 0;
+    const railTypeFromSelected = currentRail?.model || null;
+    
+    // استفاده از formData به عنوان fallback
+    const railQuantity = railQuantityFromSelected > 0 ? railQuantityFromSelected : parseInt(formData.railQuantity) || 0;
+    const railType = railTypeFromSelected || formData.railType;
     
     if (railQuantity <= 0 || !railType) {
       return;
@@ -983,6 +1207,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       updateFormData(updates);
     }
   }, [
+    selectedRails,
     formData.railQuantity,
     formData.railType,
     formData.pashtband_t5,
@@ -996,8 +1221,22 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
 
   // محاسبه خودکار پیچ‌ها بر اساس نوع ریل و تعداد ریل
   useEffect(() => {
-    const railQuantity = parseInt(formData.railQuantity) || 0;
-    const railType = formData.railType;
+    const toNumberOrNull = (value) => {
+      if (value === null || value === undefined || value === "") {
+        return null;
+      }
+      const num = Number(value);
+      return Number.isNaN(num) ? null : num;
+    };
+
+    // استفاده از selectedRails برای دریافت railQuantity و railType
+    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
+    const railQuantityFromSelected = currentRail ? parseInt(currentRail.quantity) || 0 : 0;
+    const railTypeFromSelected = currentRail?.model || null;
+    
+    // استفاده از formData به عنوان fallback
+    const railQuantity = railQuantityFromSelected > 0 ? railQuantityFromSelected : parseInt(formData.railQuantity) || 0;
+    const railType = railTypeFromSelected || formData.railType;
     
     if (railQuantity <= 0 || !railType) {
       return;
@@ -1005,21 +1244,32 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
 
     const updates = {};
     
+    // اولویت به مقادیر API
+    const autoBolt8 = toNumberOrNull(formData.autoBoltSize8Quantity);
+    const autoBolt10 = toNumberOrNull(formData.autoBoltSize10Quantity);
+    const autoBolt12 = toNumberOrNull(formData.autoBoltSize12Quantity);
+    
     if (railType === 'T5T9' || railType === 'T5T16') {
-      // پیچ نمره ۸: 16 * ((تعداد ریل / 2) - 1)
-      const screw8 = Math.ceil(Math.max(0, 16 * ((railQuantity / 2) - 1)));
+      // پیچ نمره ۸: استفاده از API یا فرمول
+      const screw8 = autoBolt8 !== null && autoBolt8 > 0 
+        ? Math.ceil(autoBolt8)
+        : Math.ceil(Math.max(0, 16 * ((railQuantity / 2) - 1)));
       if (formData.screw_8 !== screw8) {
         updates.screw_8 = screw8;
       }
       
-      // پیچ نمره ۱۰: 2 * [4 + (تعداد ریل * 3)]
-      const screw10 = Math.ceil(2 * (4 + (railQuantity * 3)));
+      // پیچ نمره ۱۰: استفاده از API یا فرمول
+      const screw10 = autoBolt10 !== null && autoBolt10 > 0
+        ? Math.ceil(autoBolt10)
+        : Math.ceil(2 * (4 + (railQuantity * 3)));
       if (formData.screw_10 !== screw10) {
         updates.screw_10 = screw10;
       }
       
-      // پیچ نمره ۱۲: 2 * [16 * ((تعداد ریل / 2) - 1)]
-      const screw12 = Math.ceil(Math.max(0, 2 * (16 * ((railQuantity / 2) - 1))));
+      // پیچ نمره ۱۲: استفاده از API یا فرمول
+      const screw12 = autoBolt12 !== null && autoBolt12 > 0
+        ? Math.ceil(autoBolt12)
+        : Math.ceil(Math.max(0, 2 * (16 * ((railQuantity / 2) - 1))));
       if (formData.screw_12 !== screw12) {
         updates.screw_12 = screw12;
       }
@@ -1034,10 +1284,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         updates.screw_10 = 0;
       }
       
-      // پیچ نمره ۱۲: [2 * (4 + (3 * تعداد ریل))] + [32 * ((تعداد ریل / 2) - 1)]
-      const screw12 = Math.ceil(Math.max(0, 
-        (2 * (4 + (3 * railQuantity))) + (32 * ((railQuantity / 2) - 1))
-      ));
+      // پیچ نمره ۱۲: استفاده از API یا فرمول
+      const screw12 = autoBolt12 !== null && autoBolt12 > 0
+        ? Math.ceil(autoBolt12)
+        : Math.ceil(Math.max(0, 
+            (2 * (4 + (3 * railQuantity))) + (32 * ((railQuantity / 2) - 1))
+          ));
       if (formData.screw_12 !== screw12) {
         updates.screw_12 = screw12;
       }
@@ -1047,18 +1299,278 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       console.log("محاسبه پیچ‌ها:", {
         railType,
         railQuantity,
-        updates
+        updates,
+        source: {
+          bolt8: autoBolt8 !== null ? "API" : "formula",
+          bolt10: autoBolt10 !== null ? "API" : "formula",
+          bolt12: autoBolt12 !== null ? "API" : "formula",
+        }
       });
       updateFormData(updates);
     }
   }, [
+    selectedRails,
     formData.railQuantity,
     formData.railType,
+    formData.autoBoltSize8Quantity,
+    formData.autoBoltSize10Quantity,
+    formData.autoBoltSize12Quantity,
     formData.screw_8,
     formData.screw_10,
     formData.screw_12,
     updateFormData
   ]);
+
+  // Set default rail model based on capacity
+  useEffect(() => {
+    if (formData.capacity && !formData.railFilterModel) {
+      const defaultModel = getDefaultRailModel(formData.capacity);
+      updateFormData({ railFilterModel: defaultModel });
+      console.log(`✅ Set default rail model: ${defaultModel} for capacity: ${formData.capacity}`);
+    }
+  }, [formData.capacity, formData.railFilterModel, getDefaultRailModel, updateFormData]);
+
+  // Get available types based on selected model
+  const availableTypes = useMemo(() => {
+    if (!formData.railFilterModel) {
+      // If no model selected, return all types
+      return Array.from(
+        new Set(
+          railsData
+            .map((r) => getFieldValue(r.data, "نوع", "type"))
+            .filter(Boolean)
+        )
+      );
+    }
+    // Filter types that exist for the selected model
+    return Array.from(
+      new Set(
+        railsData
+          .filter((rail) => {
+            const railData = rail.data || rail;
+            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+            return railModel === formData.railFilterModel;
+          })
+          .map((r) => getFieldValue(r.data, "نوع", "type"))
+          .filter(Boolean)
+      )
+    );
+  }, [railsData, formData.railFilterModel, getFieldValue]);
+
+  // Get available countries based on selected model and type
+  const availableCountries = useMemo(() => {
+    if (!formData.railFilterModel) {
+      // If no model selected, return all countries
+      return Array.from(
+        new Set(
+          railsData
+            .flatMap((r) => {
+              const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+              return country ? [country] : [];
+            })
+            .filter(Boolean)
+        )
+      );
+    }
+    // Filter countries that exist for the selected model and type
+    return Array.from(
+      new Set(
+        railsData
+          .filter((rail) => {
+            const railData = rail.data || rail;
+            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+            const modelMatch = railModel === formData.railFilterModel;
+            const typeMatch = !formData.railFilterType || railType === formData.railFilterType;
+            return modelMatch && typeMatch;
+          })
+          .flatMap((r) => {
+            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+            return country ? [country] : [];
+          })
+          .filter(Boolean)
+      )
+    );
+  }, [railsData, formData.railFilterModel, formData.railFilterType, getFieldValue]);
+
+  // Reset type and country if they don't match the selected model
+  useEffect(() => {
+    if (!formData.railFilterModel) {
+      // If model is cleared, clear type and country
+      if (formData.railFilterType || formData.railFilterCountry) {
+        updateFormData({ railFilterType: "", railFilterCountry: "" });
+      }
+      return;
+    }
+
+    const updates = {};
+    
+    // Check if selected type exists for the selected model
+    const currentAvailableTypes = formData.railFilterModel
+      ? Array.from(
+          new Set(
+            railsData
+              .filter((rail) => {
+                const railData = rail.data || rail;
+                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                return railModel === formData.railFilterModel;
+              })
+              .map((r) => getFieldValue(r.data, "نوع", "type"))
+              .filter(Boolean)
+          )
+        )
+      : [];
+    
+    if (formData.railFilterType && !currentAvailableTypes.includes(formData.railFilterType)) {
+      updates.railFilterType = "";
+      console.log(`⚠️ Type "${formData.railFilterType}" does not exist for model "${formData.railFilterModel}", clearing type.`);
+    }
+    
+    // Check if selected country exists for the selected model and type
+    const currentAvailableCountries = formData.railFilterModel
+      ? Array.from(
+          new Set(
+            railsData
+              .filter((rail) => {
+                const railData = rail.data || rail;
+                const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                const modelMatch = railModel === formData.railFilterModel;
+                const typeMatch = !formData.railFilterType || railType === formData.railFilterType;
+                return modelMatch && typeMatch;
+              })
+              .flatMap((r) => {
+                const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                return country ? [country] : [];
+              })
+              .filter(Boolean)
+          )
+        )
+      : [];
+    
+    if (formData.railFilterCountry && !currentAvailableCountries.includes(formData.railFilterCountry)) {
+      updates.railFilterCountry = "";
+      console.log(`⚠️ Country "${formData.railFilterCountry}" does not exist for model "${formData.railFilterModel}" and type "${formData.railFilterType || 'all'}", clearing country.`);
+    }
+
+    if (Object.keys(updates).length > 0) {
+      updateFormData(updates);
+    }
+  }, [formData.railFilterModel, formData.railFilterType, formData.railFilterCountry, railsData, getFieldValue, updateFormData]);
+
+  // Filter rails based on filter settings
+  const filteredRails = useMemo(() => {
+    if (!railFilterEnabled) return railsData;
+    return filterRails(
+      railsData,
+      formData.railFilterModel,
+      formData.railFilterType,
+      formData.railFilterCountry
+    );
+  }, [railsData, railFilterEnabled, formData.railFilterModel, formData.railFilterType, formData.railFilterCountry, filterRails]);
+
+  // حذف ریل‌های تکراری بر اساس ID
+  useEffect(() => {
+    if (selectedRails.length <= 1) return;
+    
+    const uniqueRails = [];
+    const seenIds = new Set();
+    
+    selectedRails.forEach((rail) => {
+      const railId = rail.id;
+      if (railId && !seenIds.has(railId)) {
+        seenIds.add(railId);
+        uniqueRails.push(rail);
+      } else if (!railId) {
+        // اگر ID نداشته باشد، بر اساس description بررسی کن
+        const description = rail.description || "";
+        if (!uniqueRails.some((r) => r.description === description)) {
+          uniqueRails.push(rail);
+        }
+      }
+    });
+    
+    if (uniqueRails.length !== selectedRails.length) {
+      console.log("⚠️ حذف ریل‌های تکراری:", {
+        before: selectedRails.length,
+        after: uniqueRails.length,
+      });
+      setSelectedRails(uniqueRails);
+    }
+  }, [selectedRails]);
+
+  // به‌روزرسانی فیلترها بر اساس ریل انتخاب شده
+  useEffect(() => {
+    if (selectedRails.length > 0 && railFilterEnabled) {
+      const firstRail = selectedRails[0];
+      const updates = {};
+      
+      // به‌روزرسانی فیلترها فقط اگر با ریل انتخاب شده متفاوت باشند
+      if (formData.railFilterModel !== firstRail.model) {
+        updates.railFilterModel = firstRail.model;
+      }
+      if (formData.railFilterType !== firstRail.type) {
+        updates.railFilterType = firstRail.type;
+      }
+      if (formData.railFilterCountry !== firstRail.country) {
+        updates.railFilterCountry = firstRail.country;
+      }
+      
+      if (Object.keys(updates).length > 0) {
+        console.log("🔄 به‌روزرسانی فیلترها بر اساس ریل انتخاب شده:", updates);
+        updateFormData(updates);
+      }
+    }
+  }, [selectedRails, railFilterEnabled, formData.railFilterModel, formData.railFilterType, formData.railFilterCountry, updateFormData]);
+
+  // محاسبه تعداد ریل برای ریل‌های انتخاب شده بر اساس pitDepth
+  useEffect(() => {
+    if (selectedRails.length === 0) return;
+
+    const pitDepth = parseFloat(formData.pitDepth) || 0;
+    if (pitDepth <= 0) return;
+
+    // فرمول: ROUNDUP(pitDepth / 2.5)
+    const calculatedQuantity = Math.ceil(pitDepth / 2.5);
+    
+    // بررسی اینکه آیا نیاز به به‌روزرسانی است
+    const updatedRails = selectedRails.map((rail, index) => {
+      // اگر کاربر دستی تغییر نداده باشد، مقدار محاسبه شده را اعمال کن
+      if (!railQuantityManualFlags.has(index)) {
+        // اگر quantity صفر یا null است یا با مقدار محاسبه شده متفاوت است
+        if (rail.quantity === 0 || rail.quantity === null || rail.quantity === undefined ||
+            Math.abs(rail.quantity - calculatedQuantity) > 0.1) {
+          return { ...rail, quantity: calculatedQuantity };
+        }
+      }
+      return rail;
+    });
+    
+    // بررسی اینکه آیا تغییری رخ داده است
+    const hasChanged = updatedRails.some((rail, index) => {
+      const originalRail = selectedRails[index];
+      return rail.quantity !== originalRail.quantity;
+    });
+
+    if (hasChanged) {
+      setSelectedRails(updatedRails);
+      
+      // به‌روزرسانی formData برای ریل اول
+      if (updatedRails.length > 0 && updatedRails[0].quantity > 0) {
+        updateFormData({ railQuantity: updatedRails[0].quantity });
+      }
+      
+      console.log('✅ محاسبه تعداد ریل بر اساس pitDepth:', {
+        pitDepth,
+        calculatedQuantity,
+        updatedRails: updatedRails.map((r, i) => ({ 
+          id: r.id, 
+          quantity: r.quantity,
+          manual: railQuantityManualFlags.has(i)
+        }))
+      });
+    }
+  }, [formData.pitDepth, selectedRails.length, railQuantityManualFlags, updateFormData]);
 
   // دریافت قیمت ریل از دیتابیس بر اساس مدل، نوع و کشور
   useEffect(() => {
@@ -1191,13 +1703,13 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             <ProfessionalSelect
               options={[
                 {
-                  value: String(formData.totalCabinDoors || ""),
-                  label: formData.totalCabinDoors
-                    ? String(formData.totalCabinDoors)
+                  value: String(formData.cabinDoorsCount || ""),
+                  label: formData.cabinDoorsCount
+                    ? String(formData.cabinDoorsCount)
                     : "انتخاب نشده",
                 },
               ]}
-              value={String(formData.totalCabinDoors || "")}
+              value={String(formData.cabinDoorsCount || "")}
               disabled
             />
           </ProfessionalFormGroup>
@@ -1206,13 +1718,13 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             <ProfessionalSelect
               options={[
                 {
-                  value: String(formData.stops || ""),
-                  label: formData.stops
-                    ? String(formData.stops)
+                  value: String(formData.floorDoorsCount || ""),
+                  label: formData.floorDoorsCount
+                    ? String(formData.floorDoorsCount)
                     : "انتخاب نشده",
                 },
               ]}
-              value={String(formData.stops || "")}
+              value={String(formData.floorDoorsCount || "")}
               disabled
             />
           </ProfessionalFormGroup>
@@ -1227,93 +1739,512 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         elevation={2}
         style={{ marginTop: "2rem" }}
       >
-        <div
-          style={{
-            display: "grid",
-            gap: "1rem",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          }}
-        >
-          {/* مدل */}
-          <ProfessionalFormGroup label="مدل *">
-            <ProfessionalSelect
-              options={[
-                { value: "", label: "انتخاب کنید..." },
-                { value: "T5T9", label: "T5T9" },
-                { value: "T5T16", label: "T5T16" },
-                { value: "T9T16", label: "T9T16" },
-              ]}
-              value={formData.railType || ""}
-              onChange={(value) => updateFormData({ railType: value })}
-            />
-          </ProfessionalFormGroup>
+        {/* منوی کرکره‌ای انتخاب ریل */}
+        <DropdownContainer>
+          <DropdownButton onClick={() => setRailDropdownOpen(!railDropdownOpen)}>
+            <span>
+              {selectedRails.length > 0
+                ? `${selectedRails.length} ریل انتخاب شده`
+                : "انتخاب ریل از لیست..."}
+            </span>
+            <Icon name={railDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+          </DropdownButton>
+          <DropdownMenu isOpen={railDropdownOpen}>
+            {(railFilterEnabled ? filteredRails : railsData).map((rail) => {
+              const description = getRailDescription(rail);
+              return (
+                <DropdownItem
+                  key={rail.id}
+                  onClick={() => {
+                    // محاسبه تعداد ریل بر اساس pitDepth
+                    const pitDepth = parseFloat(formData.pitDepth) || 0;
+                    const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : 0;
+                    
+                    const newRail = {
+                      id: rail.id,
+                      rowData: rail,
+                      description: description,
+                      model: getFieldValue(rail.data, "مدل", "model") || "",
+                      type: getFieldValue(rail.data, "نوع", "type") || "",
+                      country: getFieldValue(rail.data, "کشور", "کشورها", "countries", "country") || "",
+                      price: parseFloat(
+                        (getFieldValue(rail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+                          .toString()
+                          .replace(/[,،]/g, "")
+                      ) || 0,
+                      unit: getFieldValue(rail.data, "واحد", "unit") || "جفت",
+                      quantity: calculatedQuantity,
+                    };
+                    
+                    // منطق انتخاب ریل:
+                    // - اگر هیچ ریل انتخاب نشده: ریل اول اضافه می‌شود
+                    // - اگر یک ریل انتخاب شده: ریل جدید جایگزین ریل اول می‌شود (از هر منبعی که باشد)
+                    // - اگر دو ریل انتخاب شده: ریل جدید به عنوان ریل دوم اضافه می‌شود
+                    if (selectedRails.length === 0) {
+                      // اضافه کردن ریل اول
+                      setSelectedRails([newRail]);
+                      // به‌روزرسانی railType و فیلترها برای متعلقات
+                      updateFormData({ 
+                        railType: newRail.model,
+                        railFilterModel: newRail.model,
+                        railFilterType: newRail.type,
+                        railFilterCountry: newRail.country,
+                      });
+                    } else if (selectedRails.length === 1) {
+                      // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
+                      setSelectedRails([newRail]);
+                      // Reset manual flags
+                      setRailQuantityManualFlags(new Set());
+                      setIsRailQuantityManual(false);
+                      // به‌روزرسانی railType و فیلترها برای متعلقات
+                      updateFormData({ 
+                        railType: newRail.model,
+                        railFilterModel: newRail.model,
+                        railFilterType: newRail.type,
+                        railFilterCountry: newRail.country,
+                      });
+                    } else if (selectedRails.length === 2) {
+                      // اضافه کردن ریل دوم (جایگزین ریل دوم)
+                      setSelectedRails([selectedRails[0], newRail]);
+                    }
+                    
+                    // به‌روزرسانی formData برای ریل اول
+                    if (calculatedQuantity > 0) {
+                      updateFormData({ railQuantity: calculatedQuantity });
+                    }
+                    setRailDropdownOpen(false);
+                  }}
+                >
+                  {description}
+                </DropdownItem>
+              );
+            })}
+          </DropdownMenu>
+        </DropdownContainer>
+        
+        {/* نمایش انتخاب نهایی کاربر */}
+        {selectedRails.length > 0 && (
+          <div style={{ 
+            marginTop: "1rem", 
+            marginBottom: "1.5rem",
+            padding: "1rem 1.25rem", 
+            background: "linear-gradient(135deg, #e8f4fd 0%, #d6e9f5 100%)", 
+            borderRadius: "10px",
+            border: "1px solid #b3d9f2",
+            fontSize: "0.95rem",
+            color: "#2c3e50",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            boxShadow: "0 2px 8px rgba(102, 126, 234, 0.1)",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flex: 1 }}>
+              <Icon name="check" size="small" style={{ color: "#667eea" }} />
+              <span style={{ fontWeight: 500 }}>
+                {selectedRails.length === 1 
+                  ? `ریل انتخاب شده: ${selectedRails[0].description}`
+                  : `${selectedRails.length} ریل انتخاب شده`}
+              </span>
+            </div>
+            <span 
+              style={{ 
+                color: "#667eea",
+                cursor: "pointer",
+                fontWeight: 600,
+                padding: "0.25rem 0.75rem",
+                borderRadius: "6px",
+                background: "rgba(102, 126, 234, 0.1)",
+                transition: "all 0.2s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.background = "rgba(102, 126, 234, 0.2)";
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = "rgba(102, 126, 234, 0.1)";
+              }}
+              onClick={() => {
+                setRailDropdownOpen(true);
+              }}
+            >
+              تغییر
+            </span>
+          </div>
+        )}
 
-          {/* نوع */}
-          <ProfessionalFormGroup label="نوع *">
-            <ProfessionalSelect
-              options={[
-                { value: "", label: "انتخاب کنید..." },
-                { value: "سوپرساورا", label: "سوپرساورا" },
-                { value: "معمولی", label: "معمولی" },
-              ]}
-              value={formData.railVariant || ""}
-              onChange={(value) => updateFormData({ railVariant: value })}
-            />
-          </ProfessionalFormGroup>
-
-          {/* کشور */}
-          <ProfessionalFormGroup label="کشور *">
-            <ProfessionalSelect
-              options={[
-                { value: "", label: "انتخاب کنید..." },
-                { value: "اسپانیا", label: "اسپانیا" },
-                { value: "ایران", label: "ایران" },
-                { value: "چین", label: "چین" },
-                { value: "ترکیه", label: "ترکیه" },
-              ]}
-              value={formData.railCountry || ""}
-              onChange={(value) => updateFormData({ railCountry: value })}
-            />
-          </ProfessionalFormGroup>
-
-          {/* واحد - غیرقابل ویرایش */}
-          <ProfessionalFormGroup label="واحد">
-            <ProfessionalSelect
-              options={[
-                { value: "جفت", label: "جفت" },
-                { value: "عدد", label: "عدد" },
-                { value: "متر", label: "متر" },
-              ]}
-              value={formData.railUnit || "جفت"}
-              disabled
-            />
-          </ProfessionalFormGroup>
-
-          {/* تعداد - از فرمول محاسبه می‌شود یا قابل ویرایش دستی */}
-          <ProfessionalFormGroup label="تعداد">
-            <ProfessionalNumberInput
-              value={formData.railQuantity || ""}
-              onChange={handleRailQuantityChange}
-              min={0}
-              placeholder="تعداد ریل"
-            />
-          </ProfessionalFormGroup>
-
-          {/* قیمت - غیرقابل ویرایش */}
-          <ProfessionalFormGroup label="قیمت (ریال)">
-            <PriceDisplay>{formatPrice(formData.railPrice || 0)}</PriceDisplay>
-          </ProfessionalFormGroup>
-
-          {/* قیمت کل - محاسبه شده */}
-          <ProfessionalFormGroup label="قیمت کل (ریال)">
-            <PriceDisplay highlight>
-              {formatPrice(calculateRailTotalPrice())}
-            </PriceDisplay>
-          </ProfessionalFormGroup>
+        {/* چک باکس فیلتر */}
+        <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+          <input
+            type="checkbox"
+            checked={railFilterEnabled}
+            onChange={(e) => setRailFilterEnabled(e.target.checked)}
+            style={{
+              width: "20px",
+              height: "20px",
+              cursor: "pointer",
+              accentColor: "#667eea",
+            }}
+          />
+          <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر</span>
         </div>
+
+        {/* فیلدهای فیلتر */}
+        {railFilterEnabled && (
+          <div
+            style={{
+              display: "grid",
+              gap: "1rem",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              marginBottom: "1rem",
+              position: "relative",
+              zIndex: 10,
+              overflow: "visible",
+            }}
+          >
+            {/* مدل */}
+            <ProfessionalFormGroup label="مدل">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  { value: "T5T9", label: "T5T9" },
+                  { value: "T5T16", label: "T5T16" },
+                  { value: "T9T16", label: "T9T16" },
+                ]}
+                value={formData.railFilterModel || ""}
+                onChange={(value) => {
+                  console.log("🔵 مدل تغییر کرد:", value);
+                  const updates = { railFilterModel: value };
+                  
+                  // If model is changed, check if type and country are still valid
+                  if (value) {
+                    // Get valid types for the new model
+                    const validTypes = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            return railModel === value;
+                          })
+                          .map((r) => getFieldValue(r.data, "نوع", "type"))
+                          .filter(Boolean)
+                      )
+                    );
+                    
+                    // Clear type if it doesn't exist for the new model
+                    if (formData.railFilterType && !validTypes.includes(formData.railFilterType)) {
+                      updates.railFilterType = "";
+                    }
+                    
+                    // Get valid countries for the new model and type (if type is still valid)
+                    const currentType = updates.railFilterType !== undefined ? updates.railFilterType : formData.railFilterType;
+                    const validCountries = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                            const modelMatch = railModel === value;
+                            const typeMatch = !currentType || railType === currentType;
+                            return modelMatch && typeMatch;
+                          })
+                          .flatMap((r) => {
+                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                            return country ? [country] : [];
+                          })
+                          .filter(Boolean)
+                      )
+                    );
+                    
+                    // Clear country if it doesn't exist for the new model and type
+                    if (formData.railFilterCountry && !validCountries.includes(formData.railFilterCountry)) {
+                      updates.railFilterCountry = "";
+                    }
+                  } else {
+                    // If model is cleared, clear type and country
+                    updates.railFilterType = "";
+                    updates.railFilterCountry = "";
+                    // Set default based on capacity if not set
+                    if (formData.capacity) {
+                      const defaultModel = getDefaultRailModel(formData.capacity);
+                      updates.railFilterModel = defaultModel;
+                    }
+                  }
+                  
+                  updateFormData(updates);
+                }}
+              />
+            </ProfessionalFormGroup>
+
+            {/* نوع */}
+            <ProfessionalFormGroup label="نوع">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  ...availableTypes.map((type) => ({ value: type, label: type })),
+                ]}
+                value={formData.railFilterType || ""}
+                onChange={(value) => {
+                  console.log("🔵 نوع تغییر کرد:", value);
+                  updateFormData({ railFilterType: value });
+                  // Clear country if it doesn't match the new type
+                  if (value && formData.railFilterCountry && formData.railFilterModel) {
+                    // Check if country exists for the new type
+                    const validCountries = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                            return railModel === formData.railFilterModel && railType === value;
+                          })
+                          .flatMap((r) => {
+                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                            return country ? [country] : [];
+                          })
+                          .filter(Boolean)
+                      )
+                    );
+                    if (!validCountries.includes(formData.railFilterCountry)) {
+                      updateFormData({ railFilterCountry: "" });
+                    }
+                  } else if (!value) {
+                    // If type is cleared, clear country too
+                    updateFormData({ railFilterCountry: "" });
+                  }
+                }}
+              />
+            </ProfessionalFormGroup>
+
+            {/* کشور */}
+            <ProfessionalFormGroup label="کشور">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  ...availableCountries.map((country) => ({ value: country, label: country })),
+                ]}
+                value={formData.railFilterCountry || ""}
+                onChange={(value) => {
+                  console.log("🔵 کشور تغییر کرد:", value);
+                  updateFormData({ railFilterCountry: value });
+                }}
+              />
+            </ProfessionalFormGroup>
+          </div>
+        )}
+
+        {/* دکمه انتخاب ریل از فیلتر - فقط زمانی نمایش داده می‌شود که ریل انتخاب نشده باشد */}
+        {railFilterEnabled && filteredRails.length > 0 && selectedRails.length === 0 && (
+          <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+            <AddButton
+              onClick={() => {
+                // انتخاب اولین ریل از فیلتر شده‌ها
+                const rail = filteredRails[0];
+                if (!rail) return;
+
+                const description = getRailDescription(rail);
+                // محاسبه تعداد ریل بر اساس pitDepth
+                const pitDepth = parseFloat(formData.pitDepth) || 0;
+                const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : 0;
+                
+                const newRail = {
+                  id: rail.id,
+                  rowData: rail,
+                  description: description,
+                  model: getFieldValue(rail.data, "مدل", "model") || "",
+                  type: getFieldValue(rail.data, "نوع", "type") || "",
+                  country: getFieldValue(rail.data, "کشور", "کشورها", "countries", "country") || "",
+                  price: parseFloat(
+                    (getFieldValue(rail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+                      .toString()
+                      .replace(/[,،]/g, "")
+                  ) || 0,
+                  unit: getFieldValue(rail.data, "واحد", "unit") || "جفت",
+                  quantity: calculatedQuantity,
+                };
+                
+                // منطق انتخاب ریل:
+                    // - اگر هیچ ریل انتخاب نشده: ریل اول اضافه می‌شود
+                    // - اگر یک ریل انتخاب شده: ریل جدید جایگزین ریل اول می‌شود (از هر منبعی که باشد)
+                    // - اگر دو ریل انتخاب شده: ریل جدید به عنوان ریل دوم اضافه می‌شود
+                    if (selectedRails.length === 0) {
+                      // اضافه کردن ریل اول
+                      setSelectedRails([newRail]);
+                      // به‌روزرسانی railType و فیلترها برای متعلقات
+                      updateFormData({ 
+                        railType: newRail.model,
+                        railFilterModel: newRail.model,
+                        railFilterType: newRail.type,
+                        railFilterCountry: newRail.country,
+                      });
+                    } else if (selectedRails.length === 1) {
+                      // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
+                      setSelectedRails([newRail]);
+                      // Reset manual flags
+                      setRailQuantityManualFlags(new Set());
+                      setIsRailQuantityManual(false);
+                      // به‌روزرسانی railType و فیلترها برای متعلقات
+                      updateFormData({ 
+                        railType: newRail.model,
+                        railFilterModel: newRail.model,
+                        railFilterType: newRail.type,
+                        railFilterCountry: newRail.country,
+                      });
+                    } else if (selectedRails.length === 2) {
+                      // اضافه کردن ریل دوم (جایگزین ریل دوم)
+                      setSelectedRails([selectedRails[0], newRail]);
+                    }
+                
+                // به‌روزرسانی formData برای ریل اول
+                if (calculatedQuantity > 0) {
+                  updateFormData({ railQuantity: calculatedQuantity });
+                }
+                
+                console.log("✅ ریل از فیلتر انتخاب شد:", {
+                  rail: newRail,
+                  filteredCount: filteredRails.length,
+                  filters: {
+                    model: newRail.model,
+                    type: newRail.type,
+                    country: newRail.country,
+                  },
+                });
+              }}
+              style={{
+                width: "100%",
+                justifyContent: "center",
+                background: filteredRails.length === 1 
+                  ? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+                  : "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+              }}
+            >
+              <Icon name="check" size="small" />
+              {filteredRails.length === 1 
+                ? `انتخاب ریل: ${getRailDescription(filteredRails[0])}`
+                : `انتخاب اولین ریل (${filteredRails.length} ریل یافت شد)`}
+            </AddButton>
+          </div>
+        )}
+
+        {/* نمایش ریل‌های انتخاب شده */}
+        {selectedRails.map((rail, index) => {
+          return (
+            <div key={rail.id || index} style={{ marginBottom: "2rem" }}>
+              {/* هدر ریل با پس‌زمینه گرادیان */}
+              <div
+                style={{
+                  background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                  padding: "1rem 1.5rem",
+                  borderRadius: "12px",
+                  color: "white",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
+                  marginBottom: "1rem",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
+                  <Icon name="check" size="small" style={{ color: "white" }} />
+                  <span style={{ fontWeight: 600, fontSize: "1rem" }}>
+                    {rail.description || `ریل ${index + 1}`}
+                  </span>
+                </div>
+                {selectedRails.length > 1 && (
+                  <RemoveButton
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedRails(selectedRails.filter((_, i) => i !== index));
+                      const newSet = new Set(railExpandedIndices);
+                      newSet.delete(index);
+                      // Adjust indices for remaining items
+                      const adjustedSet = new Set();
+                      railExpandedIndices.forEach((idx) => {
+                        if (idx < index) adjustedSet.add(idx);
+                        else if (idx > index) adjustedSet.add(idx - 1);
+                      });
+                      setRailExpandedIndices(adjustedSet);
+                      
+                      // Adjust manual flags
+                      const adjustedFlags = new Set();
+                      railQuantityManualFlags.forEach((idx) => {
+                        if (idx < index) adjustedFlags.add(idx);
+                        else if (idx > index) adjustedFlags.add(idx - 1);
+                      });
+                      setRailQuantityManualFlags(adjustedFlags);
+                    }}
+                    style={{
+                      background: "rgba(255, 255, 255, 0.2)",
+                      color: "white",
+                      border: "1px solid rgba(255, 255, 255, 0.3)",
+                    }}
+                  >
+                    حذف
+                  </RemoveButton>
+                )}
+              </div>
+              
+              {/* فیلدهای تعداد و قیمت کل */}
+              <div
+                style={{
+                  display: "grid",
+                  gap: "1.5rem",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                  padding: "1.5rem",
+                  background: "white",
+                  borderRadius: "12px",
+                  border: "1px solid #e1e8ed",
+                  boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                }}
+              >
+                <ProfessionalFormGroup label="تعداد">
+                  <ProfessionalNumberInput
+                    value={rail.quantity || ""}
+                    onChange={(value) => {
+                      const updatedRails = [...selectedRails];
+                      updatedRails[index].quantity = parseFloat(value) || 0;
+                      setSelectedRails(updatedRails);
+                      // Update formData for first rail
+                      if (index === 0) {
+                        updateFormData({ railQuantity: updatedRails[0].quantity });
+                      }
+                      // Mark this rail as manual
+                      const newFlags = new Set(railQuantityManualFlags);
+                      newFlags.add(index);
+                      setRailQuantityManualFlags(newFlags);
+                      setIsRailQuantityManual(true);
+                    }}
+                    min={0}
+                    placeholder="تعداد"
+                  />
+                </ProfessionalFormGroup>
+
+                <ProfessionalFormGroup label="قیمت کل (ریال)">
+                  <PriceDisplay highlight>
+                    {formatPrice((rail.quantity || 0) * (rail.price || 0))}
+                  </PriceDisplay>
+                </ProfessionalFormGroup>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* دکمه افزودن ریل دوم */}
+        {selectedRails.length < 2 && (
+          <AddButton
+            onClick={() => {
+              setRailDropdownOpen(true);
+            }}
+          >
+            <Icon name="plus" size="small" />
+            افزودن ریل دوم
+          </AddButton>
+        )}
       </ProfessionalCard>
 
       {/* متعلقات */}
+      {selectedRails.length > 0 && (
       <ProfessionalCard
         title="متعلقات"
         icon={<Icon name="settings" size="large" />}
@@ -1321,7 +2252,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         style={{ marginTop: "2rem" }}
       >
         {/* T5T9 */}
-        {formData.railType === "T5T9" && (
+        {(selectedRails[0]?.model === "T5T9" || formData.railType === "T5T9") && (
           <div>
             <SectionTitle>متعلقات T5T9</SectionTitle>
             <AccessoriesGrid>
@@ -1561,7 +2492,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         )}
 
         {/* T5T16 */}
-        {formData.railType === "T5T16" && (
+        {(selectedRails[0]?.model === "T5T16" || formData.railType === "T5T16") && (
           <div>
             <SectionTitle>متعلقات T5T16</SectionTitle>
             <AccessoriesGrid>
@@ -1996,6 +2927,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </div>
         )}
       </ProfessionalCard>
+      )}
 
       {/* درب طبقات */}
       <ProfessionalCard
@@ -2290,140 +3222,197 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             </div>
 
-            {/* لیست درب‌های فیلتر شده برای انتخاب */}
+            {/* منوی کرکره‌ای انتخاب درب */}
             {filteredAutomaticDoors.length > 0 && (
-              <ProfessionalFormGroup label="انتخاب درب *" style={{ marginTop: "1.5rem" }}>
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...filteredAutomaticDoors.map((door) => {
-                      const doorData = door.data || door;
-                      const productCode = getFieldValue(doorData, "کد کالا", "productCode", "code");
-                      const description = getFieldValue(doorData, "شرح کالا", "description");
-                      const label = description || productCode || `درب ${door.id}`;
-                      return {
-                        value: String(door.id),
-                        label: label,
-                      };
-                    }),
-                  ]}
-                  value={selectedFloorDoor ? String(selectedFloorDoor.id) : ""}
-                  onChange={(value) => {
-                    if (value) {
-                      const door = filteredAutomaticDoors.find((d) => String(d.id) === value);
-                      if (door) {
-                        setSelectedFloorDoor(door);
-                        updateFormData({ 
-                          selectedFloorDoorId: parseInt(value),
-                          selectedAutomaticDoorSteelCoverId: null,
-                        });
-                        // Reset روکش استیل when door changes
-                        setSelectedFloorSteelCover(null);
-                      }
-                    } else {
-                      setSelectedFloorDoor(null);
-                      updateFormData({ 
-                        selectedFloorDoorId: null,
-                        selectedAutomaticDoorSteelCoverId: null,
-                      });
-                      // Reset روکش استیل when door is cleared
-                      setSelectedFloorSteelCover(null);
-                    }
-                  }}
-                />
-              </ProfessionalFormGroup>
-            )}
-
-            {/* نمایش اطلاعات درب انتخاب شده */}
-            {selectedFloorDoor && (
-              <div
-                style={{
-                  marginTop: "2rem",
-                  padding: "1.5rem",
-                  background: "#f8f9fa",
-                  borderRadius: "8px",
-                  border: "1px solid #dee2e6",
-                }}
-              >
-                <SectionTitle>اطلاعات درب انتخاب شده</SectionTitle>
-                <div
-                  style={{
-                    display: "grid",
-                    gap: "1rem",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                    marginTop: "1rem",
-                  }}
-                >
-                  {(() => {
-                    const doorData = selectedFloorDoor.data || selectedFloorDoor;
-                    const productCode = getFieldValue(doorData, "کد کالا", "productCode", "code");
-                    const description = getFieldValue(doorData, "شرح کالا", "description");
-                    const unit = getFieldValue(doorData, "واحد", "unit");
-                    const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                    const size = getFieldValue(doorData, "سایز", "size");
-                    const height = getFieldValue(doorData, "ارتفاع", "height");
-                    const brand = getFieldValue(doorData, "برند", "brand");
-                    const doorLeaves = getFieldValue(doorData, "تعداد لت درب", "doorLeaves", "leaves");
-                    const direction = getFieldValue(doorData, "جهت بازشو", "direction");
-                    const price = getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price");
-                    const quantity = formData.totalFloorDoors || formData.stops || 0;
-                    const totalPrice = parseFloat(price || 0) * quantity;
-
+              <DropdownContainer style={{ marginTop: "1.5rem" }}>
+                <DropdownButton onClick={() => setFloorDoorDropdownOpen(!floorDoorDropdownOpen)}>
+                  <span>
+                    {selectedFloorDoors.length > 0
+                      ? `${selectedFloorDoors.length} درب انتخاب شده`
+                      : "انتخاب درب از لیست..."}
+                  </span>
+                  <Icon name={floorDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+                </DropdownButton>
+                <DropdownMenu isOpen={floorDoorDropdownOpen}>
+                  {filteredAutomaticDoors.map((door) => {
+                    const doorData = door.data || door;
+                    const description = getFieldValue(doorData, "شرح کالا", "description", "نام", "name") || `درب ${door.id}`;
                     return (
-                      <>
-                        <ProfessionalFormGroup label="کد کالا">
-                          <PriceDisplay>{productCode || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="شرح کالا">
-                          <PriceDisplay>{description || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="واحد">
-                          <PriceDisplay>{unit || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="نوع درب">
-                          <PriceDisplay>{doorType || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="سایز">
-                          <PriceDisplay>{size || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="ارتفاع">
-                          <PriceDisplay>{height || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="برند">
-                          <PriceDisplay>{brand || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="تعداد لت درب">
-                          <PriceDisplay>{doorLeaves || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="جهت بازشو">
-                          <PriceDisplay>{direction || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="قیمت (ریال)">
-                          <PriceDisplay>
-                            {price ? parseFloat(price).toLocaleString("fa-IR") : "-"}
-                          </PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="قیمت کل (ریال)">
-                          <PriceDisplay highlight>
-                            {totalPrice.toLocaleString("fa-IR")}
-                          </PriceDisplay>
-                        </ProfessionalFormGroup>
-                      </>
+                      <DropdownItem
+                        key={door.id}
+                        onClick={() => {
+                          const newDoor = {
+                            id: door.id,
+                            rowData: door,
+                            description: description,
+                            quantity: formData.totalFloorDoors || formData.stops || 0,
+                            price: parseFloat(
+                              (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                                .toString()
+                                .replace(/[,،]/g, "")
+                            ) || 0,
+                          };
+                          setSelectedFloorDoors([...selectedFloorDoors, newDoor]);
+                          setFloorDoorDropdownOpen(false);
+                        }}
+                      >
+                        {description}
+                      </DropdownItem>
                     );
-                  })()}
-                </div>
-              </div>
+                  })}
+                </DropdownMenu>
+              </DropdownContainer>
             )}
+
+            {/* نمایش درب‌های انتخاب شده */}
+            {selectedFloorDoors.map((door, index) => {
+              const isExpanded = floorDoorExpandedIndices.has(index);
+              const doorData = door.rowData.data || door.rowData;
+              return (
+                <div key={door.id || index} style={{ marginTop: "1rem" }}>
+                  <CollapsibleHeader
+                    isOpen={isExpanded}
+                    onClick={() => {
+                      const newSet = new Set(floorDoorExpandedIndices);
+                      if (isExpanded) {
+                        newSet.delete(index);
+                      } else {
+                        newSet.add(index);
+                      }
+                      setFloorDoorExpandedIndices(newSet);
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "1rem", flex: 1 }}>
+                      <Icon name={isExpanded ? "chevronDown" : "chevronRight"} size="small" />
+                      <span style={{ fontWeight: 600, fontSize: "1rem" }}>
+                        {door.description || `درب ${index + 1}`}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                      <span style={{ color: "#6c757d", fontSize: "0.9rem" }}>
+                        قیمت کل: {formatPrice(door.quantity * door.price)} ریال
+                      </span>
+                      {selectedFloorDoors.length > 1 && (
+                        <RemoveButton
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedFloorDoors(selectedFloorDoors.filter((_, i) => i !== index));
+                            const newSet = new Set(floorDoorExpandedIndices);
+                            newSet.delete(index);
+                            const adjustedSet = new Set();
+                            floorDoorExpandedIndices.forEach((idx) => {
+                              if (idx < index) adjustedSet.add(idx);
+                              else if (idx > index) adjustedSet.add(idx - 1);
+                            });
+                            setFloorDoorExpandedIndices(adjustedSet);
+                          }}
+                        >
+                          حذف
+                        </RemoveButton>
+                      )}
+                    </div>
+                  </CollapsibleHeader>
+                  <CollapsibleContent isOpen={isExpanded}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: "1rem",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                      }}
+                    >
+                      <ProfessionalFormGroup label="تعداد">
+                        <ProfessionalNumberInput
+                          value={door.quantity || ""}
+                          onChange={(value) => {
+                            const updatedDoors = [...selectedFloorDoors];
+                            updatedDoors[index].quantity = parseFloat(value) || 0;
+                            setSelectedFloorDoors(updatedDoors);
+                          }}
+                          min={0}
+                          placeholder="تعداد"
+                        />
+                      </ProfessionalFormGroup>
+
+                      <ProfessionalFormGroup label="قیمت واحد (ریال)">
+                        <PriceDisplay>{formatPrice(door.price || 0)}</PriceDisplay>
+                      </ProfessionalFormGroup>
+
+                      <ProfessionalFormGroup label="قیمت کل (ریال)">
+                        <PriceDisplay highlight>
+                          {formatPrice((door.quantity || 0) * (door.price || 0))}
+                        </PriceDisplay>
+                      </ProfessionalFormGroup>
+                    </div>
+
+                    {/* چک باکس روکش استیل */}
+                    <div style={{ marginTop: "1.5rem", display: "flex", alignItems: "center", gap: "8px" }}>
+                      <input
+                        type="checkbox"
+                        checked={hasSteelCover}
+                        onChange={(e) => {
+                          setHasSteelCover(e.target.checked);
+                          if (!e.target.checked) {
+                            setSelectedFloorSteelCover(null);
+                          }
+                        }}
+                        style={{
+                          width: "20px",
+                          height: "20px",
+                          cursor: "pointer",
+                          accentColor: "#667eea",
+                        }}
+                      />
+                      <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>روکش استیل</span>
+                    </div>
+
+                    {/* نمایش روکش استیل */}
+                    {hasSteelCover && filteredFloorSteelCovers.length > 0 && (
+                      <div style={{ marginTop: "1rem" }}>
+                        <ProfessionalFormGroup label="انتخاب روکش استیل">
+                          <ProfessionalSelect
+                            options={[
+                              { value: "", label: "انتخاب کنید..." },
+                              ...filteredFloorSteelCovers.map((cover) => {
+                                const coverData = cover.data || cover;
+                                const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name") || `روکش ${cover.id}`;
+                                return {
+                                  value: String(cover.id),
+                                  label: description,
+                                };
+                              }),
+                            ]}
+                            value={selectedFloorSteelCover ? String(selectedFloorSteelCover.id) : ""}
+                            onChange={(value) => {
+                              if (value) {
+                                const cover = filteredFloorSteelCovers.find((c) => String(c.id) === value);
+                                if (cover) {
+                                  setSelectedFloorSteelCover(cover);
+                                }
+                              } else {
+                                setSelectedFloorSteelCover(null);
+                              }
+                            }}
+                          />
+                        </ProfessionalFormGroup>
+
+                        {selectedFloorSteelCover && (
+                          <div style={{ marginTop: "1rem" }}>
+                            <ProfessionalFormGroup label="تعداد روکش استیل">
+                              <ProfessionalNumberInput
+                                value={formData.steelCoverQuantity || door.quantity || ""}
+                                onChange={(value) => updateFormData({ steelCoverQuantity: parseFloat(value) || 0 })}
+                                min={0}
+                                placeholder="تعداد"
+                              />
+                            </ProfessionalFormGroup>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </CollapsibleContent>
+                </div>
+              );
+            })}
 
             {/* انتخاب روکش استیل درب طبقه */}
             {selectedFloorDoor && filteredFloorSteelCovers.length > 0 && (
