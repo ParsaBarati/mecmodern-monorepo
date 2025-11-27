@@ -274,6 +274,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [railFilterEnabled, setRailFilterEnabled] = useState(false);
   const [selectedRails, setSelectedRails] = useState([]); // Array to support multiple rails
   const [railDropdownOpen, setRailDropdownOpen] = useState(false);
+  const [railSecondDropdownOpen, setRailSecondDropdownOpen] = useState(false); // Dropdown for second rail
   const [railExpandedIndices, setRailExpandedIndices] = useState(new Set()); // Track which rails are expanded
   const [railQuantityManualFlags, setRailQuantityManualFlags] = useState(new Set()); // Track which rails have manual quantity
   const [filtersManuallyChanged, setFiltersManuallyChanged] = useState(false); // Track if filters were manually changed
@@ -1852,10 +1853,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       quantity: calculatedQuantity,
                     };
                     
-                    // منطق انتخاب ریل:
+                    // منطق انتخاب ریل اول:
                     // - اگر هیچ ریل انتخاب نشده: ریل اول اضافه می‌شود
-                    // - اگر یک ریل انتخاب شده: ریل جدید جایگزین ریل اول می‌شود (از هر منبعی که باشد)
-                    // - اگر دو ریل انتخاب شده: ریل جدید به عنوان ریل دوم اضافه می‌شود
+                    // - اگر یک یا دو ریل انتخاب شده: ریل اول جایگزین می‌شود
                     if (selectedRails.length === 0) {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
@@ -1871,13 +1871,15 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         railQuantity: calculatedQuantity || newRail.quantity || 0,
                         railTotalPrice: totalPrice,
                       });
-                    } else if (selectedRails.length === 1) {
-                      // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
-                      setSelectedRails([newRail]);
+                    } else {
+                      // جایگزین کردن ریل اول
+                      const secondRail = selectedRails.length > 1 ? selectedRails[1] : null;
+                      setSelectedRails(secondRail ? [newRail, secondRail] : [newRail]);
                       setFiltersManuallyChanged(false); // Reset flag when rail is selected from dropdown
-                      // Reset manual flags
-                      setRailQuantityManualFlags(new Set());
-                      setIsRailQuantityManual(false);
+                      // Reset manual flags for first rail
+                      const newFlags = new Set(railQuantityManualFlags);
+                      newFlags.delete(0); // Remove first rail flag
+                      setRailQuantityManualFlags(newFlags);
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -1889,9 +1891,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         railQuantity: calculatedQuantity || newRail.quantity || 0,
                         railTotalPrice: totalPrice,
                       });
-                    } else if (selectedRails.length === 2) {
-                      // اضافه کردن ریل دوم (جایگزین ریل دوم)
-                      setSelectedRails([selectedRails[0], newRail]);
                     }
                     
                     // به‌روزرسانی formData برای ریل اول (اگر ریل اول اضافه شد)
@@ -2128,7 +2127,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </div>
         )}
 
-        {/* دکمه انتخاب ریل از فیلتر - فقط زمانی نمایش داده می‌شود که ریل انتخاب نشده باشد */}
+        {/* دکمه انتخاب ریل از فیلتر - فقط زمانی نمایش داده می‌شود که هیچ ریل انتخاب نشده باشد */}
         {railFilterEnabled && filteredRails.length > 0 && selectedRails.length === 0 && (
           <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
             <AddButton
@@ -2158,10 +2157,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   quantity: calculatedQuantity,
                 };
                 
-                // منطق انتخاب ریل:
+                // منطق انتخاب ریل اول از فیلتر:
                     // - اگر هیچ ریل انتخاب نشده: ریل اول اضافه می‌شود
-                    // - اگر یک ریل انتخاب شده: ریل جدید جایگزین ریل اول می‌شود (از هر منبعی که باشد)
-                    // - اگر دو ریل انتخاب شده: ریل جدید به عنوان ریل دوم اضافه می‌شود
+                    // - اگر یک یا دو ریل انتخاب شده: ریل اول جایگزین می‌شود
                     if (selectedRails.length === 0) {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
@@ -2177,13 +2175,15 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         railQuantity: calculatedQuantity || newRail.quantity || 0,
                         railTotalPrice: totalPrice,
                       });
-                    } else if (selectedRails.length === 1) {
-                      // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
-                      setSelectedRails([newRail]);
+                    } else {
+                      // جایگزین کردن ریل اول
+                      const secondRail = selectedRails.length > 1 ? selectedRails[1] : null;
+                      setSelectedRails(secondRail ? [newRail, secondRail] : [newRail]);
                       setFiltersManuallyChanged(false); // Reset flag when rail is selected from filter button
-                      // Reset manual flags
-                      setRailQuantityManualFlags(new Set());
-                      setIsRailQuantityManual(false);
+                      // Reset manual flags for first rail
+                      const newFlags = new Set(railQuantityManualFlags);
+                      newFlags.delete(0); // Remove first rail flag
+                      setRailQuantityManualFlags(newFlags);
                       // به‌روزرسانی railType و فیلترها برای متعلقات
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
@@ -2195,9 +2195,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         railQuantity: calculatedQuantity || newRail.quantity || 0,
                         railTotalPrice: totalPrice,
                       });
-                    } else if (selectedRails.length === 2) {
-                      // اضافه کردن ریل دوم (جایگزین ریل دوم)
-                      setSelectedRails([selectedRails[0], newRail]);
                     }
                 
                 console.log("✅ ریل از فیلتر انتخاب شد:", {
@@ -2333,12 +2330,73 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         {selectedRails.length < 2 && (
           <AddButton
             onClick={() => {
-              setRailDropdownOpen(true);
+              setRailFilterEnabled(true); // فعال کردن فیلترها
+              setRailSecondDropdownOpen(true); // باز کردن dropdown ریل دوم
             }}
           >
             <Icon name="plus" size="small" />
             افزودن ریل دوم
           </AddButton>
+        )}
+
+        {/* منوی کرکره‌ای انتخاب ریل دوم */}
+        {selectedRails.length === 1 && (
+          <DropdownContainer style={{ marginTop: "1.5rem" }}>
+            <DropdownButton onClick={() => setRailSecondDropdownOpen(!railSecondDropdownOpen)}>
+              <span>انتخاب ریل دوم از لیست...</span>
+              <Icon name={railSecondDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+            </DropdownButton>
+            <DropdownMenu isOpen={railSecondDropdownOpen}>
+              {(railFilterEnabled ? filteredRails : railsData).map((rail) => {
+                const description = getRailDescription(rail);
+                return (
+                  <DropdownItem
+                    key={rail.id}
+                    onClick={() => {
+                      // محاسبه تعداد ریل بر اساس pitDepth
+                      const pitDepth = parseFloat(formData.pitDepth) || 0;
+                      const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : 0;
+                      
+                      const newRail = {
+                        id: rail.id,
+                        rowData: rail,
+                        description: description,
+                        model: getFieldValue(rail.data, "مدل", "model") || "",
+                        type: getFieldValue(rail.data, "نوع", "type") || "",
+                        country: getFieldValue(rail.data, "کشور", "کشورها", "countries", "country") || "",
+                        price: parseFloat(
+                          (getFieldValue(rail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+                            .toString()
+                            .replace(/[,،]/g, "")
+                        ) || 0,
+                        unit: getFieldValue(rail.data, "واحد", "unit") || "جفت",
+                        quantity: calculatedQuantity,
+                      };
+                      
+                      // بررسی اینکه آیا ریل انتخاب شده همان ریل اول است
+                      const isSameAsFirst = selectedRails[0].id === newRail.id;
+                      
+                      if (isSameAsFirst) {
+                        // اگر همان ریل اول است، فقط dropdown را ببند
+                        setRailSecondDropdownOpen(false);
+                        return;
+                      }
+                      
+                      // اضافه کردن ریل دوم
+                      setSelectedRails([selectedRails[0], newRail]);
+                      setRailSecondDropdownOpen(false);
+                      // Reset manual flags for second rail
+                      const newFlags = new Set(railQuantityManualFlags);
+                      newFlags.add(1); // Mark second rail as manual (if needed)
+                      setRailQuantityManualFlags(newFlags);
+                    }}
+                  >
+                    {description}
+                  </DropdownItem>
+                );
+              })}
+            </DropdownMenu>
+          </DropdownContainer>
         )}
       </ProfessionalCard>
 
