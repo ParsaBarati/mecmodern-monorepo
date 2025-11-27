@@ -922,6 +922,27 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     updateFormData({ [`loghme_${locmeType}`]: value });
   };
 
+  // محاسبه انواع ریل‌های انتخاب شده برای نمایش متعلقات
+  const railTypesForAccessories = useMemo(() => {
+    const railTypes = new Set();
+    selectedRails.forEach((rail) => {
+      const model = rail?.model || formData.railType;
+      if (model) {
+        railTypes.add(model);
+      }
+    });
+    if (railTypes.size === 0 && formData.railType) {
+      railTypes.add(formData.railType);
+    }
+    
+    return {
+      hasT5T9: railTypes.has("T5T9"),
+      hasT5T16: railTypes.has("T5T16"),
+      hasT9T16: railTypes.has("T9T16"),
+      allTypes: Array.from(railTypes),
+    };
+  }, [selectedRails, formData.railType]);
+
   // محاسبه تعداد ریل بر اساس فرمول: ROUNDUP(pitDepth / 2.5)
   // فقط در صورتی که کاربر به صورت دستی تغییر نداده باشد
   useEffect(() => {
@@ -973,23 +994,27 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     // استفاده از selectedRails برای دریافت railQuantity و railType
     // محاسبه مجموع تعداد ریل‌ها برای هر دو ریل
     let totalRailQuantity = 0;
-    let railType = null;
+    const railTypes = new Set();
     
     if (selectedRails.length > 0) {
-      // جمع تعداد ریل‌های انتخاب شده
+      // جمع تعداد ریل‌های انتخاب شده و جمع‌آوری انواع ریل‌ها
       selectedRails.forEach((rail) => {
         const qty = toNumberOrNull(rail.quantity);
         if (qty !== null) {
           totalRailQuantity += qty;
         }
+        const model = rail?.model;
+        if (model) {
+          railTypes.add(model);
+        }
       });
-      // استفاده از نوع ریل اول (یا ریل دوم اگر ریل اول وجود نداشته باشد)
-      railType = selectedRails[0]?.model || null;
     }
     
     // استفاده از formData به عنوان fallback
     const railQuantity = totalRailQuantity > 0 ? totalRailQuantity : toNumberOrNull(formData.railQuantity);
-    railType = railType || formData.railType;
+    if (railTypes.size === 0 && formData.railType) {
+      railTypes.add(formData.railType);
+    }
     
     const autoCabinBracket = toNumberOrNull(formData.autoCabinBracketQuantity);
     const autoCounterweightBracket = toNumberOrNull(
@@ -1011,37 +1036,62 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     if (
       baseCabinBracket === null ||
       baseCounterweightBracket === null ||
-      !railType
+      railTypes.size === 0
     ) {
       return;
     }
 
-    if (railType === "T5T9") {
-      if (!isBracketManual.t9 && Number(formData.bracket_t9) !== baseCabinBracket) {
-        updateFormData({ bracket_t9: baseCabinBracket });
+    // محاسبه براکت‌ها برای هر نوع ریل
+    const updates = {};
+    
+    railTypes.forEach((railType) => {
+      if (railType === "T5T9") {
+        if (!isBracketManual.t9 && Number(formData.bracket_t9 || 0) < baseCabinBracket) {
+          updates.bracket_t9 = baseCabinBracket;
+        }
+        if (!isBracketManual.t5 && Number(formData.bracket_t5 || 0) < baseCounterweightBracket) {
+          updates.bracket_t5 = baseCounterweightBracket;
+        }
+      } else if (railType === "T5T16") {
+        if (!isBracketManual.t16 && Number(formData.bracket_t16 || 0) < baseCabinBracket) {
+          updates.bracket_t16 = baseCabinBracket;
+        }
+        if (!isBracketManual.t5 && Number(formData.bracket_t5 || 0) < baseCounterweightBracket) {
+          updates.bracket_t5 = baseCounterweightBracket;
+        }
+      } else if (railType === "T9T16") {
+        if (!isBracketManual.t16 && Number(formData.bracket_t16 || 0) < baseCabinBracket) {
+          updates.bracket_t16 = baseCabinBracket;
+        }
+        if (!isBracketManual.t9 && Number(formData.bracket_t9 || 0) < baseCounterweightBracket) {
+          updates.bracket_t9 = baseCounterweightBracket;
+        }
       }
-      if (!isBracketManual.t5 && Number(formData.bracket_t5) !== baseCounterweightBracket) {
-        updateFormData({ bracket_t5: baseCounterweightBracket });
+    });
+    
+    // اعمال به‌روزرسانی‌ها
+    if (Object.keys(updates).length > 0) {
+      // برای براکت‌های مشترک، از بیشترین مقدار استفاده می‌کنیم
+      const currentBracketT9 = Number(formData.bracket_t9 || 0);
+      const currentBracketT16 = Number(formData.bracket_t16 || 0);
+      const currentBracketT5 = Number(formData.bracket_t5 || 0);
+      
+      if (updates.bracket_t9 !== undefined && !isBracketManual.t9) {
+        updates.bracket_t9 = Math.max(currentBracketT9, updates.bracket_t9);
       }
-    } else if (railType === "T5T16") {
-      if (!isBracketManual.t16 && Number(formData.bracket_t16) !== baseCabinBracket) {
-        updateFormData({ bracket_t16: baseCabinBracket });
+      if (updates.bracket_t16 !== undefined && !isBracketManual.t16) {
+        updates.bracket_t16 = Math.max(currentBracketT16, updates.bracket_t16);
       }
-      if (!isBracketManual.t5 && Number(formData.bracket_t5) !== baseCounterweightBracket) {
-        updateFormData({ bracket_t5: baseCounterweightBracket });
+      if (updates.bracket_t5 !== undefined && !isBracketManual.t5) {
+        updates.bracket_t5 = Math.max(currentBracketT5, updates.bracket_t5);
       }
-    } else if (railType === "T9T16") {
-      if (!isBracketManual.t16 && Number(formData.bracket_t16) !== baseCabinBracket) {
-        updateFormData({ bracket_t16: baseCabinBracket });
-      }
-      if (!isBracketManual.t9 && Number(formData.bracket_t9) !== baseCounterweightBracket) {
-        updateFormData({ bracket_t9: baseCounterweightBracket });
-      }
+      
+      updateFormData(updates);
     }
 
     console.log("محاسبه براکت‌ها:", {
       railQuantity,
-      railType,
+      railTypes: Array.from(railTypes),
       baseCabinBracket,
       baseCounterweightBracket,
       isBracketManual,
@@ -1064,73 +1114,90 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   // محاسبه خودکار لقمه‌ها بر اساس براکت‌ها
   // فرمول لقمه: تعداد براکت × 2
   useEffect(() => {
-    // استفاده از selectedRails برای دریافت railType
-    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
-    const railType = currentRail?.model || formData.railType;
+    // استخراج انواع ریل‌های انتخاب شده
+    const railTypes = new Set();
+    selectedRails.forEach((rail) => {
+      const model = rail?.model;
+      if (model) {
+        railTypes.add(model);
+      }
+    });
+    if (railTypes.size === 0 && formData.railType) {
+      railTypes.add(formData.railType);
+    }
     
-    if (!railType) {
+    if (railTypes.size === 0) {
       return;
     }
     
-    // بر اساس نوع ریل، لقمه‌ها را محاسبه می‌کنیم
-    if (railType === "T5T9") {
-      // لقمه T9 (سومین) = براکت T9 × 2
-      const bracket_t9 = parseInt(formData.bracket_t9) || 0;
-      if (bracket_t9 > 0 && !isLocmeManual.t9) {
-        const locmeT9Quantity = bracket_t9 * 2;
-        if (formData.loghme_t9 !== locmeT9Quantity) {
-          updateFormData({ loghme_t9: locmeT9Quantity });
+    const updates = {};
+    
+    // بر اساس انواع ریل، لقمه‌ها را محاسبه می‌کنیم
+    railTypes.forEach((railType) => {
+      if (railType === "T5T9") {
+        // لقمه T9 (سومین) = براکت T9 × 2
+        const bracket_t9 = parseInt(formData.bracket_t9) || 0;
+        if (bracket_t9 > 0 && !isLocmeManual.t9) {
+          const locmeT9Quantity = bracket_t9 * 2;
+          if (!updates.loghme_t9 || updates.loghme_t9 < locmeT9Quantity) {
+            updates.loghme_t9 = locmeT9Quantity;
+          }
         }
-      }
 
-      // لقمه T5 (چهارمین) = براکت T5 × 2
-      const bracket_t5 = parseInt(formData.bracket_t5) || 0;
-      if (bracket_t5 > 0 && !isLocmeManual.t5) {
-        const locmeT5Quantity = bracket_t5 * 2;
-        if (formData.loghme_t5 !== locmeT5Quantity) {
-          updateFormData({ loghme_t5: locmeT5Quantity });
+        // لقمه T5 (چهارمین) = براکت T5 × 2
+        const bracket_t5 = parseInt(formData.bracket_t5) || 0;
+        if (bracket_t5 > 0 && !isLocmeManual.t5) {
+          const locmeT5Quantity = bracket_t5 * 2;
+          if (!updates.loghme_t5 || updates.loghme_t5 < locmeT5Quantity) {
+            updates.loghme_t5 = locmeT5Quantity;
+          }
         }
-      }
-    } else if (railType === "T5T16") {
-      // لقمه T16 (سومین) = براکت T16 × 2
-      const bracket_t16 = parseInt(formData.bracket_t16) || 0;
-      if (bracket_t16 > 0 && !isLocmeManual.t16) {
-        const locmeT16Quantity = bracket_t16 * 2;
-        if (formData.loghme_t16 !== locmeT16Quantity) {
-          updateFormData({ loghme_t16: locmeT16Quantity });
+      } else if (railType === "T5T16") {
+        // لقمه T16 (سومین) = براکت T16 × 2
+        const bracket_t16 = parseInt(formData.bracket_t16) || 0;
+        if (bracket_t16 > 0 && !isLocmeManual.t16) {
+          const locmeT16Quantity = bracket_t16 * 2;
+          if (!updates.loghme_t16 || updates.loghme_t16 < locmeT16Quantity) {
+            updates.loghme_t16 = locmeT16Quantity;
+          }
         }
-      }
 
-      // لقمه T5 (چهارمین) = براکت T5 × 2
-      const bracket_t5 = parseInt(formData.bracket_t5) || 0;
-      if (bracket_t5 > 0 && !isLocmeManual.t5) {
-        const locmeT5Quantity = bracket_t5 * 2;
-        if (formData.loghme_t5 !== locmeT5Quantity) {
-          updateFormData({ loghme_t5: locmeT5Quantity });
+        // لقمه T5 (چهارمین) = براکت T5 × 2
+        const bracket_t5 = parseInt(formData.bracket_t5) || 0;
+        if (bracket_t5 > 0 && !isLocmeManual.t5) {
+          const locmeT5Quantity = bracket_t5 * 2;
+          if (!updates.loghme_t5 || updates.loghme_t5 < locmeT5Quantity) {
+            updates.loghme_t5 = locmeT5Quantity;
+          }
         }
-      }
-    } else if (railType === "T9T16") {
-      // لقمه T16 (سومین) = براکت T16 × 2
-      const bracket_t16 = parseInt(formData.bracket_t16) || 0;
-      if (bracket_t16 > 0 && !isLocmeManual.t16) {
-        const locmeT16Quantity = bracket_t16 * 2;
-        if (formData.loghme_t16 !== locmeT16Quantity) {
-          updateFormData({ loghme_t16: locmeT16Quantity });
+      } else if (railType === "T9T16") {
+        // لقمه T16 (سومین) = براکت T16 × 2
+        const bracket_t16 = parseInt(formData.bracket_t16) || 0;
+        if (bracket_t16 > 0 && !isLocmeManual.t16) {
+          const locmeT16Quantity = bracket_t16 * 2;
+          if (!updates.loghme_t16 || updates.loghme_t16 < locmeT16Quantity) {
+            updates.loghme_t16 = locmeT16Quantity;
+          }
         }
-      }
 
-      // لقمه T9 (چهارمین) = براکت T9 × 2
-      const bracket_t9 = parseInt(formData.bracket_t9) || 0;
-      if (bracket_t9 > 0 && !isLocmeManual.t9) {
-        const locmeT9Quantity = bracket_t9 * 2;
-        if (formData.loghme_t9 !== locmeT9Quantity) {
-          updateFormData({ loghme_t9: locmeT9Quantity });
+        // لقمه T9 (چهارمین) = براکت T9 × 2
+        const bracket_t9 = parseInt(formData.bracket_t9) || 0;
+        if (bracket_t9 > 0 && !isLocmeManual.t9) {
+          const locmeT9Quantity = bracket_t9 * 2;
+          if (!updates.loghme_t9 || updates.loghme_t9 < locmeT9Quantity) {
+            updates.loghme_t9 = locmeT9Quantity;
+          }
         }
       }
+    });
+    
+    // اعمال به‌روزرسانی‌ها
+    if (Object.keys(updates).length > 0) {
+      updateFormData(updates);
     }
 
     console.log("محاسبه لقمه‌ها:", {
-      railType: formData.railType,
+      railTypes: Array.from(railTypes),
       brackets: {
         t9: formData.bracket_t9,
         t5: formData.bracket_t5,
@@ -1161,57 +1228,63 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   useEffect(() => {
     // محاسبه مجموع تعداد ریل‌ها برای هر دو ریل
     let totalRailQuantity = 0;
-    let railType = null;
+    const railTypes = new Set();
     
     if (selectedRails.length > 0) {
-      // جمع تعداد ریل‌های انتخاب شده
+      // جمع تعداد ریل‌های انتخاب شده و جمع‌آوری انواع ریل‌ها
       selectedRails.forEach((rail) => {
         const qty = parseInt(rail.quantity) || 0;
         totalRailQuantity += qty;
+        const model = rail?.model;
+        if (model) {
+          railTypes.add(model);
+        }
       });
-      // استفاده از نوع ریل اول (یا ریل دوم اگر ریل اول وجود نداشته باشد)
-      railType = selectedRails[0]?.model || null;
     }
     
     // استفاده از formData به عنوان fallback
     const railQuantity = totalRailQuantity > 0 ? totalRailQuantity : parseInt(formData.railQuantity) || 0;
-    railType = railType || formData.railType;
+    if (railTypes.size === 0 && formData.railType) {
+      railTypes.add(formData.railType);
+    }
     
-    if (railQuantity <= 0 || !railType) {
+    if (railQuantity <= 0 || railTypes.size === 0) {
       return;
     }
 
     const updates = {};
     
-    // بر اساس نوع ریل، پشت بند مناسب را محاسبه می‌کنیم
-    if (railType === 'T5T9') {
-      // پشت بند T9 (کابین) = تعداد ریل
-      if (formData.pashtband_t9 !== railQuantity) {
-        updates.pashtband_t9 = railQuantity;
+    // بر اساس انواع ریل، پشت بند مناسب را محاسبه می‌کنیم
+    railTypes.forEach((railType) => {
+      if (railType === 'T5T9') {
+        // پشت بند T9 (کابین) = تعداد ریل
+        if (formData.pashtband_t9 !== railQuantity) {
+          updates.pashtband_t9 = railQuantity;
+        }
+        // پشت بند T5 (وزنه) = تعداد ریل
+        if (formData.pashtband_t5 !== railQuantity) {
+          updates.pashtband_t5 = railQuantity;
+        }
+      } else if (railType === 'T5T16') {
+        // پشت بند T16 (کابین) = تعداد ریل
+        if (formData.pashtband_t16 !== railQuantity) {
+          updates.pashtband_t16 = railQuantity;
+        }
+        // پشت بند T5 (وزنه) = تعداد ریل
+        if (formData.pashtband_t5 !== railQuantity) {
+          updates.pashtband_t5 = railQuantity;
+        }
+      } else if (railType === 'T9T16') {
+        // پشت بند T16 (کابین) = تعداد ریل
+        if (formData.pashtband_t16 !== railQuantity) {
+          updates.pashtband_t16 = railQuantity;
+        }
+        // پشت بند T9 (وزنه) = تعداد ریل
+        if (formData.pashtband_t9 !== railQuantity) {
+          updates.pashtband_t9 = railQuantity;
+        }
       }
-      // پشت بند T5 (وزنه) = تعداد ریل
-      if (formData.pashtband_t5 !== railQuantity) {
-        updates.pashtband_t5 = railQuantity;
-      }
-    } else if (railType === 'T5T16') {
-      // پشت بند T16 (کابین) = تعداد ریل
-      if (formData.pashtband_t16 !== railQuantity) {
-        updates.pashtband_t16 = railQuantity;
-      }
-      // پشت بند T5 (وزنه) = تعداد ریل
-      if (formData.pashtband_t5 !== railQuantity) {
-        updates.pashtband_t5 = railQuantity;
-      }
-    } else if (railType === 'T9T16') {
-      // پشت بند T16 (کابین) = تعداد ریل
-      if (formData.pashtband_t16 !== railQuantity) {
-        updates.pashtband_t16 = railQuantity;
-      }
-      // پشت بند T9 (وزنه) = تعداد ریل
-      if (formData.pashtband_t9 !== railQuantity) {
-        updates.pashtband_t9 = railQuantity;
-      }
-    }
+    });
     
     // ذخیره قیمت‌های پشت‌بند در formData
     if (accessoryPrices.pashtbandT5 !== undefined) {
@@ -1226,7 +1299,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     
     if (Object.keys(updates).length > 0) {
       console.log("محاسبه پشت بند براکت‌ها:", {
-        railType,
+        railTypes: Array.from(railTypes),
         railQuantity,
         updates
       });
@@ -1256,15 +1329,28 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     };
 
     // استفاده از selectedRails برای دریافت railQuantity و railType
-    const currentRail = selectedRails.length > 0 ? selectedRails[0] : null;
-    const railQuantityFromSelected = currentRail ? parseInt(currentRail.quantity) || 0 : 0;
-    const railTypeFromSelected = currentRail?.model || null;
+    // محاسبه مجموع تعداد ریل‌ها برای هر دو ریل
+    let totalRailQuantity = 0;
+    const railTypes = new Set();
+    
+    if (selectedRails.length > 0) {
+      selectedRails.forEach((rail) => {
+        const qty = parseInt(rail.quantity) || 0;
+        totalRailQuantity += qty;
+        const model = rail?.model;
+        if (model) {
+          railTypes.add(model);
+        }
+      });
+    }
     
     // استفاده از formData به عنوان fallback
-    const railQuantity = railQuantityFromSelected > 0 ? railQuantityFromSelected : parseInt(formData.railQuantity) || 0;
-    const railType = railTypeFromSelected || formData.railType;
+    const railQuantity = totalRailQuantity > 0 ? totalRailQuantity : parseInt(formData.railQuantity) || 0;
+    if (railTypes.size === 0 && formData.railType) {
+      railTypes.add(formData.railType);
+    }
     
-    if (railQuantity <= 0 || !railType) {
+    if (railQuantity <= 0 || railTypes.size === 0) {
       return;
     }
 
@@ -1275,55 +1361,90 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     const autoBolt10 = toNumberOrNull(formData.autoBoltSize10Quantity);
     const autoBolt12 = toNumberOrNull(formData.autoBoltSize12Quantity);
     
-    if (railType === 'T5T9' || railType === 'T5T16') {
-      // پیچ نمره ۸: استفاده از API یا فرمول
-      const screw8 = autoBolt8 !== null && autoBolt8 > 0 
-        ? Math.ceil(autoBolt8)
-        : Math.ceil(Math.max(0, 16 * ((railQuantity / 2) - 1)));
-      if (formData.screw_8 !== screw8) {
-        updates.screw_8 = screw8;
+    // محاسبه پیچ‌ها برای هر ریل و جمع آنها
+    let totalScrew8 = 0;
+    let totalScrew10 = 0;
+    let totalScrew12 = 0;
+    
+    selectedRails.forEach((rail) => {
+      const railQty = parseInt(rail.quantity) || 0;
+      const railType = rail?.model || formData.railType;
+      
+      if (railQty <= 0 || !railType) {
+        return;
       }
       
-      // پیچ نمره ۱۰: استفاده از API یا فرمول
-      const screw10 = autoBolt10 !== null && autoBolt10 > 0
-        ? Math.ceil(autoBolt10)
-        : Math.ceil(2 * (4 + (railQuantity * 3)));
-      if (formData.screw_10 !== screw10) {
-        updates.screw_10 = screw10;
+      if (railType === 'T5T9' || railType === 'T5T16') {
+        // پیچ نمره ۸: استفاده از API یا فرمول
+        const screw8 = autoBolt8 !== null && autoBolt8 > 0 
+          ? Math.ceil(autoBolt8)
+          : Math.ceil(Math.max(0, 16 * ((railQty / 2) - 1)));
+        totalScrew8 += screw8;
+        
+        // پیچ نمره ۱۰: استفاده از API یا فرمول
+        const screw10 = autoBolt10 !== null && autoBolt10 > 0
+          ? Math.ceil(autoBolt10)
+          : Math.ceil(2 * (4 + (railQty * 3)));
+        totalScrew10 += screw10;
+        
+        // پیچ نمره ۱۲: استفاده از API یا فرمول
+        const screw12 = autoBolt12 !== null && autoBolt12 > 0
+          ? Math.ceil(autoBolt12)
+          : Math.ceil(Math.max(0, 2 * (16 * ((railQty / 2) - 1))));
+        totalScrew12 += screw12;
+      } else if (railType === 'T9T16') {
+        // پیچ نمره ۸: صفر (جمع نمی‌شود)
+        // پیچ نمره ۱۰: صفر (جمع نمی‌شود)
+        
+        // پیچ نمره ۱۲: استفاده از API یا فرمول
+        const screw12 = autoBolt12 !== null && autoBolt12 > 0
+          ? Math.ceil(autoBolt12)
+          : Math.ceil(Math.max(0, 
+              (2 * (4 + (3 * railQty))) + (32 * ((railQty / 2) - 1))
+            ));
+        totalScrew12 += screw12;
       }
-      
-      // پیچ نمره ۱۲: استفاده از API یا فرمول
-      const screw12 = autoBolt12 !== null && autoBolt12 > 0
-        ? Math.ceil(autoBolt12)
-        : Math.ceil(Math.max(0, 2 * (16 * ((railQuantity / 2) - 1))));
-      if (formData.screw_12 !== screw12) {
-        updates.screw_12 = screw12;
+    });
+    
+    // اگر ریل انتخاب نشده باشد، از formData استفاده می‌کنیم
+    if (selectedRails.length === 0 && formData.railType) {
+      const railType = formData.railType;
+      if (railType === 'T5T9' || railType === 'T5T16') {
+        totalScrew8 = autoBolt8 !== null && autoBolt8 > 0 
+          ? Math.ceil(autoBolt8)
+          : Math.ceil(Math.max(0, 16 * ((railQuantity / 2) - 1)));
+        totalScrew10 = autoBolt10 !== null && autoBolt10 > 0
+          ? Math.ceil(autoBolt10)
+          : Math.ceil(2 * (4 + (railQuantity * 3)));
+        totalScrew12 = autoBolt12 !== null && autoBolt12 > 0
+          ? Math.ceil(autoBolt12)
+          : Math.ceil(Math.max(0, 2 * (16 * ((railQuantity / 2) - 1))));
+      } else if (railType === 'T9T16') {
+        totalScrew8 = 0;
+        totalScrew10 = 0;
+        totalScrew12 = autoBolt12 !== null && autoBolt12 > 0
+          ? Math.ceil(autoBolt12)
+          : Math.ceil(Math.max(0, 
+              (2 * (4 + (3 * railQuantity))) + (32 * ((railQuantity / 2) - 1))
+            ));
       }
-    } else if (railType === 'T9T16') {
-      // پیچ نمره ۸: صفر
-      if (formData.screw_8 !== 0) {
-        updates.screw_8 = 0;
-      }
-      
-      // پیچ نمره ۱۰: صفر
-      if (formData.screw_10 !== 0) {
-        updates.screw_10 = 0;
-      }
-      
-      // پیچ نمره ۱۲: استفاده از API یا فرمول
-      const screw12 = autoBolt12 !== null && autoBolt12 > 0
-        ? Math.ceil(autoBolt12)
-        : Math.ceil(Math.max(0, 
-            (2 * (4 + (3 * railQuantity))) + (32 * ((railQuantity / 2) - 1))
-          ));
-      if (formData.screw_12 !== screw12) {
-        updates.screw_12 = screw12;
-      }
+    }
+    
+    // اعمال مقادیر محاسبه شده
+    if (formData.screw_8 !== totalScrew8) {
+      updates.screw_8 = totalScrew8;
+    }
+    if (formData.screw_10 !== totalScrew10) {
+      updates.screw_10 = totalScrew10;
+    }
+    if (formData.screw_12 !== totalScrew12) {
+      updates.screw_12 = totalScrew12;
     }
     
     if (Object.keys(updates).length > 0) {
       console.log("محاسبه پیچ‌ها:", {
-        railType,
+        railTypes: Array.from(railTypes),
+        selectedRailsCount: selectedRails.length,
         railQuantity,
         updates,
         source: {
@@ -2796,8 +2917,10 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         elevation={2}
         style={{ marginTop: "2rem" }}
       >
-        {/* T5T9 */}
-        {(selectedRails[0]?.model === "T5T9" || formData.railType === "T5T9") && (
+        {/* تعیین انواع ریل‌های انتخاب شده */}
+        <>
+          {/* T5T9 */}
+          {railTypesForAccessories.hasT5T9 && (
           <div>
             <SectionTitle>متعلقات T5T9</SectionTitle>
             <AccessoriesGrid>
@@ -3036,8 +3159,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </div>
         )}
 
-        {/* T5T16 */}
-        {(selectedRails[0]?.model === "T5T16" || formData.railType === "T5T16") && (
+          {/* T5T16 */}
+          {railTypesForAccessories.hasT5T16 && (
           <div>
             <SectionTitle>متعلقات T5T16</SectionTitle>
             <AccessoriesGrid>
@@ -3276,8 +3399,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           </div>
         )}
 
-        {/* T9T16 */}
-        {formData.railType === "T9T16" && (
+          {/* T9T16 */}
+          {railTypesForAccessories.hasT9T16 && (
           <div>
             <SectionTitle>متعلقات T9T16</SectionTitle>
             <AccessoriesGrid>
@@ -3471,6 +3594,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             </AccessoriesGrid>
           </div>
         )}
+        </>
       </ProfessionalCard>
       )}
 
