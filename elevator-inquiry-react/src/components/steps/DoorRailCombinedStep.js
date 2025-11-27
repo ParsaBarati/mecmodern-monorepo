@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import styled from "styled-components";
 import axios from "axios";
 import {
@@ -276,6 +276,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [railDropdownOpen, setRailDropdownOpen] = useState(false);
   const [railExpandedIndices, setRailExpandedIndices] = useState(new Set()); // Track which rails are expanded
   const [railQuantityManualFlags, setRailQuantityManualFlags] = useState(new Set()); // Track which rails have manual quantity
+  const [filtersManuallyChanged, setFiltersManuallyChanged] = useState(false); // Track if filters were manually changed
+  const lastAutoSelectedRailId = useRef(null); // Track last auto-selected rail to prevent infinite loops
   
   // Floor doors section states
   const [selectedFloorDoors, setSelectedFloorDoors] = useState([]); // Array to support multiple floor doors
@@ -1499,9 +1501,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     }
   }, [selectedRails]);
 
-  // به‌روزرسانی فیلترها بر اساس ریل انتخاب شده
+  // به‌روزرسانی فیلترها بر اساس ریل انتخاب شده (فقط اگر فیلترها به صورت دستی تغییر نکرده باشند)
   useEffect(() => {
-    if (selectedRails.length > 0 && railFilterEnabled) {
+    if (selectedRails.length > 0 && railFilterEnabled && !filtersManuallyChanged) {
       const firstRail = selectedRails[0];
       const updates = {};
       
@@ -1521,7 +1523,81 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         updateFormData(updates);
       }
     }
-  }, [selectedRails, railFilterEnabled, formData.railFilterModel, formData.railFilterType, formData.railFilterCountry, updateFormData]);
+    // فقط زمانی اجرا می‌شود که selectedRails یا railFilterEnabled یا filtersManuallyChanged تغییر کند
+    // فیلترها را از dependencies حذف کردیم تا با تغییر دستی فیلترها، این effect دوباره اجرا نشود
+  }, [selectedRails, railFilterEnabled, filtersManuallyChanged, updateFormData]);
+
+  // انتخاب خودکار ریل وقتی فیلترها تغییر می‌کند و فقط یک ریل باقی می‌ماند
+  useEffect(() => {
+    // فقط اگر فیلتر فعال باشد و یک ریل فیلتر شده باشد
+    if (!railFilterEnabled || filteredRails.length !== 1) {
+      lastAutoSelectedRailId.current = null; // Reset when filter is disabled or multiple rails
+      return;
+    }
+    
+    const rail = filteredRails[0];
+    if (!rail || !rail.id) return;
+    
+    // بررسی اینکه آیا این ریل قبلاً به‌صورت خودکار انتخاب شده است
+    if (lastAutoSelectedRailId.current === rail.id) return;
+    
+    // بررسی اینکه آیا ریل انتخاب شده با ریل فیلتر شده یکسان است (بر اساس ID)
+    const isSameRail = selectedRails.length === 1 && selectedRails[0].id === rail.id;
+    
+    // اگر ریل یکسان است، نیازی به به‌روزرسانی نیست
+    if (isSameRail) {
+      lastAutoSelectedRailId.current = rail.id;
+      return;
+    }
+    
+    // انتخاب خودکار ریل
+    const description = getRailDescription(rail);
+    const pitDepth = parseFloat(formData.pitDepth) || 0;
+    const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : 0;
+    
+    const newRail = {
+      id: rail.id,
+      rowData: rail,
+      description: description,
+      model: getFieldValue(rail.data, "مدل", "model") || "",
+      type: getFieldValue(rail.data, "نوع", "type") || "",
+      country: getFieldValue(rail.data, "کشور", "کشورها", "countries", "country") || "",
+      price: parseFloat(
+        (getFieldValue(rail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+          .toString()
+          .replace(/[,،]/g, "")
+      ) || 0,
+      unit: getFieldValue(rail.data, "واحد", "unit") || "جفت",
+      quantity: calculatedQuantity,
+    };
+    
+    // ذخیره ID ریل انتخاب شده برای جلوگیری از حلقه بی‌نهایت
+    lastAutoSelectedRailId.current = rail.id;
+    
+    // جایگزین کردن ریل انتخاب شده
+    setSelectedRails([newRail]);
+    setFiltersManuallyChanged(false);
+    // Reset manual flags
+    setRailQuantityManualFlags(new Set());
+    setIsRailQuantityManual(false);
+    
+    // به‌روزرسانی formData
+    const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
+    updateFormData({ 
+      railType: newRail.model,
+      railFilterModel: newRail.model,
+      railFilterType: newRail.type,
+      railFilterCountry: newRail.country,
+      railPrice: newRail.price || 0,
+      railQuantity: calculatedQuantity || newRail.quantity || 0,
+      railTotalPrice: totalPrice,
+    });
+    
+    console.log("✅ ریل به‌صورت خودکار انتخاب شد:", {
+      rail: newRail,
+      filteredCount: filteredRails.length,
+    });
+  }, [filteredRails, railFilterEnabled, selectedRails, formData.pitDepth, getFieldValue, getRailDescription, updateFormData]);
 
   // محاسبه تعداد ریل برای ریل‌های انتخاب شده بر اساس pitDepth
   useEffect(() => {
@@ -1783,34 +1859,49 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     if (selectedRails.length === 0) {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
+                      setFiltersManuallyChanged(false); // Reset flag when rail is selected from dropdown
                       // به‌روزرسانی railType و فیلترها برای متعلقات
+                      const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
+                        railPrice: newRail.price || 0,
+                        railQuantity: calculatedQuantity || newRail.quantity || 0,
+                        railTotalPrice: totalPrice,
                       });
                     } else if (selectedRails.length === 1) {
                       // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
                       setSelectedRails([newRail]);
+                      setFiltersManuallyChanged(false); // Reset flag when rail is selected from dropdown
                       // Reset manual flags
                       setRailQuantityManualFlags(new Set());
                       setIsRailQuantityManual(false);
                       // به‌روزرسانی railType و فیلترها برای متعلقات
+                      const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
+                        railPrice: newRail.price || 0,
+                        railQuantity: calculatedQuantity || newRail.quantity || 0,
+                        railTotalPrice: totalPrice,
                       });
                     } else if (selectedRails.length === 2) {
                       // اضافه کردن ریل دوم (جایگزین ریل دوم)
                       setSelectedRails([selectedRails[0], newRail]);
                     }
                     
-                    // به‌روزرسانی formData برای ریل اول
-                    if (calculatedQuantity > 0) {
-                      updateFormData({ railQuantity: calculatedQuantity });
+                    // به‌روزرسانی formData برای ریل اول (اگر ریل اول اضافه شد)
+                    if (selectedRails.length === 0 && calculatedQuantity > 0) {
+                      const totalPrice = calculatedQuantity * (newRail.price || 0);
+                      updateFormData({ 
+                        railQuantity: calculatedQuantity,
+                        railPrice: newRail.price || 0,
+                        railTotalPrice: totalPrice,
+                      });
                     }
                     setRailDropdownOpen(false);
                   }}
@@ -1912,6 +2003,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 value={formData.railFilterModel || ""}
                 onChange={(value) => {
                   console.log("🔵 مدل تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
                   const updates = { railFilterModel: value };
                   
                   // If model is changed, check if type and country are still valid
@@ -1986,6 +2078,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 value={formData.railFilterType || ""}
                 onChange={(value) => {
                   console.log("🔵 نوع تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
                   updateFormData({ railFilterType: value });
                   // Clear country if it doesn't match the new type
                   if (value && formData.railFilterCountry && formData.railFilterModel) {
@@ -2027,6 +2120,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 value={formData.railFilterCountry || ""}
                 onChange={(value) => {
                   console.log("🔵 کشور تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
                   updateFormData({ railFilterCountry: value });
                 }}
               />
@@ -2071,35 +2165,40 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     if (selectedRails.length === 0) {
                       // اضافه کردن ریل اول
                       setSelectedRails([newRail]);
+                      setFiltersManuallyChanged(false); // Reset flag when rail is selected from filter button
                       // به‌روزرسانی railType و فیلترها برای متعلقات
+                      const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
+                        railPrice: newRail.price || 0,
+                        railQuantity: calculatedQuantity || newRail.quantity || 0,
+                        railTotalPrice: totalPrice,
                       });
                     } else if (selectedRails.length === 1) {
                       // جایگزین کردن ریل اول (از منوی کرکره‌ای یا فیلتر)
                       setSelectedRails([newRail]);
+                      setFiltersManuallyChanged(false); // Reset flag when rail is selected from filter button
                       // Reset manual flags
                       setRailQuantityManualFlags(new Set());
                       setIsRailQuantityManual(false);
                       // به‌روزرسانی railType و فیلترها برای متعلقات
+                      const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
+                        railPrice: newRail.price || 0,
+                        railQuantity: calculatedQuantity || newRail.quantity || 0,
+                        railTotalPrice: totalPrice,
                       });
                     } else if (selectedRails.length === 2) {
                       // اضافه کردن ریل دوم (جایگزین ریل دوم)
                       setSelectedRails([selectedRails[0], newRail]);
                     }
-                
-                // به‌روزرسانی formData برای ریل اول
-                if (calculatedQuantity > 0) {
-                  updateFormData({ railQuantity: calculatedQuantity });
-                }
                 
                 console.log("✅ ریل از فیلتر انتخاب شد:", {
                   rail: newRail,
