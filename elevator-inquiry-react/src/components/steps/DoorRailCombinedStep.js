@@ -3724,13 +3724,18 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                           setSelectedFloorDoor(newDoor.rowData);
                           setDoorSelectedFromFilter(false); // Door selected from dropdown, not from filter
                           
-                          // Update formData
-                          const totalPrice = quantity * (newDoor.price || 0);
+                          // Clear filters when selecting from dropdown
                           updateFormData({
+                            automaticDoorSize: "",
+                            automaticDoorHeight: "",
+                            automaticDoorBrand: "",
+                            automaticDoorLeaves: "",
+                            automaticDoorDirection: "",
                             automaticDoorPrice: newDoor.price || 0,
-                            automaticDoorTotalPrice: totalPrice,
+                            automaticDoorTotalPrice: quantity * (newDoor.price || 0),
                             selectedFloorDoorId: newDoor.id,
                           });
+                          setFloorDoorFilterEnabled(false); // Disable filter checkbox
                           
                           setFloorDoorDropdownOpen(false);
                         }}
@@ -3828,12 +3833,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   </ProfessionalFormGroup>
 
                   <ProfessionalFormGroup label="قیمت واحد (ریال)">
-                    <PriceDisplay>{formatPrice(selectedFloorDoorSingle.price || 0)}</PriceDisplay>
+                    <PriceDisplay>{formatPrice(selectedFloorDoorSingle.price || formData.automaticDoorPrice || 0)}</PriceDisplay>
                   </ProfessionalFormGroup>
 
                   <ProfessionalFormGroup label="قیمت کل (ریال)">
                     <PriceDisplay highlight>
-                      {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
+                      {formatPrice(formData.automaticDoorTotalPrice || (selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
                     </PriceDisplay>
                   </ProfessionalFormGroup>
                 </div>
@@ -4169,33 +4174,52 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       ? (formData.automaticDoorCount || 0)
                       : (formData.totalFloorDoors || formData.stops || 0);
                     
+                    const doorPrice = parseFloat(
+                      (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                        .toString()
+                        .replace(/[,،]/g, "")
+                    ) || 0;
+                    
                     const newDoor = {
                       id: door.id,
                       rowData: door,
                       description: description,
-                      price: parseFloat(
-                        (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
-                          .toString()
-                          .replace(/[,،]/g, "")
-                      ) || 0,
+                      price: doorPrice,
                       quantity: quantity,
                     };
                     
-                    setSelectedFloorDoorSingle(newDoor);
+                    // Set the door state first (same order as dropdown selection)
+                    // Ensure we create a new object reference to trigger React re-render
+                    const doorToSet = {
+                      id: door.id,
+                      rowData: door,
+                      description: description,
+                      price: doorPrice,
+                      quantity: quantity,
+                    };
+                    
+                    setSelectedFloorDoorSingle(doorToSet);
                     setSelectedFloorDoor(door);
                     setDoorSelectedFromFilter(true); // Mark that door was selected from filter
                     
-                    // Update formData
-                    const totalPrice = quantity * (newDoor.price || 0);
+                    // Then update formData
+                    const totalPrice = quantity * doorPrice;
                     updateFormData({
-                      automaticDoorPrice: newDoor.price || 0,
+                      automaticDoorPrice: doorPrice,
                       automaticDoorTotalPrice: totalPrice,
-                      selectedFloorDoorId: newDoor.id,
+                      selectedFloorDoorId: doorToSet.id,
                     });
                     
                     console.log("✅ درب از فیلتر انتخاب شد:", {
-                      door: newDoor,
+                      doorToSet: doorToSet,
+                      quantity: quantity,
+                      price: doorPrice,
+                      totalPrice: totalPrice,
                       filteredCount: filteredAutomaticDoors.length,
+                      formDataFloorDoorType: formData.floorDoorType,
+                      automaticDoorCount: formData.automaticDoorCount,
+                      totalFloorDoors: formData.totalFloorDoors,
+                      stops: formData.stops,
                     });
                   }}
                   style={{
