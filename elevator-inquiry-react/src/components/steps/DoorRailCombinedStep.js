@@ -3998,18 +3998,20 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                           setSelectedFloorDoor(newDoor.rowData);
                           setDoorSelectedFromFilter(false); // Door selected from dropdown, not from filter
                           
-                          // Clear filters when selecting from dropdown
+                          // Update formData with door information (don't clear filters)
+                          const totalPrice = quantity * (newDoor.price || 0);
                           updateFormData({
-                            automaticDoorSize: "",
-                            automaticDoorHeight: "",
-                            automaticDoorBrand: "",
-                            automaticDoorLeaves: "",
-                            automaticDoorDirection: "",
                             automaticDoorPrice: newDoor.price || 0,
-                            automaticDoorTotalPrice: quantity * (newDoor.price || 0),
+                            automaticDoorTotalPrice: totalPrice,
                             selectedFloorDoorId: newDoor.id,
                           });
-                          setFloorDoorFilterEnabled(false); // Disable filter checkbox
+                          
+                          console.log("✅ درب از دراپ‌داون انتخاب شد:", {
+                            newDoor: newDoor,
+                            quantity: quantity,
+                            price: newDoor.price,
+                            totalPrice: totalPrice,
+                          });
                           
                           setFloorDoorDropdownOpen(false);
                         }}
@@ -4020,6 +4022,74 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   })}
               </DropdownMenu>
             </DropdownContainer>
+
+            {/* نمایش درب انتخاب شده */}
+            {selectedFloorDoorSingle && (
+              <div style={{ marginTop: "1.5rem", marginBottom: "1.5rem" }}>
+                {/* هدر درب با پس‌زمینه گرادیان */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                    padding: "1rem 1.5rem",
+                    borderRadius: "12px",
+                    color: "white",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
+                    <Icon name="check" size="small" style={{ color: "white" }} />
+                    <span style={{ fontWeight: 600, fontSize: "1rem" }}>
+                      {selectedFloorDoorSingle.description || `درب`}
+                    </span>
+                  </div>
+                </div>
+                
+                {/* فیلدهای تعداد و قیمت کل */}
+                <div
+                  style={{
+                    display: "grid",
+                    gap: "1.5rem",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                    padding: "1.5rem",
+                    background: "white",
+                    borderRadius: "12px",
+                    border: "1px solid #e1e8ed",
+                    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                  }}
+                >
+                  <ProfessionalFormGroup label="تعداد">
+                    <ProfessionalNumberInput
+                      value={selectedFloorDoorSingle.quantity || ""}
+                      onChange={(value) => {
+                        const updatedDoor = {
+                          ...selectedFloorDoorSingle,
+                          quantity: parseFloat(value) || 0,
+                        };
+                        setSelectedFloorDoorSingle(updatedDoor);
+                        
+                        // Update formData
+                        const totalPrice = (parseFloat(value) || 0) * (selectedFloorDoorSingle.price || 0);
+                        updateFormData({
+                          automaticDoorTotalPrice: totalPrice,
+                        });
+                      }}
+                      min={0}
+                      placeholder="تعداد"
+                    />
+                  </ProfessionalFormGroup>
+
+                  <ProfessionalFormGroup label="قیمت کل (ریال)">
+                    <PriceDisplay highlight>
+                      {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
+                    </PriceDisplay>
+                  </ProfessionalFormGroup>
+                </div>
+              </div>
+            )}
 
             {/* دکمه انتخاب درب از فیلتر */}
             {floorDoorFilterEnabled && filteredAutomaticDoors.length > 0 && !selectedFloorDoorSingle && (
