@@ -17,7 +17,7 @@ const InputWrapper = styled.div`
 const NumberInput = styled.input`
   flex: 1;
   padding: 14px 16px;
-  border: 2px solid ${props => props.isFocused ? '#667eea' : '#e1e5e9'};
+  border: 2px solid ${props => props.$isFocused ? '#667eea' : '#e1e5e9'};
   border-radius: 12px;
   background: white;
   font-size: 1rem;
@@ -26,7 +26,7 @@ const NumberInput = styled.input`
   text-align: right;
   direction: rtl;
   transition: all 0.3s ease;
-  box-shadow: ${props => props.isFocused ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)'};
+  box-shadow: ${props => props.$isFocused ? '0 4px 20px rgba(102, 126, 234, 0.15)' : '0 2px 8px rgba(0,0,0,0.05)'};
   
   &:focus {
     outline: none;
@@ -215,7 +215,7 @@ const ProfessionalNumberInput = ({
           max={max}
           step={step}
           disabled={disabled}
-          isFocused={isFocused}
+          $isFocused={isFocused}
         />
         
         {!hideArrows && (

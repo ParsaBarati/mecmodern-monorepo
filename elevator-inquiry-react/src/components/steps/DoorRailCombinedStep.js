@@ -132,12 +132,12 @@ const CollapsibleHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   padding: 1rem;
-  background: ${(props) => (props.isOpen ? "#f0f4ff" : "#f8f9fa")};
-  border: 2px solid ${(props) => (props.isOpen ? "#667eea" : "#e1e5e9")};
+  background: ${(props) => (props.$isOpen ? "#f0f4ff" : "#f8f9fa")};
+  border: 2px solid ${(props) => (props.$isOpen ? "#667eea" : "#e1e5e9")};
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
-  margin-bottom: ${(props) => (props.isOpen ? "1rem" : "0")};
+  margin-bottom: ${(props) => (props.$isOpen ? "1rem" : "0")};
 
   &:hover {
     border-color: #667eea;
@@ -153,7 +153,7 @@ const CollapsibleContent = styled.div`
   border-radius: 0 0 12px 12px;
   margin-top: -1rem;
   margin-bottom: 1rem;
-  display: ${(props) => (props.isOpen ? "block" : "none")};
+  display: ${(props) => (props.$isOpen ? "block" : "none")};
 `;
 
 const DropdownContainer = styled.div`
@@ -195,7 +195,7 @@ const DropdownMenu = styled.div`
   overflow-y: auto;
   z-index: 1000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  display: ${(props) => (props.isOpen ? "block" : "none")};
+  display: ${(props) => (props.$isOpen ? "block" : "none")};
 `;
 
 const DropdownItem = styled.div`
@@ -288,6 +288,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [floorDoorFilterEnabled, setFloorDoorFilterEnabled] = useState(false);
   const [doorSelectedFromFilter, setDoorSelectedFromFilter] = useState(false); // Track if door was selected from filter
   const [hasSteelCover, setHasSteelCover] = useState(false);
+  const [floorDoorExpanded, setFloorDoorExpanded] = useState(false); // Track if floor door section is expanded
 
   // گزینه‌های نوع درب طبقات
   const floorDoorTypeOptions = [
@@ -2339,7 +2340,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             </span>
             <Icon name={railDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
           </DropdownButton>
-          <DropdownMenu isOpen={railDropdownOpen}>
+          <DropdownMenu $isOpen={railDropdownOpen}>
             {(railFilterEnabled ? filteredRails : railsData).map((rail) => {
               const description = getRailDescription(rail);
               return (
@@ -2823,7 +2824,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <span>انتخاب ریل دوم از لیست...</span>
                 <Icon name={railSecondDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
               </DropdownButton>
-              <DropdownMenu isOpen={railSecondDropdownOpen}>
+              <DropdownMenu $isOpen={railSecondDropdownOpen}>
                 {(railSecondFilterEnabled ? filteredRailsSecond : railsData).map((rail) => {
                 const description = getRailDescription(rail);
                 return (
@@ -3964,7 +3965,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 </span>
                 <Icon name={floorDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
               </DropdownButton>
-              <DropdownMenu isOpen={floorDoorDropdownOpen}>
+              <DropdownMenu $isOpen={floorDoorDropdownOpen}>
                 {floorDoorsData
                   .filter((door) => {
                     const doorData = door.data || door;
@@ -4028,6 +4029,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               <div style={{ marginTop: "1.5rem", marginBottom: "1.5rem" }}>
                 {/* هدر درب با پس‌زمینه گرادیان */}
                 <div
+                  onClick={() => setFloorDoorExpanded(!floorDoorExpanded)}
                   style={{
                     background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
                     padding: "1rem 1.5rem",
@@ -4037,7 +4039,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     alignItems: "center",
                     justifyContent: "space-between",
                     boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
-                    marginBottom: "1rem",
+                    marginBottom: floorDoorExpanded ? "1rem" : "0",
+                    cursor: "pointer",
+                    transition: "all 0.3s ease",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
@@ -4046,48 +4050,55 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       {selectedFloorDoorSingle.description || `درب`}
                     </span>
                   </div>
+                  <Icon 
+                    name={floorDoorExpanded ? "chevronUp" : "chevronDown"} 
+                    size="small" 
+                    style={{ color: "white" }} 
+                  />
                 </div>
                 
                 {/* فیلدهای تعداد و قیمت کل */}
-                <div
-                  style={{
-                    display: "grid",
-                    gap: "1.5rem",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-                    padding: "1.5rem",
-                    background: "white",
-                    borderRadius: "12px",
-                    border: "1px solid #e1e8ed",
-                    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-                  }}
-                >
-                  <ProfessionalFormGroup label="تعداد">
-                    <ProfessionalNumberInput
-                      value={selectedFloorDoorSingle.quantity || ""}
-                      onChange={(value) => {
-                        const updatedDoor = {
-                          ...selectedFloorDoorSingle,
-                          quantity: parseFloat(value) || 0,
-                        };
-                        setSelectedFloorDoorSingle(updatedDoor);
-                        
-                        // Update formData
-                        const totalPrice = (parseFloat(value) || 0) * (selectedFloorDoorSingle.price || 0);
-                        updateFormData({
-                          automaticDoorTotalPrice: totalPrice,
-                        });
-                      }}
-                      min={0}
-                      placeholder="تعداد"
-                    />
-                  </ProfessionalFormGroup>
+                {floorDoorExpanded && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: "1.5rem",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                      padding: "1.5rem",
+                      background: "white",
+                      borderRadius: "12px",
+                      border: "1px solid #e1e8ed",
+                      boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                    }}
+                  >
+                    <ProfessionalFormGroup label="تعداد">
+                      <ProfessionalNumberInput
+                        value={selectedFloorDoorSingle.quantity || formData.totalFloorDoors || formData.stops || ""}
+                        onChange={(value) => {
+                          const updatedDoor = {
+                            ...selectedFloorDoorSingle,
+                            quantity: parseFloat(value) || 0,
+                          };
+                          setSelectedFloorDoorSingle(updatedDoor);
+                          
+                          // Update formData
+                          const totalPrice = (parseFloat(value) || 0) * (selectedFloorDoorSingle.price || 0);
+                          updateFormData({
+                            automaticDoorTotalPrice: totalPrice,
+                          });
+                        }}
+                        min={0}
+                        placeholder="تعداد"
+                      />
+                    </ProfessionalFormGroup>
 
-                  <ProfessionalFormGroup label="قیمت کل (ریال)">
-                    <PriceDisplay highlight>
-                      {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
-                    </PriceDisplay>
-                  </ProfessionalFormGroup>
-                </div>
+                    <ProfessionalFormGroup label="قیمت کل (ریال)">
+                      <PriceDisplay highlight>
+                        {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
+                      </PriceDisplay>
+                    </ProfessionalFormGroup>
+                  </div>
+                )}
               </div>
             )}
 
@@ -4112,14 +4123,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         .replace(/[,،]/g, "")
                     ) || 0;
                     
-                    const newDoor = {
-                      id: door.id,
-                      rowData: door,
-                      description: description,
-                      price: doorPrice,
-                      quantity: quantity,
-                    };
-                    
                     // Set the door state first (same order as dropdown selection)
                     // Ensure we create a new object reference to trigger React re-render
                     const doorToSet = {
@@ -4127,7 +4130,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       rowData: door,
                       description: description,
                       price: doorPrice,
-                      quantity: quantity,
+                      quantity: quantity || 0,
                     };
                     
                     setSelectedFloorDoorSingle(doorToSet);
@@ -4135,7 +4138,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setDoorSelectedFromFilter(true); // Mark that door was selected from filter
                     
                     // Then update formData
-                    const totalPrice = quantity * doorPrice;
+                    const totalPrice = (quantity || 0) * doorPrice;
                     updateFormData({
                       automaticDoorPrice: doorPrice,
                       automaticDoorTotalPrice: totalPrice,

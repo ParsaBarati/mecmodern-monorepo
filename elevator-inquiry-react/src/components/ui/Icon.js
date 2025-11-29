@@ -150,6 +150,16 @@ const Icon = ({ name, size = 'medium', color, className = '', ...props }) => {
         <polyline points="15,18 9,12 15,6"/>
       </svg>
     ),
+    chevronUp: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="18,15 12,9 6,15"/>
+      </svg>
+    ),
+    chevronDown: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="6,9 12,15 18,9"/>
+      </svg>
+    ),
     // Status Icons
     success: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
