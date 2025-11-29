@@ -582,7 +582,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       !formData.automaticDoorSize ||
       !formData.automaticDoorHeight ||
       !formData.automaticDoorLeaves ||
-      !selectedFloorDoor
+      (!selectedFloorDoor && !selectedFloorDoorSingle)
     ) {
       return [];
     }
@@ -622,6 +622,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     formData.automaticDoorHeight,
     formData.automaticDoorLeaves,
     selectedFloorDoor,
+    selectedFloorDoorSingle,
     getFieldValue,
   ]);
 
@@ -4174,8 +4175,9 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </div>
             )}
 
-            {/* انتخاب روکش استیل درب طبقه */}
-            {selectedFloorDoor && filteredFloorSteelCovers.length > 0 && (
+            {/* انتخاب روکش استیل درب طبقه - فقط برای درب اتوماتیک یا ترکیبی */}
+            {(formData.floorDoorType === "automatic" || formData.floorDoorType === "combined") && 
+             (selectedFloorDoor || selectedFloorDoorSingle) && (
               <div
                 style={{
                   marginTop: "2rem",
@@ -4209,14 +4211,14 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>روکش استیل درب طبقه</span>
                 </div>
 
-                {/* نمایش منوی دراپ‌داون فقط اگر چک‌باکس انتخاب شده باشد */}
-                {hasSteelCover && (
+                {/* نمایش منوی دراپ‌داون فقط اگر چک‌باکس انتخاب شده باشد و روکش‌های فیلتر شده وجود داشته باشند */}
+                {hasSteelCover && filteredFloorSteelCovers.length > 0 && (
                   <>
                     <InfoBox>
                       روکش استیل درب طبقه بر اساس سایز ({formData.automaticDoorSize})، ارتفاع ({formData.automaticDoorHeight}) و تعداد لت درب ({formData.automaticDoorLeaves}) که وارد کرده‌اید فیلتر شده است.
                     </InfoBox>
 
-                    <ProfessionalFormGroup label="انتخاب روکش استیل *" style={{ marginTop: "1.5rem" }}>
+                    <ProfessionalFormGroup label="انتخاب روکش استیل" style={{ marginTop: "1.5rem" }}>
                   <ProfessionalSelect
                     options={[
                       { value: "", label: "انتخاب کنید..." },
