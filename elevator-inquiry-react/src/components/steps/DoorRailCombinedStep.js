@@ -4186,11 +4186,37 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 }}
               >
                 <SectionTitle>روکش استیل درب طبقه</SectionTitle>
-                <InfoBox>
-                  روکش استیل درب طبقه بر اساس سایز ({formData.automaticDoorSize})، ارتفاع ({formData.automaticDoorHeight}) و تعداد لت درب ({formData.automaticDoorLeaves}) که وارد کرده‌اید فیلتر شده است.
-                </InfoBox>
+                
+                {/* چک باکس روکش استیل */}
+                <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <input
+                    type="checkbox"
+                    checked={hasSteelCover}
+                    onChange={(e) => {
+                      setHasSteelCover(e.target.checked);
+                      // اگر چک‌باکس غیرفعال شد، روکش انتخاب شده را پاک کن
+                      if (!e.target.checked) {
+                        setSelectedFloorSteelCover(null);
+                      }
+                    }}
+                    style={{
+                      width: "20px",
+                      height: "20px",
+                      cursor: "pointer",
+                      accentColor: "#667eea",
+                    }}
+                  />
+                  <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>روکش استیل درب طبقه</span>
+                </div>
 
-                <ProfessionalFormGroup label="انتخاب روکش استیل *" style={{ marginTop: "1.5rem" }}>
+                {/* نمایش منوی دراپ‌داون فقط اگر چک‌باکس انتخاب شده باشد */}
+                {hasSteelCover && (
+                  <>
+                    <InfoBox>
+                      روکش استیل درب طبقه بر اساس سایز ({formData.automaticDoorSize})، ارتفاع ({formData.automaticDoorHeight}) و تعداد لت درب ({formData.automaticDoorLeaves}) که وارد کرده‌اید فیلتر شده است.
+                    </InfoBox>
+
+                    <ProfessionalFormGroup label="انتخاب روکش استیل *" style={{ marginTop: "1.5rem" }}>
                   <ProfessionalSelect
                     options={[
                       { value: "", label: "انتخاب کنید..." },
@@ -4231,82 +4257,84 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   />
                 </ProfessionalFormGroup>
 
-                {/* نمایش اطلاعات روکش استیل انتخاب شده */}
-                {selectedFloorSteelCover && (
-                  <div
-                    style={{
-                      marginTop: "1.5rem",
-                      padding: "1rem",
-                      background: "#e8f4fd",
-                      borderRadius: "8px",
-                      border: "1px solid #667eea",
-                    }}
-                  >
-                    <h4 style={{ margin: "0 0 1rem 0", color: "#495057" }}>
-                      اطلاعات روکش استیل انتخاب شده
-                    </h4>
-                    <div
-                      style={{
-                        display: "grid",
-                        gap: "1rem",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                        marginTop: "1rem",
-                      }}
-                    >
-                      {(() => {
-                        const coverData = selectedFloorSteelCover.data || selectedFloorSteelCover;
-                        const productCode = getFieldValue(coverData, "کد کالا", "productCode", "code");
-                        const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name");
-                        const unit = getFieldValue(coverData, "واحد", "unit");
-                        const price = getFieldValue(coverData, "قیمت (ریال)", "قیمت", "price");
-                        
-                        let parsedPrice = 0;
-                        if (typeof price === "string") {
-                          const cleanedPrice = price.replace(/[,،]/g, "");
-                          parsedPrice = parseFloat(cleanedPrice) || 0;
-                        } else if (typeof price === "number") {
-                          parsedPrice = price;
-                        }
+                    {/* نمایش اطلاعات روکش استیل انتخاب شده */}
+                    {selectedFloorSteelCover && (
+                      <div
+                        style={{
+                          marginTop: "1.5rem",
+                          padding: "1rem",
+                          background: "#e8f4fd",
+                          borderRadius: "8px",
+                          border: "1px solid #667eea",
+                        }}
+                      >
+                        <h4 style={{ margin: "0 0 1rem 0", color: "#495057" }}>
+                          اطلاعات روکش استیل انتخاب شده
+                        </h4>
+                        <div
+                          style={{
+                            display: "grid",
+                            gap: "1rem",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                            marginTop: "1rem",
+                          }}
+                        >
+                          {(() => {
+                            const coverData = selectedFloorSteelCover.data || selectedFloorSteelCover;
+                            const productCode = getFieldValue(coverData, "کد کالا", "productCode", "code");
+                            const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name");
+                            const unit = getFieldValue(coverData, "واحد", "unit");
+                            const price = getFieldValue(coverData, "قیمت (ریال)", "قیمت", "price");
+                            
+                            let parsedPrice = 0;
+                            if (typeof price === "string") {
+                              const cleanedPrice = price.replace(/[,،]/g, "");
+                              parsedPrice = parseFloat(cleanedPrice) || 0;
+                            } else if (typeof price === "number") {
+                              parsedPrice = price;
+                            }
 
-                        const quantity = formData.floorDoorType === "combined" 
-                          ? (formData.automaticDoorCount || 0)
-                          : (formData.totalFloorDoors || formData.stops || 0);
-                        const totalPrice = parsedPrice * quantity;
+                            const quantity = formData.floorDoorType === "combined" 
+                              ? (formData.automaticDoorCount || 0)
+                              : (formData.totalFloorDoors || formData.stops || 0);
+                            const totalPrice = parsedPrice * quantity;
 
-                        return (
-                          <>
-                            <ProfessionalFormGroup label="کد کالا">
-                              <PriceDisplay>{productCode || "-"}</PriceDisplay>
-                            </ProfessionalFormGroup>
+                            return (
+                              <>
+                                <ProfessionalFormGroup label="کد کالا">
+                                  <PriceDisplay>{productCode || "-"}</PriceDisplay>
+                                </ProfessionalFormGroup>
 
-                            <ProfessionalFormGroup label="شرح کالا">
-                              <PriceDisplay>{description || "-"}</PriceDisplay>
-                            </ProfessionalFormGroup>
+                                <ProfessionalFormGroup label="شرح کالا">
+                                  <PriceDisplay>{description || "-"}</PriceDisplay>
+                                </ProfessionalFormGroup>
 
-                            <ProfessionalFormGroup label="واحد">
-                              <PriceDisplay>{unit || "-"}</PriceDisplay>
-                            </ProfessionalFormGroup>
+                                <ProfessionalFormGroup label="واحد">
+                                  <PriceDisplay>{unit || "-"}</PriceDisplay>
+                                </ProfessionalFormGroup>
 
-                            <ProfessionalFormGroup label="قیمت واحد (ریال)">
-                              <PriceDisplay>
-                                {parsedPrice > 0 ? parsedPrice.toLocaleString("fa-IR") : "-"}
-                              </PriceDisplay>
-                            </ProfessionalFormGroup>
+                                <ProfessionalFormGroup label="قیمت واحد (ریال)">
+                                  <PriceDisplay>
+                                    {parsedPrice > 0 ? parsedPrice.toLocaleString("fa-IR") : "-"}
+                                  </PriceDisplay>
+                                </ProfessionalFormGroup>
 
-                            <ProfessionalFormGroup label="تعداد">
-                              <PriceDisplay>{quantity}</PriceDisplay>
-                            </ProfessionalFormGroup>
+                                <ProfessionalFormGroup label="تعداد">
+                                  <PriceDisplay>{quantity}</PriceDisplay>
+                                </ProfessionalFormGroup>
 
-                            <ProfessionalFormGroup label="قیمت کل (ریال)">
-                              <PriceDisplay highlight>
-                                {totalPrice.toLocaleString("fa-IR")}
-                              </PriceDisplay>
-                            </ProfessionalFormGroup>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
+                                <ProfessionalFormGroup label="قیمت کل (ریال)">
+                                  <PriceDisplay highlight>
+                                    {totalPrice.toLocaleString("fa-IR")}
+                                  </PriceDisplay>
+                                </ProfessionalFormGroup>
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
