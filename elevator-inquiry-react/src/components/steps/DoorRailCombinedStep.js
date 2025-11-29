@@ -2146,6 +2146,178 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         elevation={2}
         style={{ marginTop: "2rem" }}
       >
+        {/* چک باکس فیلتر */}
+        <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+          <input
+            type="checkbox"
+            checked={railFilterEnabled}
+            onChange={(e) => setRailFilterEnabled(e.target.checked)}
+            style={{
+              width: "20px",
+              height: "20px",
+              cursor: "pointer",
+              accentColor: "#667eea",
+            }}
+          />
+          <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر</span>
+        </div>
+
+        {/* فیلدهای فیلتر */}
+        {railFilterEnabled && (
+          <div
+            style={{
+              display: "grid",
+              gap: "1rem",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              marginBottom: "1rem",
+              position: "relative",
+              zIndex: 10,
+              overflow: "visible",
+            }}
+          >
+            {/* مدل */}
+            <ProfessionalFormGroup label="مدل">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  ...availableModels.map((model) => ({ value: model, label: model })),
+                ]}
+                value={formData.railFilterModel || ""}
+                onChange={(value) => {
+                  console.log("🔵 مدل تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
+                  const updates = { railFilterModel: value };
+                  
+                  // If model is changed, check if type and country are still valid
+                  if (value) {
+                    // Get valid types for the new model
+                    const validTypes = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            return railModel === value;
+                          })
+                          .map((r) => getFieldValue(r.data, "نوع", "type"))
+                          .filter(Boolean)
+                      )
+                    );
+                    
+                    // Clear type if it doesn't exist for the new model
+                    if (formData.railFilterType && !validTypes.includes(formData.railFilterType)) {
+                      updates.railFilterType = "";
+                    }
+                    
+                    // Get valid countries for the new model and type (if type is still valid)
+                    const currentType = updates.railFilterType !== undefined ? updates.railFilterType : formData.railFilterType;
+                    const validCountries = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                            const modelMatch = railModel === value;
+                            const typeMatch = !currentType || railType === currentType;
+                            return modelMatch && typeMatch;
+                          })
+                          .flatMap((r) => {
+                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                            return country ? [country] : [];
+                          })
+                          .filter(Boolean)
+                      )
+                    );
+                    
+                    // Clear country if it doesn't exist for the new model and type
+                    if (formData.railFilterCountry && !validCountries.includes(formData.railFilterCountry)) {
+                      updates.railFilterCountry = "";
+                    }
+                  } else {
+                    // If model is cleared, clear type and country
+                    updates.railFilterType = "";
+                    updates.railFilterCountry = "";
+                    // Set default based on capacity if not set
+                    if (formData.capacity) {
+                      const defaultModel = getDefaultRailModel(formData.capacity);
+                      updates.railFilterModel = defaultModel;
+                    }
+                  }
+                  
+                  updateFormData(updates);
+                }}
+              />
+            </ProfessionalFormGroup>
+
+            {/* نوع */}
+            <ProfessionalFormGroup label="نوع">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  ...availableTypes.map((type) => ({ value: type, label: type })),
+                ]}
+                value={formData.railFilterType || ""}
+                onChange={(value) => {
+                  console.log("🔵 نوع تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
+                  const updates = { railFilterType: value };
+                  
+                  // If type is changed, check if country is still valid
+                  if (value) {
+                    // Get valid countries for the current model and new type
+                    const currentModel = formData.railFilterModel;
+                    const validCountries = Array.from(
+                      new Set(
+                        railsData
+                          .filter((rail) => {
+                            const railData = rail.data || rail;
+                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+                            const modelMatch = !currentModel || railModel === currentModel;
+                            const typeMatch = railType === value;
+                            return modelMatch && typeMatch;
+                          })
+                          .flatMap((r) => {
+                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
+                            return country ? [country] : [];
+                          })
+                          .filter(Boolean)
+                      )
+                    );
+                    
+                    // Clear country if it doesn't exist for the new type
+                    if (formData.railFilterCountry && !validCountries.includes(formData.railFilterCountry)) {
+                      updates.railFilterCountry = "";
+                    }
+                  } else {
+                    // If type is cleared, clear country
+                    updates.railFilterCountry = "";
+                  }
+                  
+                  updateFormData(updates);
+                }}
+              />
+            </ProfessionalFormGroup>
+
+            {/* کشور */}
+            <ProfessionalFormGroup label="کشور">
+              <ProfessionalSelect
+                options={[
+                  { value: "", label: "همه" },
+                  ...availableCountries.map((country) => ({ value: country, label: country })),
+                ]}
+                value={formData.railFilterCountry || ""}
+                onChange={(value) => {
+                  console.log("🔵 کشور تغییر کرد:", value);
+                  setFiltersManuallyChanged(true); // Mark filters as manually changed
+                  updateFormData({ railFilterCountry: value });
+                }}
+              />
+            </ProfessionalFormGroup>
+          </div>
+        )}
+
         {/* منوی کرکره‌ای انتخاب ریل */}
         <DropdownContainer>
           <DropdownButton onClick={() => setRailDropdownOpen(!railDropdownOpen)}>
@@ -2296,170 +2468,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             >
               تغییر
             </span>
-          </div>
-        )}
-
-        {/* چک باکس فیلتر */}
-        <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
-          <input
-            type="checkbox"
-            checked={railFilterEnabled}
-            onChange={(e) => setRailFilterEnabled(e.target.checked)}
-            style={{
-              width: "20px",
-              height: "20px",
-              cursor: "pointer",
-              accentColor: "#667eea",
-            }}
-          />
-          <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر</span>
-        </div>
-
-        {/* فیلدهای فیلتر */}
-        {railFilterEnabled && (
-          <div
-            style={{
-              display: "grid",
-              gap: "1rem",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              marginBottom: "1rem",
-              position: "relative",
-              zIndex: 10,
-              overflow: "visible",
-            }}
-          >
-            {/* مدل */}
-            <ProfessionalFormGroup label="مدل">
-              <ProfessionalSelect
-                options={[
-                  { value: "", label: "همه" },
-                  ...availableModels.map((model) => ({ value: model, label: model })),
-                ]}
-                value={formData.railFilterModel || ""}
-                onChange={(value) => {
-                  console.log("🔵 مدل تغییر کرد:", value);
-                  setFiltersManuallyChanged(true); // Mark filters as manually changed
-                  const updates = { railFilterModel: value };
-                  
-                  // If model is changed, check if type and country are still valid
-                  if (value) {
-                    // Get valid types for the new model
-                    const validTypes = Array.from(
-                      new Set(
-                        railsData
-                          .filter((rail) => {
-                            const railData = rail.data || rail;
-                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
-                            return railModel === value;
-                          })
-                          .map((r) => getFieldValue(r.data, "نوع", "type"))
-                          .filter(Boolean)
-                      )
-                    );
-                    
-                    // Clear type if it doesn't exist for the new model
-                    if (formData.railFilterType && !validTypes.includes(formData.railFilterType)) {
-                      updates.railFilterType = "";
-                    }
-                    
-                    // Get valid countries for the new model and type (if type is still valid)
-                    const currentType = updates.railFilterType !== undefined ? updates.railFilterType : formData.railFilterType;
-                    const validCountries = Array.from(
-                      new Set(
-                        railsData
-                          .filter((rail) => {
-                            const railData = rail.data || rail;
-                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
-                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
-                            const modelMatch = railModel === value;
-                            const typeMatch = !currentType || railType === currentType;
-                            return modelMatch && typeMatch;
-                          })
-                          .flatMap((r) => {
-                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
-                            return country ? [country] : [];
-                          })
-                          .filter(Boolean)
-                      )
-                    );
-                    
-                    // Clear country if it doesn't exist for the new model and type
-                    if (formData.railFilterCountry && !validCountries.includes(formData.railFilterCountry)) {
-                      updates.railFilterCountry = "";
-                    }
-                  } else {
-                    // If model is cleared, clear type and country
-                    updates.railFilterType = "";
-                    updates.railFilterCountry = "";
-                    // Set default based on capacity if not set
-                    if (formData.capacity) {
-                      const defaultModel = getDefaultRailModel(formData.capacity);
-                      updates.railFilterModel = defaultModel;
-                    }
-                  }
-                  
-                  updateFormData(updates);
-                }}
-              />
-            </ProfessionalFormGroup>
-
-            {/* نوع */}
-            <ProfessionalFormGroup label="نوع">
-              <ProfessionalSelect
-                options={[
-                  { value: "", label: "همه" },
-                  ...availableTypes.map((type) => ({ value: type, label: type })),
-                ]}
-                value={formData.railFilterType || ""}
-                onChange={(value) => {
-                  console.log("🔵 نوع تغییر کرد:", value);
-                  setFiltersManuallyChanged(true); // Mark filters as manually changed
-                  updateFormData({ railFilterType: value });
-                  // Clear country if it doesn't match the new type
-                  if (value && formData.railFilterCountry && formData.railFilterModel) {
-                    // Check if country exists for the new type
-                    const validCountries = Array.from(
-                      new Set(
-                        railsData
-                          .filter((rail) => {
-                            const railData = rail.data || rail;
-                            const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
-                            const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
-                            return railModel === formData.railFilterModel && railType === value;
-                          })
-                          .flatMap((r) => {
-                            const country = getFieldValue(r.data, "کشور", "کشورها", "countries", "country");
-                            return country ? [country] : [];
-                          })
-                          .filter(Boolean)
-                      )
-                    );
-                    if (!validCountries.includes(formData.railFilterCountry)) {
-                      updateFormData({ railFilterCountry: "" });
-                    }
-                  } else if (!value) {
-                    // If type is cleared, clear country too
-                    updateFormData({ railFilterCountry: "" });
-                  }
-                }}
-              />
-            </ProfessionalFormGroup>
-
-            {/* کشور */}
-            <ProfessionalFormGroup label="کشور">
-              <ProfessionalSelect
-                options={[
-                  { value: "", label: "همه" },
-                  ...availableCountries.map((country) => ({ value: country, label: country })),
-                ]}
-                value={formData.railFilterCountry || ""}
-                onChange={(value) => {
-                  console.log("🔵 کشور تغییر کرد:", value);
-                  setFiltersManuallyChanged(true); // Mark filters as manually changed
-                  updateFormData({ railFilterCountry: value });
-                }}
-              />
-            </ProfessionalFormGroup>
           </div>
         )}
 
