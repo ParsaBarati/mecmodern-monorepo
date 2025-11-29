@@ -584,10 +584,17 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       !formData.automaticDoorLeaves ||
       (!selectedFloorDoor && !selectedFloorDoorSingle)
     ) {
+      console.log("🔍 filteredFloorSteelCovers: Empty - missing required data", {
+        automaticDoorSize: formData.automaticDoorSize,
+        automaticDoorHeight: formData.automaticDoorHeight,
+        automaticDoorLeaves: formData.automaticDoorLeaves,
+        selectedFloorDoor: !!selectedFloorDoor,
+        selectedFloorDoorSingle: !!selectedFloorDoorSingle,
+      });
       return [];
     }
 
-    return floorSteelCoverData.filter((cover) => {
+    const filtered = floorSteelCoverData.filter((cover) => {
       const coverData = cover.data || cover;
       const size = getFieldValue(coverData, "سایز", "size");
       const height = getFieldValue(coverData, "ارتفاع", "height");
@@ -616,6 +623,18 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
 
       return sizeMatch && heightMatch && leavesMatch;
     });
+    
+    console.log("🔍 filteredFloorSteelCovers result:", {
+      count: filtered.length,
+      filters: {
+        size: formData.automaticDoorSize,
+        height: formData.automaticDoorHeight,
+        leaves: formData.automaticDoorLeaves,
+      },
+      totalCovers: floorSteelCoverData.length,
+    });
+    
+    return filtered;
   }, [
     floorSteelCoverData,
     formData.automaticDoorSize,
@@ -703,6 +722,14 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         parsedPrice = price;
       }
 
+      // محاسبه تعداد پیش‌فرض
+      const defaultQuantity = formData.floorDoorType === "combined" 
+        ? (formData.automaticDoorCount || 0)
+        : (formData.totalFloorDoors || formData.stops || 0);
+      
+      const quantity = formData.steelCoverQuantity || defaultQuantity;
+      const totalPrice = parsedPrice * quantity;
+
       // ذخیره اطلاعات روکش استیل در formData
       updateFormData({
         automaticDoorSteelCoverPrice: parsedPrice,
@@ -710,6 +737,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         automaticDoorSteelCoverDescription: description,
         automaticDoorSteelCoverUnit: unit,
         selectedAutomaticDoorSteelCoverId: selectedFloorSteelCover.id,
+        automaticDoorSteelCoverTotalPrice: totalPrice,
+        steelCoverQuantity: quantity,
       });
     } else {
       // اگر روکش استیل انتخاب نشده باشد، اطلاعات را پاک کن
@@ -719,6 +748,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         automaticDoorSteelCoverDescription: null,
         automaticDoorSteelCoverUnit: null,
         selectedAutomaticDoorSteelCoverId: null,
+        automaticDoorSteelCoverTotalPrice: null,
+        steelCoverQuantity: null,
       });
     }
   }, [selectedFloorSteelCover, getFieldValue, updateFormData]);
@@ -4211,131 +4242,104 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>روکش استیل درب طبقه</span>
                 </div>
 
-                {/* نمایش منوی دراپ‌داون فقط اگر چک‌باکس انتخاب شده باشد و روکش‌های فیلتر شده وجود داشته باشند */}
-                {hasSteelCover && filteredFloorSteelCovers.length > 0 && (
+                {/* نمایش منوی دراپ‌داون فقط اگر چک‌باکس انتخاب شده باشد */}
+                {hasSteelCover && (
                   <>
-                    <InfoBox>
-                      روکش استیل درب طبقه بر اساس سایز ({formData.automaticDoorSize})، ارتفاع ({formData.automaticDoorHeight}) و تعداد لت درب ({formData.automaticDoorLeaves}) که وارد کرده‌اید فیلتر شده است.
-                    </InfoBox>
-
                     <ProfessionalFormGroup label="انتخاب روکش استیل" style={{ marginTop: "1.5rem" }}>
-                  <ProfessionalSelect
-                    options={[
-                      { value: "", label: "انتخاب کنید..." },
-                      ...filteredFloorSteelCovers.map((cover) => {
-                        const coverData = cover.data || cover;
-                        const productCode = getFieldValue(coverData, "کد کالا", "productCode", "code");
-                        const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name");
-                        const price = getFieldValue(coverData, "قیمت (ریال)", "قیمت", "price");
-                        
-                        let parsedPrice = 0;
-                        if (typeof price === "string") {
-                          const cleanedPrice = price.replace(/[,،]/g, "");
-                          parsedPrice = parseFloat(cleanedPrice) || 0;
-                        } else if (typeof price === "number") {
-                          parsedPrice = price;
-                        }
-
-                        const label = description 
-                          ? `${description}${parsedPrice > 0 ? ` - ${parsedPrice.toLocaleString("fa-IR")} ریال` : ""}`
-                          : productCode || `روکش ${cover.id}`;
-                        return {
-                          value: String(cover.id),
-                          label: label,
-                        };
-                      }),
-                    ]}
-                    value={selectedFloorSteelCover ? String(selectedFloorSteelCover.id) : ""}
-                    onChange={(value) => {
-                      if (value) {
-                        const cover = filteredFloorSteelCovers.find((c) => String(c.id) === value);
-                        if (cover) {
-                          setSelectedFloorSteelCover(cover);
-                        }
-                      } else {
-                        setSelectedFloorSteelCover(null);
-                      }
-                    }}
-                  />
-                </ProfessionalFormGroup>
-
-                    {/* نمایش اطلاعات روکش استیل انتخاب شده */}
-                    {selectedFloorSteelCover && (
-                      <div
-                        style={{
-                          marginTop: "1.5rem",
-                          padding: "1rem",
-                          background: "#e8f4fd",
-                          borderRadius: "8px",
-                          border: "1px solid #667eea",
-                        }}
-                      >
-                        <h4 style={{ margin: "0 0 1rem 0", color: "#495057" }}>
-                          اطلاعات روکش استیل انتخاب شده
-                        </h4>
-                        <div
-                          style={{
-                            display: "grid",
-                            gap: "1rem",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                            marginTop: "1rem",
-                          }}
-                        >
-                          {(() => {
-                            const coverData = selectedFloorSteelCover.data || selectedFloorSteelCover;
-                            const productCode = getFieldValue(coverData, "کد کالا", "productCode", "code");
+                      <ProfessionalSelect
+                        options={[
+                          { value: "", label: "انتخاب کنید..." },
+                          ...floorSteelCoverData.map((cover) => {
+                            const coverData = cover.data || cover;
                             const description = getFieldValue(coverData, "شرح کالا", "description", "نام", "name");
-                            const unit = getFieldValue(coverData, "واحد", "unit");
-                            const price = getFieldValue(coverData, "قیمت (ریال)", "قیمت", "price");
                             
-                            let parsedPrice = 0;
-                            if (typeof price === "string") {
-                              const cleanedPrice = price.replace(/[,،]/g, "");
-                              parsedPrice = parseFloat(cleanedPrice) || 0;
-                            } else if (typeof price === "number") {
-                              parsedPrice = price;
-                            }
+                            // استفاده از شرح کالا به عنوان label
+                            const label = description || `روکش ${cover.id}`;
+                            
+                            return {
+                              value: String(cover.id),
+                              label: label,
+                            };
+                          }),
+                        ]}
+                      value={selectedFloorSteelCover ? String(selectedFloorSteelCover.id) : ""}
+                      onChange={(value) => {
+                        if (value) {
+                          const cover = floorSteelCoverData.find((c) => String(c.id) === value);
+                          if (cover) {
+                            setSelectedFloorSteelCover(cover);
+                          }
+                        } else {
+                          setSelectedFloorSteelCover(null);
+                        }
+                      }}
+                    />
+                  </ProfessionalFormGroup>
 
-                            const quantity = formData.floorDoorType === "combined" 
-                              ? (formData.automaticDoorCount || 0)
-                              : (formData.totalFloorDoors || formData.stops || 0);
-                            const totalPrice = parsedPrice * quantity;
+                        {/* نمایش اطلاعات روکش استیل انتخاب شده - فقط تعداد و قیمت کل */}
+                        {selectedFloorSteelCover && (
+                          <div
+                            style={{
+                              display: "grid",
+                              gap: "1.5rem",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                              padding: "1.5rem",
+                              background: "white",
+                              borderRadius: "12px",
+                              border: "1px solid #e1e8ed",
+                              boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                              marginTop: "1.5rem",
+                            }}
+                          >
+                            {(() => {
+                              const coverData = selectedFloorSteelCover.data || selectedFloorSteelCover;
+                              const price = getFieldValue(coverData, "قیمت (ریال)", "قیمت", "price");
+                              
+                              let parsedPrice = 0;
+                              if (typeof price === "string") {
+                                const cleanedPrice = price.replace(/[,،]/g, "");
+                                parsedPrice = parseFloat(cleanedPrice) || 0;
+                              } else if (typeof price === "number") {
+                                parsedPrice = price;
+                              }
 
-                            return (
-                              <>
-                                <ProfessionalFormGroup label="کد کالا">
-                                  <PriceDisplay>{productCode || "-"}</PriceDisplay>
-                                </ProfessionalFormGroup>
+                              // استفاده از state برای quantity (اگر وجود داشته باشد) یا محاسبه از formData
+                              const defaultQuantity = formData.floorDoorType === "combined" 
+                                ? (formData.automaticDoorCount || 0)
+                                : (formData.totalFloorDoors || formData.stops || 0);
+                              
+                              // استفاده از formData برای ذخیره quantity روکش استیل
+                              const steelCoverQuantity = formData.steelCoverQuantity || defaultQuantity;
+                              const totalPrice = parsedPrice * steelCoverQuantity;
 
-                                <ProfessionalFormGroup label="شرح کالا">
-                                  <PriceDisplay>{description || "-"}</PriceDisplay>
-                                </ProfessionalFormGroup>
+                              return (
+                                <>
+                                  <ProfessionalFormGroup label="تعداد">
+                                    <ProfessionalNumberInput
+                                      value={steelCoverQuantity || ""}
+                                      onChange={(value) => {
+                                        const newQuantity = parseFloat(value) || 0;
+                                        const newTotalPrice = parsedPrice * newQuantity;
+                                        updateFormData({
+                                          steelCoverQuantity: newQuantity,
+                                          automaticDoorSteelCoverTotalPrice: newTotalPrice,
+                                        });
+                                      }}
+                                      min={0}
+                                      placeholder="تعداد"
+                                    />
+                                  </ProfessionalFormGroup>
 
-                                <ProfessionalFormGroup label="واحد">
-                                  <PriceDisplay>{unit || "-"}</PriceDisplay>
-                                </ProfessionalFormGroup>
-
-                                <ProfessionalFormGroup label="قیمت واحد (ریال)">
-                                  <PriceDisplay>
-                                    {parsedPrice > 0 ? parsedPrice.toLocaleString("fa-IR") : "-"}
-                                  </PriceDisplay>
-                                </ProfessionalFormGroup>
-
-                                <ProfessionalFormGroup label="تعداد">
-                                  <PriceDisplay>{quantity}</PriceDisplay>
-                                </ProfessionalFormGroup>
-
-                                <ProfessionalFormGroup label="قیمت کل (ریال)">
-                                  <PriceDisplay highlight>
-                                    {totalPrice.toLocaleString("fa-IR")}
-                                  </PriceDisplay>
-                                </ProfessionalFormGroup>
-                              </>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    )}
+                                  <ProfessionalFormGroup label="قیمت کل (ریال)">
+                                    <PriceDisplay highlight>
+                                      {formatPrice(totalPrice)}
+                                    </PriceDisplay>
+                                  </ProfessionalFormGroup>
+                                </>
+                              );
+                            })()}
+                          </div>
+                        )}
                   </>
                 )}
               </div>
