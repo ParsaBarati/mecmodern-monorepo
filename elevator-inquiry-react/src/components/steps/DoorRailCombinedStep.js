@@ -366,6 +366,13 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         if (rowsResponse.data) {
           setFloorDoorsData(rowsResponse.data);
           console.log("✅ Floor doors data loaded:", rowsResponse.data.length, "items");
+          // Debug: Log first door data structure
+          if (rowsResponse.data.length > 0) {
+            console.log("🔍 Sample door data:", rowsResponse.data[0]);
+            if (rowsResponse.data[0].data) {
+              console.log("🔍 Sample door data fields:", Object.keys(rowsResponse.data[0].data));
+            }
+          }
         }
       } catch (error) {
         console.error("❌ Error fetching floor doors:", error);
@@ -3640,13 +3647,319 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             )}
 
-            {/* منوی کرکره‌ای انتخاب درب - فقط اگر درب از فیلتر انتخاب نشده باشد */}
-            {!doorSelectedFromFilter && (
+            {/* چک باکس فیلتر */}
+            <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                type="checkbox"
+                checked={floorDoorFilterEnabled}
+                onChange={(e) => setFloorDoorFilterEnabled(e.target.checked)}
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  cursor: "pointer",
+                  accentColor: "#667eea",
+                }}
+              />
+              <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر درب</span>
+            </div>
+
+            {/* فیلترها */}
+            {floorDoorFilterEnabled && (
+              <>
+                <SectionTitle>فیلتر</SectionTitle>
+            <div
+              style={{
+                display: "grid",
+                gap: "1rem",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                marginTop: "1rem",
+                marginBottom: "1rem",
+              }}
+            >
+              <ProfessionalFormGroup label="سایز *">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "انتخاب کنید..." },
+                    ...Array.from(
+                      new Set(
+                        floorDoorsData
+                          .filter((door) => {
+                            const doorData = door.data || door;
+                            const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                            return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال");
+                          })
+                          .map((door) => {
+                            const doorData = door.data || door;
+                            const size = getFieldValue(doorData, "سایز", "size");
+                            if (size) {
+                              const sizeStr = size.toString();
+                              const numberMatch = sizeStr.match(/\d+/);
+                              return numberMatch ? numberMatch[0] : sizeStr;
+                            }
+                            return null;
+                          })
+                          .filter(Boolean)
+                      )
+                    )
+                      .sort((a, b) => parseInt(a) - parseInt(b))
+                      .map((size) => ({
+                        value: size.toString(),
+                        label: size.toString(),
+                      })),
+                  ]}
+                  value={formData.automaticDoorSize || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      automaticDoorSize: value,
+                      automaticDoorHeight: "",
+                      automaticDoorBrand: "",
+                      automaticDoorLeaves: "",
+                      automaticDoorDirection: "",
+                      selectedFloorDoorId: null,
+                      selectedAutomaticDoorSteelCoverId: null,
+                    });
+                    setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
+                    setSelectedFloorSteelCover(null);
+                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                  }}
+                />
+              </ProfessionalFormGroup>
+
+              <ProfessionalFormGroup label="ارتفاع *">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "انتخاب کنید..." },
+                    ...(() => {
+                      if (!formData.automaticDoorSize) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال") && extractedSize === formData.automaticDoorSize;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              return getFieldValue(doorData, "ارتفاع", "height");
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .sort((a, b) => {
+                          const numA = parseInt(a);
+                          const numB = parseInt(b);
+                          if (!isNaN(numA) && !isNaN(numB)) {
+                            return numA - numB;
+                          }
+                          return String(a).localeCompare(String(b));
+                        })
+                        .map((height) => ({
+                          value: height.toString(),
+                          label: height.toString(),
+                        }));
+                    })(),
+                  ]}
+                  value={formData.automaticDoorHeight || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      automaticDoorHeight: value,
+                      automaticDoorBrand: "",
+                      automaticDoorLeaves: "",
+                      automaticDoorDirection: "",
+                      selectedFloorDoorId: null,
+                      selectedAutomaticDoorSteelCoverId: null,
+                    });
+                    setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
+                    setSelectedFloorSteelCover(null);
+                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                  }}
+                  disabled={!formData.automaticDoorSize}
+                />
+              </ProfessionalFormGroup>
+
+              <ProfessionalFormGroup label="برند">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "همه" },
+                    ...(() => {
+                      if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              const height = getFieldValue(doorData, "ارتفاع", "height");
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال") && extractedSize === formData.automaticDoorSize && height && height.toString() === formData.automaticDoorHeight;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              return getFieldValue(doorData, "برند", "brand");
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .map((brand) => ({
+                          value: brand.toString(),
+                          label: brand.toString(),
+                        }));
+                    })(),
+                  ]}
+                  value={formData.automaticDoorBrand || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      automaticDoorBrand: value,
+                      automaticDoorLeaves: "",
+                      automaticDoorDirection: "",
+                      selectedFloorDoorId: null,
+                      selectedAutomaticDoorSteelCoverId: null,
+                    });
+                    setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
+                    setSelectedFloorSteelCover(null);
+                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                  }}
+                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
+                />
+              </ProfessionalFormGroup>
+
+              <ProfessionalFormGroup label="تعداد لت">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "همه" },
+                    ...(() => {
+                      if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              const height = getFieldValue(doorData, "ارتفاع", "height");
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                const sizeMatch = extractedSize === formData.automaticDoorSize;
+                                const heightMatch = height && height.toString() === formData.automaticDoorHeight;
+                                return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال") && sizeMatch && heightMatch;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              const leaves = getFieldValue(doorData, "تعداد لت درب", "تعداد لت", "تعداد", "leaves", "count");
+                              // Only return non-empty values (exclude "-" or empty)
+                              return leaves && leaves.toString().trim() !== "-" && leaves.toString().trim() !== "" ? leaves : null;
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .map((leaves) => ({
+                          value: leaves.toString(),
+                          label: leaves.toString(),
+                        }));
+                    })(),
+                  ]}
+                  value={formData.automaticDoorLeaves || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      automaticDoorLeaves: value,
+                      automaticDoorDirection: "",
+                      selectedFloorDoorId: null,
+                      selectedAutomaticDoorSteelCoverId: null,
+                    });
+                    setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
+                    setSelectedFloorSteelCover(null);
+                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                  }}
+                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
+                />
+              </ProfessionalFormGroup>
+
+              <ProfessionalFormGroup label="جهت بازشو">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "همه" },
+                    ...(() => {
+                      if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              const height = getFieldValue(doorData, "ارتفاع", "height");
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                const sizeMatch = extractedSize === formData.automaticDoorSize;
+                                const heightMatch = height && height.toString() === formData.automaticDoorHeight;
+                                return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال") && sizeMatch && heightMatch;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              const direction = getFieldValue(doorData, "جهت بازشو", "جهت", "direction");
+                              // Return direction value (including "-" for central doors)
+                              return direction && direction.toString().trim() !== "" ? direction : null;
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .map((direction) => ({
+                          value: direction,
+                          label: direction,
+                        }));
+                    })(),
+                  ]}
+                  value={formData.automaticDoorDirection || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      automaticDoorDirection: value,
+                      selectedFloorDoorId: null,
+                      selectedAutomaticDoorSteelCoverId: null,
+                    });
+                    setSelectedFloorDoor(null);
+                    setSelectedFloorDoorSingle(null);
+                    setSelectedFloorSteelCover(null);
+                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                  }}
+                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
+                />
+              </ProfessionalFormGroup>
+            </div>
+            </>
+            )}
+
+            {/* منوی کرکره‌ای انتخاب درب */}
             <DropdownContainer style={{ marginTop: "1rem", marginBottom: "1rem" }}>
               <DropdownButton onClick={() => setFloorDoorDropdownOpen(!floorDoorDropdownOpen)}>
                 <span>
                   {selectedFloorDoorSingle
-                    ? `درب انتخاب شده: ${selectedFloorDoorSingle.description}`
+                    ? selectedFloorDoorSingle.description
                     : "انتخاب درب از لیست..."}
                 </span>
                 <Icon name={floorDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
@@ -3707,418 +4020,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   })}
               </DropdownMenu>
             </DropdownContainer>
-            )}
-
-            {/* نمایش درب انتخاب شده */}
-            {selectedFloorDoorSingle && (
-              <div style={{ marginBottom: "2rem" }}>
-                {/* هدر درب با پس‌زمینه گرادیان */}
-                <div
-                  style={{
-                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                    color: "white",
-                    padding: "1rem 1.25rem",
-                    borderRadius: "12px",
-                    boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
-                    marginBottom: "1rem",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
-                    <Icon name="check" size="small" style={{ color: "white" }} />
-                    <span style={{ fontWeight: 600, fontSize: "1rem" }}>
-                      {selectedFloorDoorSingle.description || `درب`}
-                    </span>
-                  </div>
-                  <span 
-                    style={{ 
-                      color: "white",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                      padding: "0.25rem 0.75rem",
-                      borderRadius: "6px",
-                      background: "rgba(255, 255, 255, 0.2)",
-                      transition: "all 0.2s ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.target.style.background = "rgba(255, 255, 255, 0.3)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.background = "rgba(255, 255, 255, 0.2)";
-                    }}
-                    onClick={() => {
-                      if (doorSelectedFromFilter) {
-                        // اگر درب از فیلتر انتخاب شده، فیلترها را فعال کن
-                        setFloorDoorFilterEnabled(true);
-                      } else {
-                        // اگر درب از dropdown انتخاب شده، dropdown را باز کن
-                        setFloorDoorDropdownOpen(true);
-                      }
-                    }}
-                  >
-                    تغییر
-                  </span>
-                </div>
-                
-                {/* فیلدهای تعداد و قیمت کل */}
-                <div
-                  style={{
-                    display: "grid",
-                    gap: "1.5rem",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-                    padding: "1.5rem",
-                    background: "white",
-                    borderRadius: "12px",
-                    border: "1px solid #e1e8ed",
-                    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-                  }}
-                >
-                  <ProfessionalFormGroup label="تعداد">
-                    <ProfessionalNumberInput
-                      value={selectedFloorDoorSingle.quantity || formData.totalFloorDoors || formData.stops || ""}
-                      onChange={(value) => {
-                        const updatedDoor = {
-                          ...selectedFloorDoorSingle,
-                          quantity: parseFloat(value) || 0,
-                        };
-                        setSelectedFloorDoorSingle(updatedDoor);
-                        
-                        // Update formData
-                        const totalPrice = (parseFloat(value) || 0) * (selectedFloorDoorSingle.price || 0);
-                        updateFormData({
-                          automaticDoorTotalPrice: totalPrice,
-                        });
-                      }}
-                      min={0}
-                      placeholder="تعداد"
-                    />
-                  </ProfessionalFormGroup>
-
-                  <ProfessionalFormGroup label="قیمت واحد (ریال)">
-                    <PriceDisplay>{formatPrice(selectedFloorDoorSingle.price || formData.automaticDoorPrice || 0)}</PriceDisplay>
-                  </ProfessionalFormGroup>
-
-                  <ProfessionalFormGroup label="قیمت کل (ریال)">
-                    <PriceDisplay highlight>
-                      {formatPrice(formData.automaticDoorTotalPrice || (selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
-                    </PriceDisplay>
-                  </ProfessionalFormGroup>
-                </div>
-              </div>
-            )}
-
-            {/* چک باکس فیلتر */}
-            <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
-              <input
-                type="checkbox"
-                checked={floorDoorFilterEnabled}
-                onChange={(e) => setFloorDoorFilterEnabled(e.target.checked)}
-                style={{
-                  width: "20px",
-                  height: "20px",
-                  cursor: "pointer",
-                  accentColor: "#667eea",
-                }}
-              />
-              <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر درب</span>
-            </div>
-
-            {/* فیلترها */}
-            {floorDoorFilterEnabled && (
-              <>
-                <SectionTitle>فیلتر</SectionTitle>
-            <div
-              style={{
-                display: "grid",
-                gap: "1rem",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                marginTop: "1rem",
-              }}
-            >
-              <ProfessionalFormGroup label="سایز *">
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...Array.from(
-                      new Set(
-                        floorDoorsData
-                          .filter((door) => {
-                            const doorData = door.data || door;
-                            const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                            return doorType && (doorType.toString() === "تلسکوپی" || doorType.toString() === "سانترال");
-                          })
-                          .map((door) => {
-                            const doorData = door.data || door;
-                            const size = getFieldValue(doorData, "سایز", "size");
-                            if (size) {
-                              const sizeStr = size.toString();
-                              const numberMatch = sizeStr.match(/\d+/);
-                              return numberMatch ? numberMatch[0] : sizeStr;
-                            }
-                            return null;
-                          })
-                          .filter(Boolean)
-                      )
-                    )
-                      .sort((a, b) => parseInt(a) - parseInt(b))
-                      .map((size) => ({
-                        value: size.toString(),
-                        label: size.toString(),
-                      })),
-                  ]}
-                  value={formData.automaticDoorSize || ""}
-                  onChange={(value) => {
-                    updateFormData({ 
-                      automaticDoorSize: value,
-                      automaticDoorHeight: "",
-                      automaticDoorBrand: "",
-                      automaticDoorLeaves: "",
-                      automaticDoorDirection: "",
-                      selectedFloorDoorId: null,
-                      selectedAutomaticDoorSteelCoverId: null,
-                    });
-                    setSelectedFloorDoor(null);
-                    setSelectedFloorDoorSingle(null);
-                    setSelectedFloorSteelCover(null);
-                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
-                  }}
-                />
-              </ProfessionalFormGroup>
-
-              <ProfessionalFormGroup label="ارتفاع *">
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...Array.from(
-                      new Set(
-                        floorDoorsData
-                          .filter((door) => {
-                            const doorData = door.data || door;
-                            const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                            if (!doorType || (doorType.toString() !== "تلسکوپی" && doorType.toString() !== "سانترال")) {
-                              return false;
-                            }
-                            if (!formData.automaticDoorSize) return false;
-                            const size = getFieldValue(doorData, "سایز", "size");
-                            if (!size) return false;
-                            const sizeStr = size.toString();
-                            const sizeNumberMatch = sizeStr.match(/\d+/);
-                            const sizeNumber = sizeNumberMatch ? sizeNumberMatch[0] : sizeStr;
-                            return sizeNumber === formData.automaticDoorSize || sizeStr.includes(formData.automaticDoorSize);
-                          })
-                          .map((door) => {
-                            const doorData = door.data || door;
-                            return getFieldValue(doorData, "ارتفاع", "height");
-                          })
-                          .filter(Boolean)
-                      )
-                    )
-                      .sort((a, b) => parseInt(a) - parseInt(b))
-                      .map((height) => ({
-                        value: height.toString(),
-                        label: height.toString(),
-                      })),
-                  ]}
-                  value={formData.automaticDoorHeight || ""}
-                  onChange={(value) => {
-                    updateFormData({ 
-                      automaticDoorHeight: value,
-                      automaticDoorBrand: "",
-                      automaticDoorLeaves: "",
-                      automaticDoorDirection: "",
-                      selectedFloorDoorId: null,
-                      selectedAutomaticDoorSteelCoverId: null,
-                    });
-                    setSelectedFloorDoor(null);
-                    setSelectedFloorDoorSingle(null);
-                    setSelectedFloorSteelCover(null);
-                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
-                  }}
-                  disabled={!formData.automaticDoorSize}
-                />
-              </ProfessionalFormGroup>
-
-              <ProfessionalFormGroup label="برند *">
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...Array.from(
-                      new Set(
-                        floorDoorsData
-                          .filter((door) => {
-                            const doorData = door.data || door;
-                            const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                            // فقط درب‌های اتوماتیک (تلسکوپی یا سانترال)
-                            if (!doorType || (doorType.toString() !== "تلسکوپی" && doorType.toString() !== "سانترال")) {
-                              return false;
-                            }
-                            // فیلتر بر اساس سایز و ارتفاع
-                            if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return false;
-                            const size = getFieldValue(doorData, "سایز", "size");
-                            const height = getFieldValue(doorData, "ارتفاع", "height");
-                            if (!size || !height) return false;
-                            const sizeStr = size.toString();
-                            const sizeNumberMatch = sizeStr.match(/\d+/);
-                            const sizeNumber = sizeNumberMatch ? sizeNumberMatch[0] : sizeStr;
-                            const sizeMatch = sizeNumber === formData.automaticDoorSize || sizeStr.includes(formData.automaticDoorSize);
-                            const heightMatch = height && height.toString() === formData.automaticDoorHeight;
-                            return sizeMatch && heightMatch;
-                          })
-                          .map((door) => {
-                            const doorData = door.data || door;
-                            return getFieldValue(doorData, "برند", "brand");
-                          })
-                          .filter(Boolean)
-                      )
-                    )
-                      .sort()
-                      .map((brand) => ({
-                        value: brand.toString(),
-                        label: brand.toString(),
-                      })),
-                  ]}
-                  value={formData.automaticDoorBrand || ""}
-                  onChange={(value) => {
-                    updateFormData({ 
-                      automaticDoorBrand: value,
-                      automaticDoorLeaves: "",
-                      automaticDoorDirection: "",
-                      selectedFloorDoorId: null,
-                      selectedAutomaticDoorSteelCoverId: null,
-                    });
-                    setSelectedFloorDoor(null);
-                    setSelectedFloorDoorSingle(null);
-                    setSelectedFloorSteelCover(null);
-                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
-                  }}
-                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
-                />
-              </ProfessionalFormGroup>
-
-              <ProfessionalFormGroup label="تعداد لت درب *">
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...Array.from(
-                      new Set(
-                        floorDoorsData
-                          .filter((door) => {
-                            const doorData = door.data || door;
-                            const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                            // فقط درب‌های اتوماتیک (تلسکوپی یا سانترال)
-                            if (!doorType || (doorType.toString() !== "تلسکوپی" && doorType.toString() !== "سانترال")) {
-                              return false;
-                            }
-                            // فیلتر بر اساس سایز و ارتفاع (بدون برند)
-                            if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return false;
-                            const size = getFieldValue(doorData, "سایز", "size");
-                            const height = getFieldValue(doorData, "ارتفاع", "height");
-                            if (!size || !height) return false;
-                            const sizeStr = size.toString();
-                            const sizeNumberMatch = sizeStr.match(/\d+/);
-                            const sizeNumber = sizeNumberMatch ? sizeNumberMatch[0] : sizeStr;
-                            const sizeMatch = sizeNumber === formData.automaticDoorSize || sizeStr.includes(formData.automaticDoorSize);
-                            const heightMatch = height && height.toString() === formData.automaticDoorHeight;
-                            return sizeMatch && heightMatch;
-                          })
-                          .map((door) => {
-                            const doorData = door.data || door;
-                            return getFieldValue(doorData, "تعداد لت درب", "doorLeaves", "leaves");
-                          })
-                          .filter(Boolean)
-                      )
-                    )
-                      .sort()
-                      .map((leaves) => ({
-                        value: leaves.toString(),
-                        label: leaves.toString(),
-                      })),
-                  ]}
-                  value={formData.automaticDoorLeaves || ""}
-                  onChange={(value) => {
-                      updateFormData({ 
-                      automaticDoorLeaves: value,
-                      automaticDoorDirection: "",
-                      selectedFloorDoorId: null,
-                      selectedAutomaticDoorSteelCoverId: null,
-                    });
-                    setSelectedFloorDoor(null);
-                    setSelectedFloorDoorSingle(null);
-                    setSelectedFloorSteelCover(null);
-                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
-                  }}
-                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
-                />
-              </ProfessionalFormGroup>
-
-              <ProfessionalFormGroup label="جهت *">
-                <ProfessionalSelect
-                  options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    ...(() => {
-                      // فیلتر درب‌ها بر اساس سایز و ارتفاع
-                      const filteredDoors = floorDoorsData.filter((door) => {
-                        const doorData = door.data || door;
-                        const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                        // فقط درب‌های اتوماتیک (تلسکوپی یا سانترال)
-                        if (!doorType || (doorType.toString() !== "تلسکوپی" && doorType.toString() !== "سانترال")) {
-                          return false;
-                        }
-                        // فیلتر بر اساس سایز و ارتفاع (بدون برند و تعداد لت)
-                        if (!formData.automaticDoorSize || !formData.automaticDoorHeight) return false;
-                        const size = getFieldValue(doorData, "سایز", "size");
-                        const height = getFieldValue(doorData, "ارتفاع", "height");
-                        if (!size || !height) return false;
-                        const sizeStr = size.toString();
-                        const sizeNumberMatch = sizeStr.match(/\d+/);
-                        const sizeNumber = sizeNumberMatch ? sizeNumberMatch[0] : sizeStr;
-                        const sizeMatch = sizeNumber === formData.automaticDoorSize || sizeStr.includes(formData.automaticDoorSize);
-                        const heightMatch = height && height.toString() === formData.automaticDoorHeight;
-                        return sizeMatch && heightMatch;
-                      });
-
-                      // استخراج جهت‌های موجود
-                      const directions = new Set();
-                      filteredDoors.forEach((door) => {
-                        const doorData = door.data || door;
-                        const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                        const direction = getFieldValue(doorData, "جهت بازشو", "direction");
-                        
-                        // برای درب‌های تلسکوپی، جهت بازشو می‌تواند "چپ" یا "راست" باشد
-                        if (doorType && doorType.toString() === "تلسکوپی") {
-                          if (direction && direction.toString() !== "-" && direction.toString() !== "") {
-                            directions.add(direction.toString());
-                          }
-                        }
-                        // برای درب‌های سانترال، گزینه "سانترال" را اضافه کن
-                        if (doorType && doorType.toString() === "سانترال") {
-                          directions.add("سانترال");
-                        }
-                      });
-
-                      return Array.from(directions)
-                        .sort()
-                        .map((direction) => ({
-                          value: direction,
-                          label: direction,
-                        }));
-                    })(),
-                  ]}
-                  value={formData.automaticDoorDirection || ""}
-                  onChange={(value) => {
-                    updateFormData({ 
-                      automaticDoorDirection: value,
-                      selectedFloorDoorId: null,
-                      selectedAutomaticDoorSteelCoverId: null,
-                    });
-                    setSelectedFloorDoor(null);
-                    setSelectedFloorDoorSingle(null);
-                    setSelectedFloorSteelCover(null);
-                    setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
-                  }}
-                  disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
-                />
-              </ProfessionalFormGroup>
-            </div>
 
             {/* دکمه انتخاب درب از فیلتر */}
             {floorDoorFilterEnabled && filteredAutomaticDoors.length > 0 && !selectedFloorDoorSingle && (
@@ -4197,8 +4098,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     : `انتخاب درب (${filteredAutomaticDoors.length} درب یافت شد)`}
                 </AddButton>
               </div>
-            )}
-              </>
             )}
 
             {/* انتخاب روکش استیل درب طبقه */}
