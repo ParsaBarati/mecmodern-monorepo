@@ -2323,7 +2323,11 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
           <DropdownButton onClick={() => setRailDropdownOpen(!railDropdownOpen)}>
             <span>
               {selectedRails.length > 0
-                ? `${selectedRails.length} ریل انتخاب شده`
+                ? selectedRails.length === 1 
+                  ? selectedRails[0].description
+                  : selectedRails.length === 2
+                  ? `ریل اول: ${selectedRails[0].description} | ریل دوم: ${selectedRails[1]?.description || 'انتخاب نشده'}`
+                  : `${selectedRails.length} ریل انتخاب شده`
                 : "انتخاب ریل از لیست..."}
             </span>
             <Icon name={railDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
@@ -2419,57 +2423,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
             })}
           </DropdownMenu>
         </DropdownContainer>
-        
-        {/* نمایش انتخاب نهایی کاربر */}
-        {selectedRails.length > 0 && (
-          <div style={{ 
-            marginTop: "1rem", 
-            marginBottom: "1.5rem",
-            padding: "1rem 1.25rem", 
-            background: "linear-gradient(135deg, #e8f4fd 0%, #d6e9f5 100%)", 
-            borderRadius: "10px",
-            border: "1px solid #b3d9f2",
-            fontSize: "0.95rem",
-            color: "#2c3e50",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            boxShadow: "0 2px 8px rgba(102, 126, 234, 0.1)",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flex: 1 }}>
-              <Icon name="check" size="small" style={{ color: "#667eea" }} />
-              <span style={{ fontWeight: 500 }}>
-                {selectedRails.length === 1 
-                  ? `ریل انتخاب شده: ${selectedRails[0].description}`
-                  : selectedRails.length === 2
-                  ? `ریل اول: ${selectedRails[0].description} | ریل دوم: ${selectedRails[1]?.description || 'انتخاب نشده'}`
-                  : `${selectedRails.length} ریل انتخاب شده`}
-              </span>
-            </div>
-            <span 
-              style={{ 
-                color: "#667eea",
-                cursor: "pointer",
-                fontWeight: 600,
-                padding: "0.25rem 0.75rem",
-                borderRadius: "6px",
-                background: "rgba(102, 126, 234, 0.1)",
-                transition: "all 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.background = "rgba(102, 126, 234, 0.2)";
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background = "rgba(102, 126, 234, 0.1)";
-              }}
-              onClick={() => {
-                setRailDropdownOpen(true);
-              }}
-            >
-              تغییر
-            </span>
-          </div>
-        )}
 
         {/* دکمه انتخاب ریل از فیلتر - فقط زمانی نمایش داده می‌شود که هیچ ریل انتخاب نشده باشد */}
         {railFilterEnabled && filteredRails.length > 0 && selectedRails.length === 0 && (
