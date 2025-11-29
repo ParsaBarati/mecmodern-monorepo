@@ -4309,15 +4309,26 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                                 : (formData.totalFloorDoors || formData.stops || 0);
                               
                               // استفاده از formData برای ذخیره quantity روکش استیل
-                              const steelCoverQuantity = formData.steelCoverQuantity || defaultQuantity;
-                              const totalPrice = parsedPrice * steelCoverQuantity;
+                              const steelCoverQuantity = formData.steelCoverQuantity !== undefined && formData.steelCoverQuantity !== null
+                                ? formData.steelCoverQuantity
+                                : defaultQuantity;
+                              const totalPrice = parsedPrice * (steelCoverQuantity || 0);
+                              
+                              console.log("🔍 Steel Cover Quantity Debug:", {
+                                steelCoverQuantity: steelCoverQuantity,
+                                defaultQuantity: defaultQuantity,
+                                formDataSteelCoverQuantity: formData.steelCoverQuantity,
+                                parsedPrice: parsedPrice,
+                                totalPrice: totalPrice,
+                              });
 
                               return (
                                 <>
                                   <ProfessionalFormGroup label="تعداد">
                                     <ProfessionalNumberInput
-                                      value={steelCoverQuantity || ""}
+                                      value={steelCoverQuantity || defaultQuantity || ""}
                                       onChange={(value) => {
+                                        console.log("🔍 Steel Cover Quantity Changed:", value);
                                         const newQuantity = parseFloat(value) || 0;
                                         const newTotalPrice = parsedPrice * newQuantity;
                                         updateFormData({
