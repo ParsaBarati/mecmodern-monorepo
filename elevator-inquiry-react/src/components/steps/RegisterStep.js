@@ -44,10 +44,10 @@ const Tab = styled.button`
   padding: 1rem;
   background: none;
   border: none;
-  border-bottom: 3px solid ${props => props.active ? '#667eea' : 'transparent'};
-  color: ${props => props.active ? '#667eea' : '#6c757d'};
+  border-bottom: 3px solid ${props => props.$active ? '#667eea' : 'transparent'};
+  color: ${props => props.$active ? '#667eea' : '#6c757d'};
   font-size: 1.1rem;
-  font-weight: ${props => props.active ? '700' : '500'};
+  font-weight: ${props => props.$active ? '700' : '500'};
   cursor: pointer;
   transition: all 0.3s ease;
   font-family: 'Yekan Bakh', sans-serif;
@@ -368,10 +368,10 @@ const RegisterStep = ({ onRegisterComplete }) => {
       {step === 'form' ? (
         <>
           <TabContainer>
-            <Tab active={mode === 'register'} onClick={() => handleModeSwitch('register')}>
+            <Tab $active={mode === 'register'} onClick={() => handleModeSwitch('register')}>
               ثبت‌نام
             </Tab>
-            <Tab active={mode === 'login'} onClick={() => handleModeSwitch('login')}>
+            <Tab $active={mode === 'login'} onClick={() => handleModeSwitch('login')}>
               ورود
             </Tab>
           </TabContainer>

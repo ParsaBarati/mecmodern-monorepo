@@ -2,7 +2,7 @@ import axios from 'axios';
 import { LoginRequest, LoginResponse, ApiResponse, DashboardStats, Inquiry, Motor, User } from '../types';
 
 // Use environment variable or default to local backend
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5522';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:5522';
 
 // Create axios instance
 const api = axios.create({

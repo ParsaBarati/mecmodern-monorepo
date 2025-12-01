@@ -4,18 +4,20 @@
   "description": "Complete Elevator Inquiry System - React Frontend, NestJS Backend, TypeScript Admin Panel",
   "main": "index.js",
   "scripts": {
-    "start": "concurrently \"npm run backend\" \"npm run frontend\" \"npm run admin\"",
+    "start": "npm run dev",
+    "dev": "concurrently -n \"backend,frontend,admin,open-frontend,open-admin\" -c \"blue,green,yellow,magenta,cyan\" \"npm run backend\" \"npm run frontend\" \"npm run admin\" \"npm run frontend:open\" \"npm run admin:open\"",
+    "dev:swc": "concurrently -n \"backend,frontend,admin,open-frontend,open-admin\" -c \"blue,green,yellow,magenta,cyan\" \"npm run backend:swc\" \"npm run frontend\" \"npm run admin\" \"npm run frontend:open\" \"npm run admin:open\"",
     "backend": "cd elevator-inquiry-nestjs && npm run start:dev",
     "backend:swc": "cd elevator-inquiry-nestjs && npm run start:dev:swc",
-    "frontend": "cd elevator-inquiry-react && npm start",
-    "admin": "cd elevator-inquiry-admin && npm start",
+    "frontend": "cd elevator-inquiry-react && npm run dev",
+    "frontend:open": "wait-on http://localhost:3355 && open-cli http://localhost:3355",
+    "admin": "cd elevator-inquiry-admin && npm run dev",
+    "admin:open": "wait-on http://localhost:3001 && open-cli http://localhost:3001",
     "install:all": "npm install && cd elevator-inquiry-nestjs && npm install && cd ../elevator-inquiry-react && npm install && cd ../elevator-inquiry-admin && npm install",
     "build": "cd elevator-inquiry-nestjs && npm run build && cd ../elevator-inquiry-react && npm run build && cd ../elevator-inquiry-admin && npm run build",
     "build:swc": "cd elevator-inquiry-nestjs && npm run build:swc && cd ../elevator-inquiry-react && npm run build && cd ../elevator-inquiry-admin && npm run build",
     "test": "node test-nestjs.js",
     "clean": "rm -rf node_modules elevator-inquiry-nestjs/node_modules elevator-inquiry-react/node_modules elevator-inquiry-admin/node_modules",
-    "dev": "concurrently \"npm run backend\" \"npm run frontend\" \"npm run admin\"",
-    "dev:swc": "concurrently \"npm run backend:swc\" \"npm run frontend\" \"npm run admin\"",
     "setup": "npm run install:all && npm run test"
   },
   "keywords": [
@@ -33,7 +35,9 @@
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^8.2.2",
-    "cross-env": "^10.1.0"
+    "cross-env": "^10.1.0",
+    "open-cli": "^7.1.0",
+    "wait-on": "^8.0.1"
   },
   "engines": {
     "node": ">=16.0.0",

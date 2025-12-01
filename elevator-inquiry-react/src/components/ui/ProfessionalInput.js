@@ -12,9 +12,9 @@ const StyledInput = styled.input`
   width: 100%;
   padding: 14px 16px;
   border: 2px solid ${props => {
-    if (props.hasError) return '#dc2626';
-    if (props.hasWarning) return '#d97706';
-    if (props.hasSuccess) return '#16a34a';
+    if (props.$hasError) return '#dc2626';
+    if (props.$hasWarning) return '#d97706';
+    if (props.$hasSuccess) return '#16a34a';
     return '#e1e5e9';
   }};
   border-radius: 12px;
@@ -27,39 +27,39 @@ const StyledInput = styled.input`
   transition: all 0.3s ease;
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
   box-shadow: ${props => {
-    if (props.hasError) return '0 4px 20px rgba(220, 38, 38, 0.15)';
-    if (props.hasWarning) return '0 4px 20px rgba(217, 119, 6, 0.15)';
-    if (props.hasSuccess) return '0 4px 20px rgba(22, 163, 74, 0.15)';
+    if (props.$hasError) return '0 4px 20px rgba(220, 38, 38, 0.15)';
+    if (props.$hasWarning) return '0 4px 20px rgba(217, 119, 6, 0.15)';
+    if (props.$hasSuccess) return '0 4px 20px rgba(22, 163, 74, 0.15)';
     return '0 2px 8px rgba(0,0,0,0.05)';
   }};
   
   &:focus {
     outline: none;
     border-color: ${props => {
-      if (props.hasError) return '#dc2626';
-      if (props.hasWarning) return '#d97706';
-      if (props.hasSuccess) return '#16a34a';
+      if (props.$hasError) return '#dc2626';
+      if (props.$hasWarning) return '#d97706';
+      if (props.$hasSuccess) return '#16a34a';
       return '#667eea';
     }};
     box-shadow: ${props => {
-      if (props.hasError) return '0 0 0 4px rgba(220, 38, 38, 0.1)';
-      if (props.hasWarning) return '0 0 0 4px rgba(217, 119, 6, 0.1)';
-      if (props.hasSuccess) return '0 0 0 4px rgba(22, 163, 74, 0.1)';
+      if (props.$hasError) return '0 0 0 4px rgba(220, 38, 38, 0.1)';
+      if (props.$hasWarning) return '0 0 0 4px rgba(217, 119, 6, 0.1)';
+      if (props.$hasSuccess) return '0 0 0 4px rgba(22, 163, 74, 0.1)';
       return '0 0 0 4px rgba(102, 126, 234, 0.1)';
     }};
   }
   
   &:hover {
     border-color: ${props => {
-      if (props.hasError) return '#dc2626';
-      if (props.hasWarning) return '#d97706';
-      if (props.hasSuccess) return '#16a34a';
+      if (props.$hasError) return '#dc2626';
+      if (props.$hasWarning) return '#d97706';
+      if (props.$hasSuccess) return '#16a34a';
       return '#667eea';
     }};
     box-shadow: ${props => {
-      if (props.hasError) return '0 4px 20px rgba(220, 38, 38, 0.2)';
-      if (props.hasWarning) return '0 4px 20px rgba(217, 119, 6, 0.2)';
-      if (props.hasSuccess) return '0 4px 20px rgba(22, 163, 74, 0.2)';
+      if (props.$hasError) return '0 4px 20px rgba(220, 38, 38, 0.2)';
+      if (props.$hasWarning) return '0 4px 20px rgba(217, 119, 6, 0.2)';
+      if (props.$hasSuccess) return '0 4px 20px rgba(22, 163, 74, 0.2)';
       return '0 4px 20px rgba(102, 126, 234, 0.1)';
     }};
   }
@@ -128,9 +128,9 @@ const ProfessionalInput = ({
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             disabled={disabled}
-            hasError={validation.hasError}
-            hasWarning={validation.hasWarning}
-            hasSuccess={validation.hasSuccess}
+            $hasError={validation.hasError}
+            $hasWarning={validation.hasWarning}
+            $hasSuccess={validation.hasSuccess}
             {...props}
           />
         </ProfessionalFormGroup>

@@ -117,11 +117,11 @@ const AccessoryItem = styled.div`
 
 const PriceDisplay = styled.div`
   padding: 0.75rem 1rem;
-  background: ${(props) => (props.highlight ? "#e8f4fd" : "#f8f9fa")};
-  border: 1px solid ${(props) => (props.highlight ? "#667eea" : "#dee2e6")};
+  background: ${(props) => (props.$highlight ? "#e8f4fd" : "#f8f9fa")};
+  border: 1px solid ${(props) => (props.$highlight ? "#667eea" : "#dee2e6")};
   border-radius: 8px;
   font-size: 1rem;
-  font-weight: ${(props) => (props.highlight ? "600" : "500")};
+  font-weight: ${(props) => (props.$highlight ? "600" : "500")};
   color: #495057;
   text-align: right;
   direction: ltr;
@@ -500,6 +500,167 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     });
   }, [getFieldValue]);
 
+  // Track if restore has been attempted to prevent multiple restores
+  const railsRestoredRef = useRef(false);
+  const doorRestoredRef = useRef(false);
+  const hingedDoorRestoredRef = useRef(false);
+  const steelCoverRestoredRef = useRef(false);
+
+  // Restore selected rails from formData when component mounts or railsData loads
+  useEffect(() => {
+    if (railsData.length === 0 || railsRestoredRef.current) return;
+    
+    const restoredRails = [];
+    
+    // Try to restore first rail from formData
+    if (formData.railType && formData.railVariant && formData.railCountry) {
+      const matchingRail = railsData.find((rail) => {
+        const railData = rail.data || rail;
+        const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+        const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+        const railCountry = getFieldValue(railData, "کشور", "کشورها", "countries", "country")?.toString().trim();
+        
+        return railModel === formData.railType && 
+               railType === formData.railVariant && 
+               railCountry === formData.railCountry;
+      });
+      
+      if (matchingRail) {
+        const description = getRailDescription(matchingRail);
+        const pitDepth = parseFloat(formData.pitDepth) || 0;
+        const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : (formData.railQuantity || 0);
+        
+        const restoredRail = {
+          id: matchingRail.id,
+          rowData: matchingRail,
+          description: description,
+          model: formData.railType,
+          type: formData.railVariant,
+          country: formData.railCountry,
+          price: formData.railPrice || parseFloat(
+            (getFieldValue(matchingRail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+              .toString()
+              .replace(/[,،]/g, "")
+          ) || 0,
+          unit: getFieldValue(matchingRail.data, "واحد", "unit") || "جفت",
+          quantity: calculatedQuantity,
+        };
+        
+        restoredRails.push(restoredRail);
+        console.log("✅ Restored first rail from formData:", restoredRail);
+      }
+    }
+    
+    // Try to restore second rail if exists
+    if (formData.railSecondFilterModel && formData.railSecondFilterType && formData.railSecondFilterCountry) {
+      const matchingSecondRail = railsData.find((rail) => {
+        const railData = rail.data || rail;
+        const railModel = getFieldValue(railData, "مدل", "model")?.toString().trim();
+        const railType = getFieldValue(railData, "نوع", "type")?.toString().trim();
+        const railCountry = getFieldValue(railData, "کشور", "کشورها", "countries", "country")?.toString().trim();
+        
+        return railModel === formData.railSecondFilterModel && 
+               railType === formData.railSecondFilterType && 
+               railCountry === formData.railSecondFilterCountry;
+      });
+      
+      if (matchingSecondRail) {
+        const description = getRailDescription(matchingSecondRail);
+        const pitDepth = parseFloat(formData.pitDepth) || 0;
+        const calculatedQuantity = pitDepth > 0 ? Math.ceil(pitDepth / 2.5) : 0;
+        
+        const restoredSecondRail = {
+          id: matchingSecondRail.id,
+          rowData: matchingSecondRail,
+          description: description,
+          model: formData.railSecondFilterModel,
+          type: formData.railSecondFilterType,
+          country: formData.railSecondFilterCountry,
+          price: parseFloat(
+            (getFieldValue(matchingSecondRail.data, "قیمت (ریال)", "قیمت", "price") || "0")
+              .toString()
+              .replace(/[,،]/g, "")
+          ) || 0,
+          unit: getFieldValue(matchingSecondRail.data, "واحد", "unit") || "جفت",
+          quantity: calculatedQuantity,
+        };
+        
+        restoredRails.push(restoredSecondRail);
+        console.log("✅ Restored second rail from formData:", restoredSecondRail);
+      }
+    }
+    
+    if (restoredRails.length > 0) {
+      setSelectedRails(restoredRails);
+      railsRestoredRef.current = true;
+    }
+  }, [railsData.length, formData.railType, formData.railVariant, formData.railCountry, formData.railSecondFilterModel, formData.railSecondFilterType, formData.railSecondFilterCountry, formData.railPrice, formData.railQuantity, formData.pitDepth]);
+
+  // Restore selected floor door from formData when component mounts or floorDoorsData loads
+  useEffect(() => {
+    if (floorDoorsData.length === 0 || doorRestoredRef.current) return;
+    
+    if (formData.selectedFloorDoorId) {
+      const matchingDoor = floorDoorsData.find((door) => door.id === formData.selectedFloorDoorId);
+      
+      if (matchingDoor) {
+        const doorData = matchingDoor.data || matchingDoor;
+        const description = getDoorDescription(matchingDoor);
+        const quantity = formData.floorDoorType === "combined" 
+          ? (formData.automaticDoorCount || 0)
+          : (formData.totalFloorDoors || formData.stops || 0);
+        
+        const restoredDoor = {
+          id: matchingDoor.id,
+          rowData: matchingDoor,
+          description: description,
+          price: formData.automaticDoorPrice || parseFloat(
+            (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+              .toString()
+              .replace(/[,،]/g, "")
+          ) || 0,
+          quantity: quantity,
+        };
+        
+        setSelectedFloorDoorSingle(restoredDoor);
+        setSelectedFloorDoor(matchingDoor);
+        doorRestoredRef.current = true;
+        console.log("✅ Restored floor door from formData:", restoredDoor);
+      }
+    }
+  }, [floorDoorsData.length, formData.selectedFloorDoorId, formData.floorDoorType, formData.automaticDoorCount, formData.totalFloorDoors, formData.stops, formData.automaticDoorPrice]);
+
+  // Restore selected hinged door from formData
+  useEffect(() => {
+    if (floorDoorsData.length === 0 || hingedDoorRestoredRef.current) return;
+    
+    if (formData.selectedHingedDoorId) {
+      const matchingDoor = floorDoorsData.find((door) => door.id === formData.selectedHingedDoorId);
+      
+      if (matchingDoor) {
+        setSelectedHingedDoor(matchingDoor);
+        hingedDoorRestoredRef.current = true;
+        console.log("✅ Restored hinged door from formData:", matchingDoor);
+      }
+    }
+  }, [floorDoorsData.length, formData.selectedHingedDoorId]);
+
+  // Restore selected floor steel cover from formData
+  useEffect(() => {
+    if (floorSteelCoverData.length === 0 || steelCoverRestoredRef.current) return;
+    
+    if (formData.selectedAutomaticDoorSteelCoverId) {
+      const matchingCover = floorSteelCoverData.find((cover) => cover.id === formData.selectedAutomaticDoorSteelCoverId);
+      
+      if (matchingCover) {
+        setSelectedFloorSteelCover(matchingCover);
+        setHasSteelCover(true);
+        steelCoverRestoredRef.current = true;
+        console.log("✅ Restored floor steel cover from formData:", matchingCover);
+      }
+    }
+  }, [floorSteelCoverData.length, formData.selectedAutomaticDoorSteelCoverId]);
+
   // Debug: Log when selectedFloorDoorSingle changes
   useEffect(() => {
     if (selectedFloorDoorSingle) {
@@ -566,13 +727,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     
     return filtered;
   }, [
-    floorDoorsData,
+    floorDoorsData.length,
     formData.automaticDoorSize,
     formData.automaticDoorHeight,
     formData.automaticDoorBrand,
     formData.automaticDoorLeaves,
     formData.automaticDoorDirection,
-    getFieldValue,
   ]);
 
   // فیلتر کردن داده‌های روکش استیل درب طبقه بر اساس سایز، ارتفاع و تعداد لت درب اتوماتیک
@@ -636,13 +796,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     
     return filtered;
   }, [
-    floorSteelCoverData,
+    floorSteelCoverData.length,
     formData.automaticDoorSize,
     formData.automaticDoorHeight,
     formData.automaticDoorLeaves,
     selectedFloorDoor,
     selectedFloorDoorSingle,
-    getFieldValue,
   ]);
 
   // فیلتر کردن داده‌های درب لولایی بر اساس انتخاب‌های کاربر
@@ -682,12 +841,11 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       return sizeMatch && heightMatch && brandMatch && directionMatch;
     });
   }, [
-    floorDoorsData,
+    floorDoorsData.length,
     formData.hingedDoorSize,
     formData.hingedDoorHeight,
     formData.hingedDoorBrand,
     formData.hingedDoorDirection,
-    getFieldValue,
   ]);
 
   // محاسبه قیمت کل
@@ -700,7 +858,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     // استفاده از تعداد درب طبقات
     const quantity = parseInt(formData.totalFloorDoors || formData.stops || 0);
     return price * quantity;
-  }, [selectedFloorDoor, formData.totalFloorDoors, formData.stops, getFieldValue]);
+  }, [selectedFloorDoor, formData.totalFloorDoors, formData.stops]);
 
   // useEffect حذف شد - درب فقط در onChange فیلترها reset می‌شود
 
@@ -752,7 +910,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         steelCoverQuantity: null,
       });
     }
-  }, [selectedFloorSteelCover, getFieldValue, updateFormData]);
+  }, [selectedFloorSteelCover, formData.floorDoorType, formData.automaticDoorCount, formData.totalFloorDoors, formData.stops, formData.steelCoverQuantity, updateFormData]);
 
   // حذف منطق انتخاب خودکار - درب فقط باید از dropdown یا دکمه انتخاب شود
 
@@ -780,7 +938,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         automaticDoorType: doorType,
       });
     }
-  }, [selectedFloorDoor, getFieldValue, updateFormData]);
+  }, [selectedFloorDoor, updateFormData]);
 
   // به‌روزرسانی درب لولایی انتخاب شده
   useEffect(() => {
@@ -807,7 +965,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
         hingedDoorDesign: design,
       });
     }
-  }, [selectedHingedDoor, getFieldValue, updateFormData]);
+  }, [selectedHingedDoor, updateFormData]);
 
   // محاسبه قیمت کل درب لولایی
   const hingedDoorTotalPrice = useMemo(() => {
@@ -819,7 +977,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     // استفاده از تعداد درب طبقات
     const quantity = parseInt(formData.totalFloorDoors || formData.stops || 0);
     return price * quantity;
-  }, [selectedHingedDoor, formData.totalFloorDoors, formData.stops, getFieldValue]);
+  }, [selectedHingedDoor, formData.totalFloorDoors, formData.stops]);
 
   // تابع تبدیل اعداد فارسی به انگلیسی
   const normalizeNumbers = (str) => {
@@ -1967,6 +2125,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
     updateFormData({ 
       railType: newRail.model,
+      railVariant: newRail.type,
+      railCountry: newRail.country,
       railFilterModel: newRail.model,
       railFilterType: newRail.type,
       railFilterCountry: newRail.country,
@@ -2015,7 +2175,20 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       
       // به‌روزرسانی formData برای ریل اول
       if (updatedRails.length > 0 && updatedRails[0].quantity > 0) {
-        updateFormData({ railQuantity: updatedRails[0].quantity });
+        const totalPrice = updatedRails[0].quantity * (updatedRails[0].price || 0);
+        updateFormData({ 
+          railQuantity: updatedRails[0].quantity,
+          railTotalPrice: totalPrice,
+        });
+      }
+      
+      // به‌روزرسانی formData برای ریل دوم
+      if (updatedRails.length > 1 && updatedRails[1].quantity > 0) {
+        const totalPrice = updatedRails[1].quantity * (updatedRails[1].price || 0);
+        updateFormData({ 
+          railSecondQuantity: updatedRails[1].quantity,
+          railSecondTotalPrice: totalPrice,
+        });
       }
       
       console.log('✅ محاسبه تعداد ریل بر اساس pitDepth:', {
@@ -2424,6 +2597,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
+                        railVariant: newRail.type,
+                        railCountry: newRail.country,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
@@ -2447,6 +2622,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
+                        railVariant: newRail.type,
+                        railCountry: newRail.country,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
@@ -2519,6 +2696,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
+                        railVariant: newRail.type,
+                        railCountry: newRail.country,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
@@ -2542,6 +2721,8 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       const totalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railType: newRail.model,
+                        railVariant: newRail.type,
+                        railCountry: newRail.country,
                         railFilterModel: newRail.model,
                         railFilterType: newRail.type,
                         railFilterCountry: newRail.country,
@@ -2605,7 +2786,58 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   <RemoveButton
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedRails(selectedRails.filter((_, i) => i !== index));
+                      const newRails = selectedRails.filter((_, i) => i !== index);
+                      setSelectedRails(newRails);
+                      
+                      // Clear formData for removed rail
+                      if (index === 0) {
+                        // If first rail is removed, clear first rail data
+                        updateFormData({
+                          railType: "",
+                          railVariant: "",
+                          railCountry: "",
+                          railFilterModel: "",
+                          railFilterType: "",
+                          railFilterCountry: "",
+                          railPrice: 0,
+                          railQuantity: 0,
+                          railTotalPrice: 0,
+                        });
+                        // If there was a second rail, move it to first
+                        if (newRails.length > 0 && newRails[0]) {
+                          const movedRail = newRails[0];
+                          const totalPrice = (movedRail.quantity || 0) * (movedRail.price || 0);
+                          updateFormData({
+                            railType: movedRail.model,
+                            railVariant: movedRail.type,
+                            railCountry: movedRail.country,
+                            railFilterModel: movedRail.model,
+                            railFilterType: movedRail.type,
+                            railFilterCountry: movedRail.country,
+                            railPrice: movedRail.price || 0,
+                            railQuantity: movedRail.quantity || 0,
+                            railTotalPrice: totalPrice,
+                            // Clear second rail data
+                            railSecondFilterModel: "",
+                            railSecondFilterType: "",
+                            railSecondFilterCountry: "",
+                            railSecondPrice: 0,
+                            railSecondQuantity: 0,
+                            railSecondTotalPrice: 0,
+                          });
+                        }
+                      } else if (index === 1) {
+                        // If second rail is removed, clear second rail data
+                        updateFormData({
+                          railSecondFilterModel: "",
+                          railSecondFilterType: "",
+                          railSecondFilterCountry: "",
+                          railSecondPrice: 0,
+                          railSecondQuantity: 0,
+                          railSecondTotalPrice: 0,
+                        });
+                      }
+                      
                       const newSet = new Set(railExpandedIndices);
                       newSet.delete(index);
                       // Adjust indices for remaining items
@@ -2660,7 +2892,19 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       setSelectedRails(updatedRails);
                       // Update formData for first rail
                       if (index === 0) {
-                        updateFormData({ railQuantity: updatedRails[0].quantity });
+                        const totalPrice = updatedRails[0].quantity * (updatedRails[0].price || 0);
+                        updateFormData({ 
+                          railQuantity: updatedRails[0].quantity,
+                          railTotalPrice: totalPrice,
+                        });
+                      }
+                      // Update formData for second rail
+                      if (index === 1 && updatedRails[1]) {
+                        const totalPrice = updatedRails[1].quantity * (updatedRails[1].price || 0);
+                        updateFormData({ 
+                          railSecondQuantity: updatedRails[1].quantity,
+                          railSecondTotalPrice: totalPrice,
+                        });
                       }
                       // Mark this rail as manual
                       const newFlags = new Set(railQuantityManualFlags);
@@ -2674,7 +2918,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 </ProfessionalFormGroup>
 
                 <ProfessionalFormGroup label="قیمت کل (ریال)">
-                  <PriceDisplay highlight>
+                  <PriceDisplay $highlight>
                     {formatPrice((rail.quantity || 0) * (rail.price || 0))}
                   </PriceDisplay>
                 </ProfessionalFormGroup>
@@ -2931,10 +3175,15 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       setIsLocmeManual({ t9: false, t5: false, t16: false });
                       
                       // به‌روزرسانی فیلترهای ریل دوم بر اساس ریل انتخاب شده
+                      const secondRailTotalPrice = (calculatedQuantity || newRail.quantity || 0) * (newRail.price || 0);
                       updateFormData({ 
                         railSecondFilterModel: newRail.model,
                         railSecondFilterType: newRail.type,
                         railSecondFilterCountry: newRail.country,
+                        railSecondPrice: newRail.price || 0,
+                        railSecondQuantity: calculatedQuantity || newRail.quantity || 0,
+                        railSecondTotalPrice: secondRailTotalPrice,
+                        railSecondUnit: newRail.unit || "جفت",
                       });
                     }}
                   >
@@ -2994,7 +3243,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketCabinT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t9,
@@ -3027,7 +3276,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketWeightT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t5,
@@ -3049,7 +3298,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t9,
@@ -3071,7 +3320,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t5,
@@ -3095,7 +3344,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t5,
@@ -3119,7 +3368,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t9,
@@ -3141,7 +3390,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw8)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_8,
@@ -3163,7 +3412,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw10)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_10,
@@ -3185,7 +3434,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw12)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_12,
@@ -3234,7 +3483,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketCabinT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t16,
@@ -3267,7 +3516,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketWeightT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t5,
@@ -3289,7 +3538,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t16,
@@ -3311,7 +3560,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t5,
@@ -3335,7 +3584,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT5)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t5,
@@ -3359,7 +3608,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t16,
@@ -3381,7 +3630,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw8)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_8,
@@ -3403,7 +3652,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw10)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_10,
@@ -3425,7 +3674,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw12)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_12,
@@ -3474,7 +3723,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketCabinT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t16,
@@ -3507,7 +3756,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.bracketWeightT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.bracket_t9,
@@ -3529,7 +3778,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t16,
@@ -3551,7 +3800,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.locmeT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.loghme_t9,
@@ -3575,7 +3824,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT9)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t9,
@@ -3599,7 +3848,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.pashtbandT16)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.pashtband_t16,
@@ -3621,7 +3870,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                 <PriceDisplay>
                   {formatPrice(accessoryPrices.screw12)}
                 </PriceDisplay>
-                <PriceDisplay highlight>
+                <PriceDisplay $highlight>
                   {formatPrice(
                     calculateAccessoryTotal(
                       formData.screw_12,
@@ -4042,12 +4291,32 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                           setSelectedFloorDoor(newDoor.rowData);
                           setDoorSelectedFromFilter(false); // Door selected from dropdown, not from filter
                           
+                          // Extract door fields from door data
+                          const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+                          const doorLeaves = getFieldValue(doorData, "تعداد لت درب", "تعداد لت", "تعداد", "leaves", "count") || "";
+                          const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+                          const doorSize = getFieldValue(doorData, "سایز", "size");
+                          const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+                          
+                          // Extract size number if size is a string like "800x2100"
+                          let extractedSize = "";
+                          if (doorSize) {
+                            const sizeStr = doorSize.toString();
+                            const numberMatch = sizeStr.match(/\d+/);
+                            extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                          }
+                          
                           // Update formData with door information (don't clear filters)
                           const totalPrice = quantity * (newDoor.price || 0);
                           updateFormData({
                             automaticDoorPrice: newDoor.price || 0,
                             automaticDoorTotalPrice: totalPrice,
                             selectedFloorDoorId: newDoor.id,
+                            automaticDoorBrand: doorBrand || formData.automaticDoorBrand || "",
+                            automaticDoorLeaves: doorLeaves || formData.automaticDoorLeaves || "",
+                            automaticDoorDirection: doorDirection || formData.automaticDoorDirection || "",
+                            automaticDoorSize: extractedSize || formData.automaticDoorSize || "",
+                            automaticDoorHeight: doorHeight || formData.automaticDoorHeight || "",
                           });
                           
                           console.log("✅ درب از دراپ‌داون انتخاب شد:", {
@@ -4102,12 +4371,32 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoor(door);
                     setDoorSelectedFromFilter(true); // Mark that door was selected from filter
                     
+                    // Extract door fields from door data
+                    const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+                    const doorLeaves = getFieldValue(doorData, "تعداد لت درب", "تعداد لت", "تعداد", "leaves", "count") || "";
+                    const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+                    const doorSize = getFieldValue(doorData, "سایز", "size");
+                    const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+                    
+                    // Extract size number if size is a string like "800x2100"
+                    let extractedSize = "";
+                    if (doorSize) {
+                      const sizeStr = doorSize.toString();
+                      const numberMatch = sizeStr.match(/\d+/);
+                      extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                    }
+                    
                     // Then update formData
                     const totalPrice = (quantity || 0) * doorPrice;
                     updateFormData({
                       automaticDoorPrice: doorPrice,
                       automaticDoorTotalPrice: totalPrice,
                       selectedFloorDoorId: doorToSet.id,
+                      automaticDoorBrand: doorBrand || formData.automaticDoorBrand || "",
+                      automaticDoorLeaves: doorLeaves || formData.automaticDoorLeaves || "",
+                      automaticDoorDirection: doorDirection || formData.automaticDoorDirection || "",
+                      automaticDoorSize: extractedSize || formData.automaticDoorSize || "",
+                      automaticDoorHeight: doorHeight || formData.automaticDoorHeight || "",
                     });
                     
                     console.log("✅ درب از فیلتر انتخاب شد:", {
@@ -4198,7 +4487,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                   </ProfessionalFormGroup>
 
                   <ProfessionalFormGroup label="قیمت کل (ریال)">
-                    <PriceDisplay highlight>
+                    <PriceDisplay $highlight>
                       {formatPrice((selectedFloorDoorSingle.quantity || 0) * (selectedFloorDoorSingle.price || 0))}
                     </PriceDisplay>
                   </ProfessionalFormGroup>
@@ -4342,7 +4631,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                                   </ProfessionalFormGroup>
 
                                   <ProfessionalFormGroup label="قیمت کل (ریال)">
-                                    <PriceDisplay highlight>
+                                    <PriceDisplay $highlight>
                                       {formatPrice(totalPrice)}
                                     </PriceDisplay>
                                   </ProfessionalFormGroup>
@@ -4664,7 +4953,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                         </ProfessionalFormGroup>
 
                         <ProfessionalFormGroup label="قیمت کل (ریال)">
-                          <PriceDisplay highlight>
+                          <PriceDisplay $highlight>
                             {totalPrice.toLocaleString("fa-IR")}
                           </PriceDisplay>
                         </ProfessionalFormGroup>

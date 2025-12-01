@@ -12,15 +12,15 @@ const CardContainer = styled.div`
       default: return '0 4px 16px rgba(0,0,0,0.12)';
     }
   }};
-  border: ${props => props.bordered ? '1px solid #e1e5e9' : 'none'};
+  border: ${props => props.$bordered ? '1px solid #e1e5e9' : 'none'};
   overflow: visible;
   transition: all 0.3s ease;
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
   
   &:hover {
-    transform: ${props => props.hoverable ? 'translateY(-4px)' : 'none'};
+    transform: ${props => props.$hoverable ? 'translateY(-4px)' : 'none'};
     box-shadow: ${props => {
-      if (!props.hoverable) return 'none';
+      if (!props.$hoverable) return 'none';
       switch (props.elevation) {
         case 'low': return '0 4px 16px rgba(0,0,0,0.12)';
         case 'medium': return '0 8px 24px rgba(0,0,0,0.16)';
@@ -33,8 +33,8 @@ const CardContainer = styled.div`
 
 const CardHeader = styled.div`
   padding: 24px 24px 0 24px;
-  border-bottom: ${props => props.divider ? '1px solid #e1e5e9' : 'none'};
-  margin-bottom: ${props => props.divider ? '24px' : '0'};
+  border-bottom: ${props => props.$divider ? '1px solid #e1e5e9' : 'none'};
+  margin-bottom: ${props => props.$divider ? '24px' : '0'};
 `;
 
 const CardTitle = styled.h3`
@@ -54,7 +54,7 @@ const CardSubtitle = styled.p`
 `;
 
 const CardContent = styled.div`
-  padding: ${props => props.noPadding ? '0' : '24px'};
+  padding: ${props => props.$noPadding ? '0' : '24px'};
   color: #495057;
   line-height: 1.6;
   overflow: visible;
@@ -63,8 +63,8 @@ const CardContent = styled.div`
 
 const CardFooter = styled.div`
   padding: 0 24px 24px 24px;
-  border-top: ${props => props.divider ? '1px solid #e1e5e9' : 'none'};
-  margin-top: ${props => props.divider ? '24px' : '0'};
+  border-top: ${props => props.$divider ? '1px solid #e1e5e9' : 'none'};
+  margin-top: ${props => props.$divider ? '24px' : '0'};
   display: flex;
   justify-content: ${props => {
     switch (props.align) {
@@ -118,13 +118,13 @@ const ProfessionalCard = ({
   return (
     <CardContainer
       elevation={elevation}
-      hoverable={hoverable}
-      bordered={bordered}
+      $hoverable={hoverable}
+      $bordered={bordered}
       className={className}
       {...props}
     >
       {(title || subtitle || icon || header) && (
-        <CardHeader divider={!!children}>
+        <CardHeader $divider={!!children}>
           {icon && <CardIcon variant={iconVariant}>{icon}</CardIcon>}
           {header || (
             <>
@@ -136,13 +136,13 @@ const ProfessionalCard = ({
       )}
       
       {children && (
-        <CardContent noPadding={noPadding}>
+        <CardContent $noPadding={noPadding}>
           {children}
         </CardContent>
       )}
       
       {footer && (
-        <CardFooter align={footerAlign} divider={!!children}>
+        <CardFooter align={footerAlign} $divider={!!children}>
           {footer}
         </CardFooter>
       )}

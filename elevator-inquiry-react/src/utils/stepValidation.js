@@ -53,26 +53,27 @@ export const validateStep = (stepId, formData) => {
         
         // Check floor door based on type
         if (formData.floorDoorType === 'automatic' || formData.floorDoorType === 'combined') {
-          // Automatic door validation
-          if (!formData.automaticDoorSize) {
-            errors.push('سایز درب اتوماتیک الزامی است');
-          }
-          if (!formData.automaticDoorHeight) {
-            errors.push('ارتفاع درب اتوماتیک الزامی است');
-          }
-          if (!formData.automaticDoorBrand) {
-            errors.push('برند درب اتوماتیک الزامی است');
-          }
-          if (!formData.automaticDoorLeaves) {
-            errors.push('تعداد لت درب اتوماتیک الزامی است');
-          }
-          if (!formData.automaticDoorDirection) {
-            errors.push('جهت درب اتوماتیک الزامی است');
-          }
           // Check if door is selected
           if (!formData.selectedFloorDoorId) {
             errors.push('لطفاً یک درب اتوماتیک انتخاب کنید');
+            // If door is not selected, validate filter fields
+            if (!formData.automaticDoorSize) {
+              errors.push('سایز درب اتوماتیک الزامی است');
+            }
+            if (!formData.automaticDoorHeight) {
+              errors.push('ارتفاع درب اتوماتیک الزامی است');
+            }
+            if (!formData.automaticDoorBrand) {
+              errors.push('برند درب اتوماتیک الزامی است');
+            }
+            if (!formData.automaticDoorLeaves) {
+              errors.push('تعداد لت درب اتوماتیک الزامی است');
+            }
+            if (!formData.automaticDoorDirection) {
+              errors.push('جهت درب اتوماتیک الزامی است');
+            }
           }
+          // If door is selected, we don't need to validate filter fields as they are extracted from door data
           
           // If combined, check automatic door count
           if (formData.floorDoorType === 'combined') {

@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import styled from 'styled-components';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -247,7 +249,7 @@ const getStatusText = (status) => {
 };
 
 const InquiriesPage = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('actions'); // 'actions' or 'list'
@@ -264,7 +266,7 @@ const InquiriesPage = () => {
   const userData = JSON.parse(localStorage.getItem('userData') || '{}');
 
   const handleNewInquiry = () => {
-    navigate('/inquiry/new');
+    router.push('/inquiry/new');
   };
 
   const handleRegisterComplete = (user) => {

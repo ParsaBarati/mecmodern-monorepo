@@ -15,20 +15,18 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.12.2",
+    "next": "^15.0.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-router-dom": "^7.9.3",
-    "react-scripts": "5.0.1",
+    "react-router-dom": "^7.9.6",
     "recharts": "^3.2.1",
-    "styled-components": "^6.1.19",
-    "web-vitals": "^2.1.4"
+    "styled-components": "^6.1.19"
   },
   "scripts": {
-    "start": "cross-env PORT=4468 react-scripts start",
-    "build": "react-scripts build",
-    "build:craco": "craco build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "dev": "cross-env PORT=3001 node server.js",
+    "build": "next build",
+    "start": "cross-env NODE_ENV=production PORT=3001 node server.js",
+    "lint": "next lint"
   },
   "eslintConfig": {
     "extends": [
@@ -49,11 +47,10 @@
     ]
   },
   "devDependencies": {
-    "@craco/craco": "^6.1.0",
-    "@types/jest": "^30.0.0",
+    "@types/node": "^20.0.0",
     "@types/react": "^19.1.16",
     "@types/react-dom": "^19.1.9",
-    "craco-swc": "^0.1.0",
+    "@types/styled-components": "^5.1.34",
     "cross-env": "^10.1.0",
     "typescript": "^5.9.3"
   }

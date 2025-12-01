@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import styled from 'styled-components';
 import api from '../../services/api';
 
@@ -50,7 +53,7 @@ const NavItem = styled.li`
   margin: 0;
 `;
 
-const NavLink = styled(Link)<{ $isActive: boolean }>`
+const NavLinkWrapper = styled.div<{ $isActive: boolean }>`
   display: flex;
   align-items: center;
   padding: 12px 20px;
@@ -60,10 +63,19 @@ const NavLink = styled(Link)<{ $isActive: boolean }>`
   background: ${props => props.$isActive ? '#34495e' : 'transparent'};
   border-left: ${props => props.$isActive ? '3px solid #3498db' : '3px solid transparent'};
   font-family: 'Yekan Bakh', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+  cursor: pointer;
 
   &:hover {
     background: #34495e;
     color: #3498db;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    width: 100%;
   }
 `;
 
@@ -93,12 +105,12 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const location = useLocation();
+  const pathname = usePathname();
   const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
     fetchCategories();
-  }, [location.pathname]); // Refetch when route changes
+  }, [pathname]); // Refetch when route changes
 
   const fetchCategories = async () => {
     try {
@@ -144,14 +156,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           <NavList>
             {menuItems.map((item) => (
               <NavItem key={item.path}>
-                <NavLink
-                  to={item.path}
-                  $isActive={location.pathname === item.path}
+                <NavLinkWrapper
+                  $isActive={pathname === item.path}
                   onClick={onClose}
                 >
-                  <NavIcon>{item.icon}</NavIcon>
-                  {item.label}
-                </NavLink>
+                  <Link href={item.path}>
+                    <NavIcon>{item.icon}</NavIcon>
+                    {item.label}
+                  </Link>
+                </NavLinkWrapper>
               </NavItem>
             ))}
           </NavList>

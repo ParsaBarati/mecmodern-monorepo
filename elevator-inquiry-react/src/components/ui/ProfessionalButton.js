@@ -28,7 +28,7 @@ const ButtonContainer = styled.button`
   cursor: pointer;
   transition: all 0.3s ease;
   text-decoration: none;
-  min-width: ${props => props.fullWidth ? '100%' : 'auto'};
+  min-width: ${props => props.$fullWidth ? '100%' : 'auto'};
   box-shadow: ${props => {
     if (props.variant === 'primary') return '0 4px 16px rgba(102, 126, 234, 0.3)';
     if (props.variant === 'success') return '0 4px 16px rgba(40, 167, 69, 0.3)';
@@ -120,7 +120,7 @@ const ButtonContainer = styled.button`
   }
   
   /* Loading state */
-  ${props => props.loading && `
+  ${props => props.$loading && `
     pointer-events: none;
     opacity: 0.8;
   `}
@@ -173,8 +173,8 @@ const ProfessionalButton = ({
     <ButtonContainer
       variant={variant}
       size={size}
-      fullWidth={fullWidth}
-      loading={loading}
+      $fullWidth={fullWidth}
+      $loading={loading}
       disabled={isDisabled}
       onClick={onClick}
       type={type}

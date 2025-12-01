@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import styled from 'styled-components';
 import axios from 'axios';
 import StepIndicator from './StepIndicator';
@@ -144,7 +146,7 @@ const getActiveSteps = (invoiceTypes) => {
 };
 
 const ElevatorInquiryForm = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [validationMessage, setValidationMessage] = useState(null);
   const [otpSent, setOtpSent] = useState(false);
@@ -639,7 +641,7 @@ const ElevatorInquiryForm = () => {
     if (!token || !userData) {
       // User not logged in, redirect to home (which shows register)
       console.log('⚠️ User not logged in, redirecting to home...');
-      navigate('/');
+      router.push('/');
       return;
     }
     
@@ -665,11 +667,11 @@ const ElevatorInquiryForm = () => {
       // Clear invalid data and redirect
       localStorage.removeItem('userToken');
       localStorage.removeItem('userData');
-      navigate('/');
+      router.push('/');
     }
-  }, [navigate]); // Run only once on mount
+  }, [router]); // Run only once on mount
 
-  const updateFormData = (updates) => {
+  const updateFormData = useCallback((updates) => {
     setFormData(prev => {
       const newData = { ...prev, ...updates };
       
@@ -679,15 +681,18 @@ const ElevatorInquiryForm = () => {
       if (updates.invoiceTypes && JSON.stringify(prev.invoiceTypes) !== JSON.stringify(updates.invoiceTypes)) {
         const newActiveSteps = getActiveSteps(updates.invoiceTypes);
         // اگر currentStep از تعداد steps جدید بیشتر شد، به آخرین step معتبر برگردان
-        if (currentStep > newActiveSteps.length) {
-          setCurrentStep(newActiveSteps.length);
-        }
+        setCurrentStep(prevStep => {
+          if (prevStep > newActiveSteps.length) {
+            return newActiveSteps.length;
+          }
+          return prevStep;
+        });
         // در غیر این صورت، در همان step بمان (BasicInfoStep)
       }
       
       return newData;
     });
-  };
+  }, []); // Empty dependency array - updateFormData should be stable
 
   const nextStep = () => {
     const activeSteps = getActiveSteps(formData.invoiceTypes);
@@ -812,7 +817,7 @@ const ElevatorInquiryForm = () => {
       if (response.data.success) {
         alert('استعلام شما با موفقیت ثبت شد!');
         // Redirect to home page (inquiries page)
-        navigate('/');
+        router.push('/');
       }
     } catch (error) {
       console.error('Error submitting inquiry:', error);

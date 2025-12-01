@@ -15,13 +15,12 @@ async function bootstrap() {
     'http://localhost:3000',
     'http://localhost:3001',
     'http://localhost:3355',
-    'http://localhost:4468',
     'http://localhost:5522',
     'http://79.132.193.248:3355',
-    'http://79.132.193.248:4468',
+    'http://79.132.193.248:3001',
     'http://79.132.193.248:5522',
     'https://79.132.193.248:3355',
-    'https://79.132.193.248:4468',
+    'https://79.132.193.248:3001',
     'https://79.132.193.248:5522',
   ];
 
