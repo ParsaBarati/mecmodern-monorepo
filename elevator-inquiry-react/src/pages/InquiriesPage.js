@@ -254,16 +254,24 @@ const InquiriesPage = () => {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('actions'); // 'actions' or 'list'
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userData, setUserData] = useState({});
 
-  // Check if user is logged in
+  // Check if user is logged in and load user data
   useEffect(() => {
-    const token = localStorage.getItem('userToken');
-    const userData = localStorage.getItem('userData');
-    setIsLoggedIn(!!token && !!userData);
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('userToken');
+      const storedUserData = localStorage.getItem('userData');
+      setIsLoggedIn(!!token && !!storedUserData);
+      if (storedUserData) {
+        try {
+          setUserData(JSON.parse(storedUserData));
+        } catch (error) {
+          console.error('Error parsing user data:', error);
+          setUserData({});
+        }
+      }
+    }
   }, []);
-
-  // Load user data
-  const userData = JSON.parse(localStorage.getItem('userData') || '{}');
 
   const handleNewInquiry = () => {
     router.push('/inquiry/new');
@@ -286,9 +294,14 @@ const InquiriesPage = () => {
   const fetchInquiries = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('userToken');
+      const token = typeof window !== 'undefined' ? localStorage.getItem('userToken') : null;
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || 'http://localhost:5522';
       const response = await fetch(
-        `${process.env.REACT_APP_API_URL || 'http://localhost:5522'}/api/inquiries/my-inquiries`,
+        `${apiUrl}/api/inquiries/my-inquiries`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -487,7 +500,7 @@ const InquiriesPage = () => {
       <Header>
         <PageTitle>سامانه استعلام آسانسور</PageTitle>
         <PageSubtitle>
-          خوش آمدید {userData.fullName}
+          {userData?.fullName ? `خوش آمدید ${userData.fullName}` : 'خوش آمدید'}
         </PageSubtitle>
       </Header>
 

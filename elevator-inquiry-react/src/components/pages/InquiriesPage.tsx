@@ -253,20 +253,24 @@ const InquiriesPage = () => {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'actions' | 'list'>('actions');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userData, setUserData] = useState<any>({});
 
-  // Check if user is logged in
+  // Check if user is logged in and load user data
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('userToken');
-      const userData = localStorage.getItem('userData');
-      setIsLoggedIn(!!token && !!userData);
+      const storedUserData = localStorage.getItem('userData');
+      setIsLoggedIn(!!token && !!storedUserData);
+      if (storedUserData) {
+        try {
+          setUserData(JSON.parse(storedUserData));
+        } catch (error) {
+          console.error('Error parsing user data:', error);
+          setUserData({});
+        }
+      }
     }
   }, []);
-
-  // Load user data
-  const userData = typeof window !== 'undefined' 
-    ? JSON.parse(localStorage.getItem('userData') || '{}')
-    : {};
 
   const handleNewInquiry = () => {
     router.push('/inquiry/new');
@@ -464,7 +468,7 @@ const InquiriesPage = () => {
       <Header>
         <PageTitle>سامانه استعلام آسانسور</PageTitle>
         <PageSubtitle>
-          خوش آمدید {userData.fullName}
+          {userData?.fullName ? `خوش آمدید ${userData.fullName}` : 'خوش آمدید'}
         </PageSubtitle>
       </Header>
 

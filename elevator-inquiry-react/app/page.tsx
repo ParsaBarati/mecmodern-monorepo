@@ -6,6 +6,9 @@ import styled from 'styled-components';
 import InquiriesPage from '@/components/pages/InquiriesPage';
 import { GlobalStyle } from '@/styles/GlobalStyle';
 
+// Force dynamic rendering to prevent static generation issues with localStorage
+export const dynamic = 'force-dynamic';
+
 const AppContainer = styled.div`
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
