@@ -3,7 +3,7 @@ const { parse } = require('url');
 const next = require('next');
 
 const dev = process.env.NODE_ENV !== 'production';
-const hostname = '127.0.0.1'; // Use IPv4 explicitly to avoid IPv6 issues
+const hostname = '0.0.0.0'; // Listen on all interfaces to allow external access
 const port = parseInt(process.env.PORT || '3001', 10);
 
 const app = next({ dev, hostname, port });
