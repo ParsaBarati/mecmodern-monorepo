@@ -23,6 +23,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["next-env.d.ts", "app/**/*.ts", "app/**/*.tsx", "src/components/**/*.ts", "src/components/**/*.tsx", "src/contexts/**/*.ts", "src/contexts/**/*.tsx", "src/services/**/*.ts", "src/services/**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "src/pages", "src/App.tsx", "src/index.tsx"]
 }

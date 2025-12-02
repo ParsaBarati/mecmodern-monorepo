@@ -6,6 +6,9 @@ import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
+// Force dynamic rendering to prevent prerendering issues with client components
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'پنل مدیریت - استعلام آسانسور',
   description: 'پنل مدیریت سیستم استعلام قیمت آسانسور',
