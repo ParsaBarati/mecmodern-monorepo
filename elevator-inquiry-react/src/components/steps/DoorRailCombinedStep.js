@@ -288,6 +288,11 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const [floorDoorFilterEnabled, setFloorDoorFilterEnabled] = useState(false);
   const [doorSelectedFromFilter, setDoorSelectedFromFilter] = useState(false); // Track if door was selected from filter
   const [hasSteelCover, setHasSteelCover] = useState(false);
+  
+  // Hinged door dropdown states
+  const [selectedHingedDoorSingle, setSelectedHingedDoorSingle] = useState(null); // Single hinged door selection from dropdown
+  const [hingedDoorDropdownOpen, setHingedDoorDropdownOpen] = useState(false);
+  const [hingedDoorFilterEnabled, setHingedDoorFilterEnabled] = useState(false);
 
   // گزینه‌های نوع درب طبقات
   const floorDoorTypeOptions = [
@@ -505,6 +510,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const doorRestoredRef = useRef(false);
   const hingedDoorRestoredRef = useRef(false);
   const steelCoverRestoredRef = useRef(false);
+  const hingedDoorAutoSelectRef = useRef(false); // Track if hinged door was auto-selected from filters
 
   // Restore selected rails from formData when component mounts or railsData loads
   useEffect(() => {
@@ -638,12 +644,31 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       const matchingDoor = floorDoorsData.find((door) => door.id === formData.selectedHingedDoorId);
       
       if (matchingDoor) {
+        const doorData = matchingDoor.data || matchingDoor;
+        const description = getDoorDescription(matchingDoor);
+        const quantity = formData.floorDoorType === "combined" 
+          ? (formData.hingedDoorCount || 0)
+          : (formData.totalFloorDoors || formData.stops || 0);
+        
+        const restoredDoor = {
+          id: matchingDoor.id,
+          rowData: matchingDoor,
+          description: description,
+          price: formData.hingedDoorPrice || parseFloat(
+            (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+              .toString()
+              .replace(/[,،]/g, "")
+          ) || 0,
+          quantity: quantity,
+        };
+        
+        setSelectedHingedDoorSingle(restoredDoor);
         setSelectedHingedDoor(matchingDoor);
         hingedDoorRestoredRef.current = true;
-        console.log("✅ Restored hinged door from formData:", matchingDoor);
+        console.log("✅ Restored hinged door from formData:", restoredDoor);
       }
     }
-  }, [floorDoorsData.length, formData.selectedHingedDoorId]);
+  }, [floorDoorsData.length, formData.selectedHingedDoorId, formData.floorDoorType, formData.hingedDoorCount, formData.totalFloorDoors, formData.stops, formData.hingedDoorPrice]);
 
   // Restore selected floor steel cover from formData
   useEffect(() => {
@@ -806,7 +831,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
 
   // فیلتر کردن داده‌های درب لولایی بر اساس انتخاب‌های کاربر
   const filteredHingedDoors = useMemo(() => {
-    if (!formData.hingedDoorSize || !formData.hingedDoorHeight || !formData.hingedDoorBrand || !formData.hingedDoorDirection) {
+    if (!formData.hingedDoorSize || !formData.hingedDoorHeight) {
       return [];
     }
 
@@ -817,6 +842,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       const brand = getFieldValue(doorData, "برند", "brand");
       const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
       const direction = getFieldValue(doorData, "جهت بازشو", "direction");
+      const design = getFieldValue(doorData, "طرح درب", "design");
 
       // فقط درب‌های لولایی
       if (!doorType || doorType.toString() !== "لولایی") {
@@ -832,13 +858,16 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
       // فیلتر بر اساس ارتفاع
       const heightMatch = height && height.toString() === formData.hingedDoorHeight;
 
-      // فیلتر بر اساس برند
-      const brandMatch = brand && brand.toString() === formData.hingedDoorBrand;
+      // فیلتر بر اساس برند (اختیاری - اگر خالی باشد یعنی "همه")
+      const brandMatch = !formData.hingedDoorBrand || (brand && brand.toString() === formData.hingedDoorBrand);
 
-      // فیلتر بر اساس جهت بازشو
-      const directionMatch = direction && direction.toString() === formData.hingedDoorDirection;
+      // فیلتر بر اساس جهت بازشو (اختیاری - اگر خالی باشد یعنی "همه")
+      const directionMatch = !formData.hingedDoorDirection || (direction && direction.toString() === formData.hingedDoorDirection);
 
-      return sizeMatch && heightMatch && brandMatch && directionMatch;
+      // فیلتر بر اساس طرح درب (اختیاری - اگر خالی باشد یعنی "همه")
+      const designMatch = !formData.hingedDoorDesign || (design && design.toString() === formData.hingedDoorDesign);
+
+      return sizeMatch && heightMatch && brandMatch && directionMatch && designMatch;
     });
   }, [
     floorDoorsData.length,
@@ -846,7 +875,89 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     formData.hingedDoorHeight,
     formData.hingedDoorBrand,
     formData.hingedDoorDirection,
+    formData.hingedDoorDesign,
   ]);
+
+  // انتخاب خودکار درب لولایی از فیلترها
+  useEffect(() => {
+    // فقط اگر فیلترها فعال باشند و درب فیلتر شده وجود داشته باشد
+    if (!hingedDoorFilterEnabled || filteredHingedDoors.length === 0) {
+      return;
+    }
+
+    // اگر درب از قبل انتخاب شده باشد، کاری نکن
+    if (selectedHingedDoor || selectedHingedDoorSingle) {
+      return;
+    }
+
+    // اگر قبلاً انتخاب خودکار انجام شده، کاری نکن
+    if (hingedDoorAutoSelectRef.current) {
+      return;
+    }
+
+    // انتخاب اولین درب از فیلتر شده‌ها
+    const door = filteredHingedDoors[0];
+    if (!door) return;
+
+    const doorData = door.data || door;
+    const description = getDoorDescription(door);
+    const quantity = formData.floorDoorType === "combined" 
+      ? (formData.hingedDoorCount || 0)
+      : (formData.totalFloorDoors || formData.stops || 0);
+    
+    const doorPrice = parseFloat(
+      (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+        .toString()
+        .replace(/[,،]/g, "")
+    ) || 0;
+    
+    const newDoor = {
+      id: door.id,
+      rowData: door,
+      description: description,
+      price: doorPrice,
+      quantity: quantity || 0,
+    };
+    
+    setSelectedHingedDoorSingle(newDoor);
+    setSelectedHingedDoor(door);
+    hingedDoorAutoSelectRef.current = true;
+    
+    // Extract door fields from door data
+    const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+    const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+    const doorDesign = getFieldValue(doorData, "طرح درب", "design") || "";
+    const doorSize = getFieldValue(doorData, "سایز", "size");
+    const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+    
+    // Extract size number if size is a string like "800x2100"
+    let extractedSize = "";
+    if (doorSize) {
+      const sizeStr = doorSize.toString();
+      const numberMatch = sizeStr.match(/\d+/);
+      extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+    }
+    
+    const totalPrice = (quantity || 0) * doorPrice;
+    updateFormData({
+      hingedDoorPrice: doorPrice,
+      selectedHingedDoorId: newDoor.id,
+      hingedDoorBrand: doorBrand || formData.hingedDoorBrand || "",
+      hingedDoorDirection: doorDirection || formData.hingedDoorDirection || "",
+      hingedDoorDesign: doorDesign || formData.hingedDoorDesign || "",
+      hingedDoorSize: extractedSize || formData.hingedDoorSize || "",
+      hingedDoorHeight: doorHeight || formData.hingedDoorHeight || "",
+    });
+    
+    console.log("✅ درب لولایی به صورت خودکار از فیلتر انتخاب شد:", {
+      newDoor: newDoor,
+      quantity: quantity,
+      price: doorPrice,
+      totalPrice: totalPrice,
+      filteredCount: filteredHingedDoors.length,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredHingedDoors, hingedDoorFilterEnabled, selectedHingedDoor, selectedHingedDoorSingle]);
 
   // محاسبه قیمت کل
   const automaticDoorTotalPrice = useMemo(() => {
@@ -4666,8 +4777,179 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             )}
 
+            {/* چک باکس فیلتر */}
+            <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                type="checkbox"
+                checked={hingedDoorFilterEnabled}
+                onChange={(e) => setHingedDoorFilterEnabled(e.target.checked)}
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  cursor: "pointer",
+                  accentColor: "#667eea",
+                }}
+              />
+              <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>فیلتر درب</span>
+            </div>
+
+            {/* منوی کرکره‌ای انتخاب درب لولایی */}
+            <DropdownContainer style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+              <DropdownButton onClick={() => setHingedDoorDropdownOpen(!hingedDoorDropdownOpen)}>
+                <span>
+                  {selectedHingedDoorSingle
+                    ? selectedHingedDoorSingle.description
+                    : "انتخاب درب لولایی از لیست..."}
+                </span>
+                <Icon name={hingedDoorDropdownOpen ? "chevronUp" : "chevronDown"} size="small" />
+              </DropdownButton>
+              <DropdownMenu $isOpen={hingedDoorDropdownOpen}>
+                {floorDoorsData
+                  .filter((door) => {
+                    const doorData = door.data || door;
+                    const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                    return doorType && doorType.toString() === "لولایی";
+                  })
+                  .map((door) => {
+                    const description = getDoorDescription(door);
+                    return (
+                      <DropdownItem
+                        key={door.id}
+                        onClick={() => {
+                          const doorData = door.data || door;
+                          const quantity = formData.floorDoorType === "combined" 
+                            ? (formData.hingedDoorCount || 0)
+                            : (formData.totalFloorDoors || formData.stops || 0);
+                          
+                          const newDoor = {
+                            id: door.id,
+                            rowData: door,
+                            description: description,
+                            price: parseFloat(
+                              (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                                .toString()
+                                .replace(/[,،]/g, "")
+                            ) || 0,
+                            quantity: quantity,
+                          };
+                          
+                          setSelectedHingedDoorSingle(newDoor);
+                          setSelectedHingedDoor(newDoor.rowData);
+                          
+                          // Extract door fields from door data
+                          const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+                          const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+                          const doorDesign = getFieldValue(doorData, "طرح درب", "design") || "";
+                          const doorSize = getFieldValue(doorData, "سایز", "size");
+                          const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+                          
+                          // Extract size number if size is a string like "800x2100"
+                          let extractedSize = "";
+                          if (doorSize) {
+                            const sizeStr = doorSize.toString();
+                            const numberMatch = sizeStr.match(/\d+/);
+                            extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                          }
+                          
+                          // Update formData with door information
+                          const totalPrice = quantity * (newDoor.price || 0);
+                          updateFormData({
+                            hingedDoorPrice: newDoor.price || 0,
+                            selectedHingedDoorId: newDoor.id,
+                            hingedDoorBrand: doorBrand || formData.hingedDoorBrand || "",
+                            hingedDoorDirection: doorDirection || formData.hingedDoorDirection || "",
+                            hingedDoorDesign: doorDesign || formData.hingedDoorDesign || "",
+                            hingedDoorSize: extractedSize || formData.hingedDoorSize || "",
+                            hingedDoorHeight: doorHeight || formData.hingedDoorHeight || "",
+                          });
+                          
+                          console.log("✅ درب لولایی از دراپ‌داون انتخاب شد:", {
+                            newDoor: newDoor,
+                            quantity: quantity,
+                            price: newDoor.price,
+                            totalPrice: totalPrice,
+                          });
+                          
+                          setHingedDoorDropdownOpen(false);
+                        }}
+                      >
+                        {description}
+                      </DropdownItem>
+                    );
+                  })}
+              </DropdownMenu>
+            </DropdownContainer>
+
+            {/* نمایش درب لولایی انتخاب شده از dropdown */}
+            {selectedHingedDoorSingle && (
+              <div style={{ marginTop: "1.5rem", marginBottom: "1.5rem" }}>
+                {/* هدر درب با پس‌زمینه گرادیان */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                    padding: "1rem 1.5rem",
+                    borderRadius: "12px",
+                    color: "white",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    boxShadow: "0 2px 8px rgba(102, 126, 234, 0.2)",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1 }}>
+                    <Icon name="check" size="small" style={{ color: "white" }} />
+                    <span style={{ fontWeight: 600, fontSize: "1rem" }}>
+                      {selectedHingedDoorSingle.description || `درب لولایی`}
+                    </span>
+                  </div>
+                </div>
+                
+                {/* فیلدهای تعداد و قیمت کل */}
+                <div
+                  style={{
+                    display: "grid",
+                    gap: "1.5rem",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+                    padding: "1.5rem",
+                    background: "white",
+                    borderRadius: "12px",
+                    border: "1px solid #e1e8ed",
+                    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+                  }}
+                >
+                  <ProfessionalFormGroup label="تعداد">
+                    <ProfessionalNumberInput
+                      value={selectedHingedDoorSingle.quantity || formData.totalFloorDoors || formData.stops || ""}
+                      onChange={(value) => {
+                        const updatedDoor = {
+                          ...selectedHingedDoorSingle,
+                          quantity: parseFloat(value) || 0,
+                        };
+                        setSelectedHingedDoorSingle(updatedDoor);
+                        
+                        // Update formData if needed
+                        const totalPrice = (parseFloat(value) || 0) * (selectedHingedDoorSingle.price || 0);
+                        // Note: hinged door total price is calculated separately in useEffect
+                      }}
+                      min={0}
+                      placeholder="تعداد"
+                    />
+                  </ProfessionalFormGroup>
+
+                  <ProfessionalFormGroup label="قیمت کل (ریال)">
+                    <PriceDisplay $highlight>
+                      {formatPrice((selectedHingedDoorSingle.quantity || 0) * (selectedHingedDoorSingle.price || 0))}
+                    </PriceDisplay>
+                  </ProfessionalFormGroup>
+                </div>
+              </div>
+            )}
+
             {/* فیلترها */}
-            <SectionTitle>فیلتر</SectionTitle>
+            {hingedDoorFilterEnabled && (
+              <>
+                <SectionTitle>فیلتر</SectionTitle>
             <div
               style={{
                 display: "grid",
@@ -4714,9 +4996,12 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       hingedDoorHeight: "",
                       hingedDoorBrand: "",
                       hingedDoorDirection: "",
+                      hingedDoorDesign: "",
                       selectedHingedDoorId: null,
                     });
                     setSelectedHingedDoor(null);
+                    setSelectedHingedDoorSingle(null);
+                    hingedDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                 />
               </ProfessionalFormGroup>
@@ -4761,18 +5046,21 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                       hingedDoorHeight: value,
                       hingedDoorBrand: "",
                       hingedDoorDirection: "",
+                      hingedDoorDesign: "",
                       selectedHingedDoorId: null,
                     });
                     setSelectedHingedDoor(null);
+                    setSelectedHingedDoorSingle(null);
+                    hingedDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.hingedDoorSize}
                 />
               </ProfessionalFormGroup>
 
-              <ProfessionalFormGroup label="برند *">
+              <ProfessionalFormGroup label="برند">
                 <ProfessionalSelect
                   options={[
-                    { value: "", label: "انتخاب کنید..." },
+                    { value: "", label: "همه" },
                     ...Array.from(
                       new Set(
                         floorDoorsData
@@ -4811,30 +5099,125 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     updateFormData({ 
                       hingedDoorBrand: value,
                       hingedDoorDirection: "",
+                      hingedDoorDesign: "",
                       selectedHingedDoorId: null,
                     });
                     setSelectedHingedDoor(null);
+                    setSelectedHingedDoorSingle(null);
+                    hingedDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.hingedDoorSize || !formData.hingedDoorHeight}
                 />
               </ProfessionalFormGroup>
 
-              <ProfessionalFormGroup label="جهت *">
+              <ProfessionalFormGroup label="جهت بازشو">
                 <ProfessionalSelect
                   options={[
-                    { value: "", label: "انتخاب کنید..." },
-                    { value: "چپ", label: "چپ" },
-                    { value: "راست", label: "راست" },
+                    { value: "", label: "همه" },
+                    ...(() => {
+                      if (!formData.hingedDoorSize || !formData.hingedDoorHeight) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              const height = getFieldValue(doorData, "ارتفاع", "height");
+                              if (!doorType || doorType.toString() !== "لولایی") {
+                                return false;
+                              }
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                const sizeMatch = extractedSize === formData.hingedDoorSize || sizeStr.includes(formData.hingedDoorSize);
+                                const heightMatch = height && height.toString() === formData.hingedDoorHeight;
+                                return sizeMatch && heightMatch;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              const direction = getFieldValue(doorData, "جهت بازشو", "جهت", "direction");
+                              return direction && direction.toString().trim() !== "" ? direction : null;
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .map((direction) => ({
+                          value: direction,
+                          label: direction,
+                        }));
+                    })(),
                   ]}
                   value={formData.hingedDoorDirection || ""}
                   onChange={(value) => {
                     updateFormData({ 
                       hingedDoorDirection: value,
+                      hingedDoorDesign: "",
                       selectedHingedDoorId: null,
                     });
                     setSelectedHingedDoor(null);
+                    setSelectedHingedDoorSingle(null);
+                    hingedDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
-                  disabled={!formData.hingedDoorSize || !formData.hingedDoorHeight || !formData.hingedDoorBrand}
+                  disabled={!formData.hingedDoorSize || !formData.hingedDoorHeight}
+                />
+              </ProfessionalFormGroup>
+
+              <ProfessionalFormGroup label="طرح درب">
+                <ProfessionalSelect
+                  options={[
+                    { value: "", label: "همه" },
+                    ...(() => {
+                      if (!formData.hingedDoorSize || !formData.hingedDoorHeight) return [];
+                      return Array.from(
+                        new Set(
+                          floorDoorsData
+                            .filter((door) => {
+                              const doorData = door.data || door;
+                              const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
+                              const size = getFieldValue(doorData, "سایز", "size");
+                              const height = getFieldValue(doorData, "ارتفاع", "height");
+                              if (!doorType || doorType.toString() !== "لولایی") {
+                                return false;
+                              }
+                              if (size) {
+                                const sizeStr = size.toString();
+                                const numberMatch = sizeStr.match(/\d+/);
+                                const extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                                const sizeMatch = extractedSize === formData.hingedDoorSize || sizeStr.includes(formData.hingedDoorSize);
+                                const heightMatch = height && height.toString() === formData.hingedDoorHeight;
+                                return sizeMatch && heightMatch;
+                              }
+                              return false;
+                            })
+                            .map((door) => {
+                              const doorData = door.data || door;
+                              const design = getFieldValue(doorData, "طرح درب", "design");
+                              return design && design.toString().trim() !== "" ? design : null;
+                            })
+                            .filter(Boolean)
+                        )
+                      )
+                        .map((design) => ({
+                          value: design,
+                          label: design,
+                        }));
+                    })(),
+                  ]}
+                  value={formData.hingedDoorDesign || ""}
+                  onChange={(value) => {
+                    updateFormData({ 
+                      hingedDoorDesign: value,
+                      selectedHingedDoorId: null,
+                    });
+                    setSelectedHingedDoor(null);
+                    setSelectedHingedDoorSingle(null);
+                    hingedDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
+                  }}
+                  disabled={!formData.hingedDoorSize || !formData.hingedDoorHeight}
                 />
               </ProfessionalFormGroup>
             </div>
@@ -4861,16 +5244,60 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     if (value) {
                       const door = filteredHingedDoors.find((d) => String(d.id) === value);
                       if (door) {
+                        const doorData = door.data || door;
+                        const description = getDoorDescription(door);
+                        const quantity = formData.floorDoorType === "combined" 
+                          ? (formData.hingedDoorCount || 0)
+                          : (formData.totalFloorDoors || formData.stops || 0);
+                        
+                        const newDoor = {
+                          id: door.id,
+                          rowData: door,
+                          description: description,
+                          price: parseFloat(
+                            (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+                              .toString()
+                              .replace(/[,،]/g, "")
+                          ) || 0,
+                          quantity: quantity,
+                        };
+                        
+                        // Extract door fields from door data
+                        const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+                        const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+                        const doorDesign = getFieldValue(doorData, "طرح درب", "design") || "";
+                        const doorSize = getFieldValue(doorData, "سایز", "size");
+                        const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+                        
+                        // Extract size number if size is a string like "800x2100"
+                        let extractedSize = "";
+                        if (doorSize) {
+                          const sizeStr = doorSize.toString();
+                          const numberMatch = sizeStr.match(/\d+/);
+                          extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+                        }
+                        
+                        setSelectedHingedDoorSingle(newDoor);
                         setSelectedHingedDoor(door);
-                        updateFormData({ selectedHingedDoorId: parseInt(value) });
+                        updateFormData({ 
+                          selectedHingedDoorId: parseInt(value),
+                          hingedDoorBrand: doorBrand || formData.hingedDoorBrand || "",
+                          hingedDoorDirection: doorDirection || formData.hingedDoorDirection || "",
+                          hingedDoorDesign: doorDesign || formData.hingedDoorDesign || "",
+                          hingedDoorSize: extractedSize || formData.hingedDoorSize || "",
+                          hingedDoorHeight: doorHeight || formData.hingedDoorHeight || "",
+                        });
                       }
                     } else {
                       setSelectedHingedDoor(null);
+                      setSelectedHingedDoorSingle(null);
                       updateFormData({ selectedHingedDoorId: null });
                     }
                   }}
                 />
               </ProfessionalFormGroup>
+            )}
+            </>
             )}
 
             {/* نمایش اطلاعات درب انتخاب شده */}
