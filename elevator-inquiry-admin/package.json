@@ -24,7 +24,9 @@
   },
   "scripts": {
     "dev": "cross-env PORT=3001 node server.js",
+    "prebuild": "node scripts/hide-old-pages.js",
     "build": "next build",
+    "postbuild": "node scripts/restore-old-pages.js",
     "start": "next start -p 4468",
     "lint": "next lint"
   },
