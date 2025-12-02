@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  output: 'standalone',
+  // Remove standalone output to use standard Next.js server
+  // output: 'standalone',
   env: {
     NEXT_PUBLIC_API_URL: process.env.REACT_APP_API_URL || 'http://localhost:5522',
   },
