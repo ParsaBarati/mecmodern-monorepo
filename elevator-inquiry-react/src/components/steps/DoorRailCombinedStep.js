@@ -511,6 +511,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
   const hingedDoorRestoredRef = useRef(false);
   const steelCoverRestoredRef = useRef(false);
   const hingedDoorAutoSelectRef = useRef(false); // Track if hinged door was auto-selected from filters
+  const automaticDoorAutoSelectRef = useRef(false); // Track if automatic door was auto-selected from filters
 
   // Restore selected rails from formData when component mounts or railsData loads
   useEffect(() => {
@@ -958,6 +959,89 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredHingedDoors, hingedDoorFilterEnabled, selectedHingedDoor, selectedHingedDoorSingle]);
+
+  // انتخاب خودکار درب اتوماتیک از فیلترها
+  useEffect(() => {
+    // فقط اگر فیلترها فعال باشند و درب فیلتر شده وجود داشته باشد
+    if (!floorDoorFilterEnabled || filteredAutomaticDoors.length === 0) {
+      return;
+    }
+
+    // اگر درب از قبل انتخاب شده باشد، کاری نکن
+    if (selectedFloorDoor || selectedFloorDoorSingle) {
+      return;
+    }
+
+    // اگر قبلاً انتخاب خودکار انجام شده، کاری نکن
+    if (automaticDoorAutoSelectRef.current) {
+      return;
+    }
+
+    // انتخاب اولین درب از فیلتر شده‌ها
+    const door = filteredAutomaticDoors[0];
+    if (!door) return;
+
+    const doorData = door.data || door;
+    const description = getDoorDescription(door);
+    const quantity = formData.floorDoorType === "combined" 
+      ? (formData.automaticDoorCount || 0)
+      : (formData.totalFloorDoors || formData.stops || 0);
+    
+    const doorPrice = parseFloat(
+      (getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price") || "0")
+        .toString()
+        .replace(/[,،]/g, "")
+    ) || 0;
+    
+    const newDoor = {
+      id: door.id,
+      rowData: door,
+      description: description,
+      price: doorPrice,
+      quantity: quantity || 0,
+    };
+    
+    setSelectedFloorDoorSingle(newDoor);
+    setSelectedFloorDoor(door);
+    setDoorSelectedFromFilter(true); // Mark that door was selected from filter
+    automaticDoorAutoSelectRef.current = true;
+    
+    // Extract door fields from door data
+    const doorBrand = getFieldValue(doorData, "برند", "brand") || "";
+    const doorLeaves = getFieldValue(doorData, "تعداد لت درب", "تعداد لت", "تعداد", "leaves", "count") || "";
+    const doorDirection = getFieldValue(doorData, "جهت بازشو", "جهت", "direction") || "";
+    const doorSize = getFieldValue(doorData, "سایز", "size");
+    const doorHeight = getFieldValue(doorData, "ارتفاع", "height");
+    
+    // Extract size number if size is a string like "800x2100"
+    let extractedSize = "";
+    if (doorSize) {
+      const sizeStr = doorSize.toString();
+      const numberMatch = sizeStr.match(/\d+/);
+      extractedSize = numberMatch ? numberMatch[0] : sizeStr;
+    }
+    
+    const totalPrice = (quantity || 0) * doorPrice;
+    updateFormData({
+      automaticDoorPrice: doorPrice,
+      automaticDoorTotalPrice: totalPrice,
+      selectedFloorDoorId: newDoor.id,
+      automaticDoorBrand: doorBrand || formData.automaticDoorBrand || "",
+      automaticDoorLeaves: doorLeaves || formData.automaticDoorLeaves || "",
+      automaticDoorDirection: doorDirection || formData.automaticDoorDirection || "",
+      automaticDoorSize: extractedSize || formData.automaticDoorSize || "",
+      automaticDoorHeight: doorHeight || formData.automaticDoorHeight || "",
+    });
+    
+    console.log("✅ درب اتوماتیک به صورت خودکار از فیلتر انتخاب شد:", {
+      newDoor: newDoor,
+      quantity: quantity,
+      price: doorPrice,
+      totalPrice: totalPrice,
+      filteredCount: filteredAutomaticDoors.length,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredAutomaticDoors, floorDoorFilterEnabled, selectedFloorDoor, selectedFloorDoorSingle]);
 
   // محاسبه قیمت کل
   const automaticDoorTotalPrice = useMemo(() => {
@@ -4126,6 +4210,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                     setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                    automaticDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                 />
               </ProfessionalFormGroup>
@@ -4186,6 +4271,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                     setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                    automaticDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.automaticDoorSize}
                 />
@@ -4239,6 +4325,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                     setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                    automaticDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
                 />
@@ -4295,6 +4382,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                     setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                    automaticDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
                 />
@@ -4350,6 +4438,7 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
                     setSelectedFloorDoorSingle(null);
                     setSelectedFloorSteelCover(null);
                     setDoorSelectedFromFilter(false); // Reset flag when filter is cleared
+                    automaticDoorAutoSelectRef.current = false; // Reset auto-select flag when filter changes
                   }}
                   disabled={!formData.automaticDoorSize || !formData.automaticDoorHeight}
                 />
@@ -5298,97 +5387,6 @@ const DoorRailCombinedStep = ({ formData, updateFormData }) => {
               </ProfessionalFormGroup>
             )}
             </>
-            )}
-
-            {/* نمایش اطلاعات درب انتخاب شده */}
-            {selectedHingedDoor && (
-              <div
-                style={{
-                  marginTop: "2rem",
-                  padding: "1.5rem",
-                  background: "#f8f9fa",
-                  borderRadius: "8px",
-                  border: "1px solid #dee2e6",
-                }}
-              >
-                <SectionTitle>اطلاعات درب انتخاب شده</SectionTitle>
-                <div
-                  style={{
-                    display: "grid",
-                    gap: "1rem",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                    marginTop: "1rem",
-                  }}
-                >
-                  {(() => {
-                    const doorData = selectedHingedDoor.data || selectedHingedDoor;
-                    const productCode = getFieldValue(doorData, "کد کالا", "productCode", "code");
-                    const description = getFieldValue(doorData, "شرح کالا", "description");
-                    const unit = getFieldValue(doorData, "واحد", "unit");
-                    const doorType = getFieldValue(doorData, "نوع درب", "نوع", "type");
-                    const size = getFieldValue(doorData, "سایز", "size");
-                    const height = getFieldValue(doorData, "ارتفاع", "height");
-                    const brand = getFieldValue(doorData, "برند", "brand");
-                    const direction = getFieldValue(doorData, "جهت بازشو", "direction");
-                    const design = getFieldValue(doorData, "طرح درب", "design");
-                    const price = getFieldValue(doorData, "قیمت (ریال)", "قیمت", "price");
-                    const quantity = formData.totalFloorDoors || formData.stops || 0;
-                    const totalPrice = parseFloat(price || 0) * quantity;
-
-                    return (
-                      <>
-                        <ProfessionalFormGroup label="کد کالا">
-                          <PriceDisplay>{productCode || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="شرح کالا">
-                          <PriceDisplay>{description || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="واحد">
-                          <PriceDisplay>{unit || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="نوع درب">
-                          <PriceDisplay>{doorType || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="سایز">
-                          <PriceDisplay>{size || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="ارتفاع">
-                          <PriceDisplay>{height || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="برند">
-                          <PriceDisplay>{brand || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="جهت بازشو">
-                          <PriceDisplay>{direction || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="طرح درب">
-                          <PriceDisplay>{design || "-"}</PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="قیمت (ریال)">
-                          <PriceDisplay>
-                            {price ? parseFloat(price).toLocaleString("fa-IR") : "-"}
-                          </PriceDisplay>
-                        </ProfessionalFormGroup>
-
-                        <ProfessionalFormGroup label="قیمت کل (ریال)">
-                          <PriceDisplay $highlight>
-                            {totalPrice.toLocaleString("fa-IR")}
-                          </PriceDisplay>
-                        </ProfessionalFormGroup>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
             )}
           </div>
         )}
