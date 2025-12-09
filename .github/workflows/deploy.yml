@@ -16,13 +16,15 @@ jobs:
 
       - name: Deploy to Server via SSH
         uses: appleboy/ssh-action@v1.0.3
+        continue-on-error: false
+        timeout-minutes: 10
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
-          timeout: 5m
-          command_timeout: 2m
+          timeout: 10m
+          command_timeout: 5m
           script: |
             echo "🚀 Starting deployment preparation..."
             
@@ -34,11 +36,12 @@ jobs:
             cd /home/swaggerlexaplus/mecmodern-monorepo
             
             # Remove only known project directories (much faster than find)
-            [ -d "elevator-inquiry-nestjs" ] && rm -rf elevator-inquiry-nestjs || true
-            [ -d "elevator-inquiry-react" ] && rm -rf elevator-inquiry-react || true
-            [ -d "elevator-inquiry-admin" ] && rm -rf elevator-inquiry-admin || true
-            [ -d ".github" ] && rm -rf .github || true
-            [ -d "docs" ] && rm -rf docs || true
+            # Using timeout to prevent hanging on large directories
+            if [ -d "elevator-inquiry-nestjs" ]; then timeout 60 rm -rf elevator-inquiry-nestjs || true; fi
+            if [ -d "elevator-inquiry-react" ]; then timeout 60 rm -rf elevator-inquiry-react || true; fi
+            if [ -d "elevator-inquiry-admin" ]; then timeout 60 rm -rf elevator-inquiry-admin || true; fi
+            if [ -d ".github" ]; then timeout 30 rm -rf .github || true; fi
+            if [ -d "docs" ]; then timeout 30 rm -rf docs || true; fi
             [ -f "deploy-setup.sh" ] && rm -f deploy-setup.sh || true
             [ -f "ecosystem.config.js" ] && rm -f ecosystem.config.js || true
             [ -f "package.json" ] && rm -f package.json || true
@@ -49,6 +52,8 @@ jobs:
       
       - name: Copy code to server
         uses: appleboy/scp-action@v0.1.7
+        continue-on-error: false
+        timeout-minutes: 45
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
@@ -58,18 +63,20 @@ jobs:
           target: "/home/swaggerlexaplus/mecmodern-monorepo"
           rm: false
           strip_components: 0
-          timeout: 30m
-          command_timeout: 30m
+          timeout: 45m
+          command_timeout: 45m
       
       - name: Run deployment script
         uses: appleboy/ssh-action@v1.0.3
+        continue-on-error: false
+        timeout-minutes: 45
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
-          timeout: 5m
-          command_timeout: 30m
+          timeout: 10m
+          command_timeout: 45m
           script: |
             echo "🚀 Starting deployment..."
             cd /home/swaggerlexaplus/mecmodern-monorepo
