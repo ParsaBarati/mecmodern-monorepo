@@ -21,17 +21,30 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
+          timeout: 5m
+          command_timeout: 2m
           script: |
             echo "🚀 Starting deployment preparation..."
             
             # Create deployment directory if it doesn't exist
             mkdir -p /home/swaggerlexaplus/mecmodern-monorepo
             
-            # Clean up old files to ensure fresh deployment
-            echo "🧹 Cleaning deployment directory..."
+            # Fast cleanup - only remove specific directories we know about
+            echo "🧹 Cleaning deployment directory (fast mode)..."
             cd /home/swaggerlexaplus/mecmodern-monorepo
-            find . -mindepth 1 -maxdepth 1 ! -name 'node_modules' ! -name '.env' ! -name 'production.env' ! -name 'elevator_inquiry.db' -exec rm -rf {} +
             
+            # Remove only known project directories (much faster than find)
+            [ -d "elevator-inquiry-nestjs" ] && rm -rf elevator-inquiry-nestjs || true
+            [ -d "elevator-inquiry-react" ] && rm -rf elevator-inquiry-react || true
+            [ -d "elevator-inquiry-admin" ] && rm -rf elevator-inquiry-admin || true
+            [ -d ".github" ] && rm -rf .github || true
+            [ -d "docs" ] && rm -rf docs || true
+            [ -f "deploy-setup.sh" ] && rm -f deploy-setup.sh || true
+            [ -f "ecosystem.config.js" ] && rm -f ecosystem.config.js || true
+            [ -f "package.json" ] && rm -f package.json || true
+            [ -f "README.md" ] && rm -f README.md || true
+            
+            # Keep: node_modules, .env, production.env, elevator_inquiry.db
             echo "✅ Ready for code transfer!"
       
       - name: Copy code to server
@@ -45,6 +58,8 @@ jobs:
           target: "/home/swaggerlexaplus/mecmodern-monorepo"
           rm: false
           strip_components: 0
+          timeout: 30m
+          command_timeout: 30m
       
       - name: Run deployment script
         uses: appleboy/ssh-action@v1.0.3
@@ -53,6 +68,8 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
+          timeout: 5m
+          command_timeout: 30m
           script: |
             echo "🚀 Starting deployment..."
             cd /home/swaggerlexaplus/mecmodern-monorepo
