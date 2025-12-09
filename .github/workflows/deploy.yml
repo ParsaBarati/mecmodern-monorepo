@@ -53,8 +53,6 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
-          timeout: 30s
-          command_timeout: 10m
           script: |
             echo "🚀 Starting deployment..."
             cd /home/swaggerlexaplus/mecmodern-monorepo
